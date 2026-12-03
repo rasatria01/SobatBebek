@@ -57,9 +57,10 @@ Future<String> newCohort(
   RecordStore store, {
   String name = 'Kandang A',
   int count = 100,
+  String breed = 'placeholder',
 }) => store.createCohort(
   name: name,
-  breedId: 'placeholder',
+  breedId: breed,
   arrivalDate: DateTime.utc(2026, 3, 1),
   ageAtArrivalWk: 20,
   startCount: count,

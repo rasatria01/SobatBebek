@@ -103,6 +103,11 @@ class _CohortListState extends ConsumerState<_CohortList> {
           title: Text(l10n.appTitle),
           actions: [
             IconButton(
+              tooltip: l10n.dashboardTitle,
+              icon: const Icon(Icons.show_chart),
+              onPressed: () => context.push('/dashboard'),
+            ),
+            IconButton(
               tooltip: l10n.settings,
               icon: const Icon(Icons.settings),
               onPressed: () => context.push('/settings'),

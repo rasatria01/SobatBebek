@@ -49,6 +49,11 @@ class CohortScreen extends ConsumerWidget {
           Text(l10n.arrivedOn(dates.formatFullDate(s.cohort.arrivalDate))),
           if (!open) Text(l10n.cohortIsClosed),
           const SizedBox(height: 16),
+          FilledButton.tonal(
+            onPressed: () => context.push('/cohorts/$cohortId/dashboard'),
+            child: Text(l10n.dashboardOpen),
+          ),
+          const SizedBox(height: 8),
           if (open) ...[
             FilledButton(
               onPressed: () => context.push('/cohorts/$cohortId/day'),
