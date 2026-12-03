@@ -1,5 +1,5 @@
-// O-01 early warning and D-07 reminders: the local notifications and what
-// tapping a warning opens.
+// O-01 early warning, R4 referral and D-07 reminders: the local notifications
+// and what a tap on one carries.
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +8,14 @@ import '../background/reminders.dart';
 import '../data/daily_runner.dart';
 import '../l10n/app_localizations.dart';
 
+/// Starts the payload of a referral warning, before the case id. An early
+/// warning carries the cohort id alone.
+const casePayload = 'case:';
+
 abstract interface class AlertNotifier {
-  /// Calls [open] with the cohort id of every tapped warning, including the
-  /// tap that started the app.
-  Future<void> start(void Function(String cohortId) open);
+  /// Calls [open] with the payload of every tapped warning, including the tap
+  /// that started the app.
+  Future<void> start(void Function(String payload) open);
 
   /// False if the phone does not allow the notification.
   Future<bool> show(AlertNotice notice);
@@ -31,7 +35,7 @@ class NoNotifications implements AlertNotifier {
   const NoNotifications();
 
   @override
-  Future<void> start(void Function(String cohortId) open) async {}
+  Future<void> start(void Function(String payload) open) async {}
 
   @override
   Future<bool> show(AlertNotice notice) async => false;
@@ -59,7 +63,7 @@ final alertNotifierProvider = Provider<AlertNotifier>(
   final d = notice.date;
   final date = '${two(d.day)}/${two(d.month)}/${d.year}';
   return (
-    title: l10n.alertTitle(notice.cohortName),
+    title: l10n.alertTitle(notice.cohortName ?? l10n.caseCohortFallback),
     body: switch (notice.drop) {
       final drop? => l10n.alertBodyDrop(
         date,
@@ -107,7 +111,7 @@ class LocalNotifications implements AlertNotifier {
   final bool canAsk;
   final _plugin = FlutterLocalNotificationsPlugin();
   final _l10n = lookupAppLocalizations(const Locale('id'));
-  void Function(String cohortId)? _open;
+  void Function(String payload)? _open;
 
   late final Future<void> _ready = _plugin.initialize(
     settings: const InitializationSettings(
@@ -117,12 +121,12 @@ class LocalNotifications implements AlertNotifier {
   );
 
   void _tapped(NotificationResponse? response) {
-    final cohortId = response?.payload;
-    if (cohortId != null) _open?.call(cohortId);
+    final payload = response?.payload;
+    if (payload != null) _open?.call(payload);
   }
 
   @override
-  Future<void> start(void Function(String cohortId) open) async {
+  Future<void> start(void Function(String payload) open) async {
     _open = open;
     await _ready;
     final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -192,7 +196,7 @@ class LocalNotifications implements AlertNotifier {
           styleInformation: BigTextStyleInformation(body),
         ),
       ),
-      payload: notice.cohortId,
+      payload: '$casePayload${notice.caseId}',
     );
     return true;
   }

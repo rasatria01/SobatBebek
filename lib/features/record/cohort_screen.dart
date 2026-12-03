@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/database.dart';
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../case/case_tile.dart';
 import 'event_screen.dart';
 import 'providers.dart';
 import 'widgets.dart';
@@ -75,6 +76,7 @@ class CohortScreen extends ConsumerWidget {
               child: Text(l10n.cohortClose),
             ),
           ],
+          CohortCases(cohortId, show: ShownCases.all),
           const SizedBox(height: 16),
           Text(l10n.eventLog, style: Theme.of(context).textTheme.titleMedium),
           if (events.isEmpty) Text(l10n.eventLogEmpty),

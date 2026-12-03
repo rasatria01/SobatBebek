@@ -45,7 +45,7 @@ const calibrationKind = 'calibration';
 /// What a notification says is made from this.
 typedef AlertNotice = ({
   String cohortId,
-  String cohortName,
+  String? cohortName, // null for a name that may not be shown
   DateTime date,
   double? drop, // points of HDP7 lost in a week, when the drop rule holds
 });
@@ -188,12 +188,7 @@ class DailyRunner {
           final shown = await send((
             caseId: row.id,
             cohortId: row.cohortId,
-            cohortName:
-                name != null &&
-                    cohortNameFits(name) &&
-                    blocklist?.isBlocked(name) == false
-                ? name
-                : null,
+            cohortName: shownCohortName(name, blocklist),
             sameDay: sameDay,
           ));
           if (!shown) continue;
@@ -316,7 +311,7 @@ class DailyRunner {
       due.add((
         notice: (
           cohortId: c.id,
-          cohortName: cohorts[c.id]!.name,
+          cohortName: shownCohortName(cohorts[c.id]!.name, blocklist),
           date: alert.date,
           drop: alert.sudden ? -day.dHdp7! : null,
         ),

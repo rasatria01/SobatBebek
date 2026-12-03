@@ -126,6 +126,13 @@ bool cohortNameFits(String name) =>
     !_sentence.hasMatch(name) &&
     !Blocklist.hasForeignCharacter(name);
 
+/// [name] if a warning or a heading may show it: it fits and [blocklist] is
+/// there and passes it.
+String? shownCohortName(String? name, Blocklist? blocklist) =>
+    name != null && cohortNameFits(name) && blocklist?.isBlocked(name) == false
+    ? name
+    : null;
+
 final _placeholder = RegExp(r'\{\{([^{}]*)\}\}');
 
 /// The title and plan text of [action]. A cohort name that is empty, does not

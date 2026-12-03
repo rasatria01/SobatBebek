@@ -379,15 +379,19 @@ void main() {
   });
 
   test('O-01 the wording carries the date and the domain number', () {
-    AlertNotice notice(double? drop) => (
+    AlertNotice notice(double? drop, [String? name = 'Kandang A']) => (
       cohortId: 'x',
-      cohortName: 'Kandang A',
+      cohortName: name,
       date: DateTime.utc(2026, 3, 9),
       drop: drop,
     );
 
     final sudden = alertText(l10n, notice(8.5714));
     expect(sudden.title, 'Produksi telur Kandang A turun');
+    expect(
+      alertText(l10n, notice(null, null)).title,
+      'Produksi telur kelompok ini turun',
+    );
     expect(sudden.body, contains('09/03/2026'));
     expect(sudden.body, contains('8,6 poin'));
     expect(
