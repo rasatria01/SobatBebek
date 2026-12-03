@@ -38,3 +38,11 @@ class IdGenerator {
   static String _hex(int value, int width) =>
       value.toRadixString(16).padLeft(width, '0');
 }
+
+final _uuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
+/// Whether [id] has the shape of a UUID, so that it can name a file.
+bool isUuid(String id) => _uuid.hasMatch(id);

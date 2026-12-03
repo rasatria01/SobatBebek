@@ -112,6 +112,7 @@ void main() {
     expect(watch, findsNothing);
     expect(find.text(l10n.caseCauseTitle), findsNothing);
     expect(find.textContaining('Keyakinan'), findsNothing);
+    await tester.scrollUntilVisible(find.text(l10n.referralShare), 200);
   });
 
   testWidgets('R4 a reported sign refers the case', (tester) async {
