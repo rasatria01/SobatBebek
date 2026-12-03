@@ -4,7 +4,7 @@
 //
 import 'package:drift/drift.dart';
 
-class Farm extends Table with TableInfo {
+class Farm extends Table with TableInfo<Farm, FarmData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -110,8 +110,50 @@ class Farm extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  FarmData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FarmData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      adm4Code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}adm4_code'],
+      ),
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      ),
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      ),
+      eggPriceRp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}egg_price_rp'],
+      ),
+    );
   }
 
   @override
@@ -129,7 +171,354 @@ class Farm extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class AuditLog extends Table with TableInfo {
+class FarmData extends DataClass implements Insertable<FarmData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String name;
+  final String? adm4Code;
+  final double? lat;
+  final double? lon;
+  final int? eggPriceRp;
+  const FarmData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    this.adm4Code,
+    this.lat,
+    this.lon,
+    this.eggPriceRp,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || adm4Code != null) {
+      map['adm4_code'] = Variable<String>(adm4Code);
+    }
+    if (!nullToAbsent || lat != null) {
+      map['lat'] = Variable<double>(lat);
+    }
+    if (!nullToAbsent || lon != null) {
+      map['lon'] = Variable<double>(lon);
+    }
+    if (!nullToAbsent || eggPriceRp != null) {
+      map['egg_price_rp'] = Variable<int>(eggPriceRp);
+    }
+    return map;
+  }
+
+  FarmCompanion toCompanion(bool nullToAbsent) {
+    return FarmCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      adm4Code: adm4Code == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adm4Code),
+      lat: lat == null && nullToAbsent ? const Value.absent() : Value(lat),
+      lon: lon == null && nullToAbsent ? const Value.absent() : Value(lon),
+      eggPriceRp: eggPriceRp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eggPriceRp),
+    );
+  }
+
+  factory FarmData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FarmData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      adm4Code: serializer.fromJson<String?>(json['adm4Code']),
+      lat: serializer.fromJson<double?>(json['lat']),
+      lon: serializer.fromJson<double?>(json['lon']),
+      eggPriceRp: serializer.fromJson<int?>(json['eggPriceRp']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'adm4Code': serializer.toJson<String?>(adm4Code),
+      'lat': serializer.toJson<double?>(lat),
+      'lon': serializer.toJson<double?>(lon),
+      'eggPriceRp': serializer.toJson<int?>(eggPriceRp),
+    };
+  }
+
+  FarmData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? name,
+    Value<String?> adm4Code = const Value.absent(),
+    Value<double?> lat = const Value.absent(),
+    Value<double?> lon = const Value.absent(),
+    Value<int?> eggPriceRp = const Value.absent(),
+  }) => FarmData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    adm4Code: adm4Code.present ? adm4Code.value : this.adm4Code,
+    lat: lat.present ? lat.value : this.lat,
+    lon: lon.present ? lon.value : this.lon,
+    eggPriceRp: eggPriceRp.present ? eggPriceRp.value : this.eggPriceRp,
+  );
+  FarmData copyWithCompanion(FarmCompanion data) {
+    return FarmData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      adm4Code: data.adm4Code.present ? data.adm4Code.value : this.adm4Code,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lon: data.lon.present ? data.lon.value : this.lon,
+      eggPriceRp: data.eggPriceRp.present
+          ? data.eggPriceRp.value
+          : this.eggPriceRp,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FarmData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('adm4Code: $adm4Code, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('eggPriceRp: $eggPriceRp')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    adm4Code,
+    lat,
+    lon,
+    eggPriceRp,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FarmData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.adm4Code == this.adm4Code &&
+          other.lat == this.lat &&
+          other.lon == this.lon &&
+          other.eggPriceRp == this.eggPriceRp);
+}
+
+class FarmCompanion extends UpdateCompanion<FarmData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> name;
+  final Value<String?> adm4Code;
+  final Value<double?> lat;
+  final Value<double?> lon;
+  final Value<int?> eggPriceRp;
+  final Value<int> rowid;
+  const FarmCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.adm4Code = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.eggPriceRp = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FarmCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.adm4Code = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.eggPriceRp = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name);
+  static Insertable<FarmData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? adm4Code,
+    Expression<double>? lat,
+    Expression<double>? lon,
+    Expression<int>? eggPriceRp,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (adm4Code != null) 'adm4_code': adm4Code,
+      if (lat != null) 'lat': lat,
+      if (lon != null) 'lon': lon,
+      if (eggPriceRp != null) 'egg_price_rp': eggPriceRp,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FarmCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? name,
+    Value<String?>? adm4Code,
+    Value<double?>? lat,
+    Value<double?>? lon,
+    Value<int?>? eggPriceRp,
+    Value<int>? rowid,
+  }) {
+    return FarmCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      adm4Code: adm4Code ?? this.adm4Code,
+      lat: lat ?? this.lat,
+      lon: lon ?? this.lon,
+      eggPriceRp: eggPriceRp ?? this.eggPriceRp,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (adm4Code.present) {
+      map['adm4_code'] = Variable<String>(adm4Code.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lon.present) {
+      map['lon'] = Variable<double>(lon.value);
+    }
+    if (eggPriceRp.present) {
+      map['egg_price_rp'] = Variable<int>(eggPriceRp.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FarmCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('adm4Code: $adm4Code, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('eggPriceRp: $eggPriceRp, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class AuditLog extends Table with TableInfo<AuditLog, AuditLogData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -244,8 +633,54 @@ class AuditLog extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  AuditLogData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AuditLogData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      ts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ts'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      refId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_id'],
+      ),
+      payloadHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_hash'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+      paramVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}param_version'],
+      ),
+    );
   }
 
   @override
@@ -259,7 +694,381 @@ class AuditLog extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class ParamSet extends Table with TableInfo {
+class AuditLogData extends DataClass implements Insertable<AuditLogData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String ts;
+  final String kind;
+  final String? refId;
+  final String payloadHash;
+  final String? model;
+  final String? paramVersion;
+  const AuditLogData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.ts,
+    required this.kind,
+    this.refId,
+    required this.payloadHash,
+    this.model,
+    this.paramVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['ts'] = Variable<String>(ts);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || refId != null) {
+      map['ref_id'] = Variable<String>(refId);
+    }
+    map['payload_hash'] = Variable<String>(payloadHash);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    if (!nullToAbsent || paramVersion != null) {
+      map['param_version'] = Variable<String>(paramVersion);
+    }
+    return map;
+  }
+
+  AuditLogCompanion toCompanion(bool nullToAbsent) {
+    return AuditLogCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      ts: Value(ts),
+      kind: Value(kind),
+      refId: refId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refId),
+      payloadHash: Value(payloadHash),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+      paramVersion: paramVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paramVersion),
+    );
+  }
+
+  factory AuditLogData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AuditLogData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      ts: serializer.fromJson<String>(json['ts']),
+      kind: serializer.fromJson<String>(json['kind']),
+      refId: serializer.fromJson<String?>(json['refId']),
+      payloadHash: serializer.fromJson<String>(json['payloadHash']),
+      model: serializer.fromJson<String?>(json['model']),
+      paramVersion: serializer.fromJson<String?>(json['paramVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'ts': serializer.toJson<String>(ts),
+      'kind': serializer.toJson<String>(kind),
+      'refId': serializer.toJson<String?>(refId),
+      'payloadHash': serializer.toJson<String>(payloadHash),
+      'model': serializer.toJson<String?>(model),
+      'paramVersion': serializer.toJson<String?>(paramVersion),
+    };
+  }
+
+  AuditLogData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? ts,
+    String? kind,
+    Value<String?> refId = const Value.absent(),
+    String? payloadHash,
+    Value<String?> model = const Value.absent(),
+    Value<String?> paramVersion = const Value.absent(),
+  }) => AuditLogData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    ts: ts ?? this.ts,
+    kind: kind ?? this.kind,
+    refId: refId.present ? refId.value : this.refId,
+    payloadHash: payloadHash ?? this.payloadHash,
+    model: model.present ? model.value : this.model,
+    paramVersion: paramVersion.present ? paramVersion.value : this.paramVersion,
+  );
+  AuditLogData copyWithCompanion(AuditLogCompanion data) {
+    return AuditLogData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      ts: data.ts.present ? data.ts.value : this.ts,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      refId: data.refId.present ? data.refId.value : this.refId,
+      payloadHash: data.payloadHash.present
+          ? data.payloadHash.value
+          : this.payloadHash,
+      model: data.model.present ? data.model.value : this.model,
+      paramVersion: data.paramVersion.present
+          ? data.paramVersion.value
+          : this.paramVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditLogData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('ts: $ts, ')
+          ..write('kind: $kind, ')
+          ..write('refId: $refId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('model: $model, ')
+          ..write('paramVersion: $paramVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    ts,
+    kind,
+    refId,
+    payloadHash,
+    model,
+    paramVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AuditLogData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.ts == this.ts &&
+          other.kind == this.kind &&
+          other.refId == this.refId &&
+          other.payloadHash == this.payloadHash &&
+          other.model == this.model &&
+          other.paramVersion == this.paramVersion);
+}
+
+class AuditLogCompanion extends UpdateCompanion<AuditLogData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> ts;
+  final Value<String> kind;
+  final Value<String?> refId;
+  final Value<String> payloadHash;
+  final Value<String?> model;
+  final Value<String?> paramVersion;
+  final Value<int> rowid;
+  const AuditLogCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.ts = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.refId = const Value.absent(),
+    this.payloadHash = const Value.absent(),
+    this.model = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AuditLogCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String ts,
+    required String kind,
+    this.refId = const Value.absent(),
+    required String payloadHash,
+    this.model = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       ts = Value(ts),
+       kind = Value(kind),
+       payloadHash = Value(payloadHash);
+  static Insertable<AuditLogData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? ts,
+    Expression<String>? kind,
+    Expression<String>? refId,
+    Expression<String>? payloadHash,
+    Expression<String>? model,
+    Expression<String>? paramVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (ts != null) 'ts': ts,
+      if (kind != null) 'kind': kind,
+      if (refId != null) 'ref_id': refId,
+      if (payloadHash != null) 'payload_hash': payloadHash,
+      if (model != null) 'model': model,
+      if (paramVersion != null) 'param_version': paramVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AuditLogCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? ts,
+    Value<String>? kind,
+    Value<String?>? refId,
+    Value<String>? payloadHash,
+    Value<String?>? model,
+    Value<String?>? paramVersion,
+    Value<int>? rowid,
+  }) {
+    return AuditLogCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      ts: ts ?? this.ts,
+      kind: kind ?? this.kind,
+      refId: refId ?? this.refId,
+      payloadHash: payloadHash ?? this.payloadHash,
+      model: model ?? this.model,
+      paramVersion: paramVersion ?? this.paramVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (ts.present) {
+      map['ts'] = Variable<String>(ts.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (refId.present) {
+      map['ref_id'] = Variable<String>(refId.value);
+    }
+    if (payloadHash.present) {
+      map['payload_hash'] = Variable<String>(payloadHash.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (paramVersion.present) {
+      map['param_version'] = Variable<String>(paramVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditLogCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('ts: $ts, ')
+          ..write('kind: $kind, ')
+          ..write('refId: $refId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('model: $model, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class ParamSet extends Table with TableInfo<ParamSet, ParamSetData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -379,8 +1188,54 @@ class ParamSet extends Table with TableInfo {
     {farmId, kind, version},
   ];
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  ParamSetData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ParamSetData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}active'],
+      )!,
+      changedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}changed_by'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
   }
 
   @override
@@ -398,7 +1253,372 @@ class ParamSet extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class BreedProfile extends Table with TableInfo {
+class ParamSetData extends DataClass implements Insertable<ParamSetData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String kind;
+  final int version;
+  final String json;
+  final int active;
+  final String? changedBy;
+  final String? note;
+  const ParamSetData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    required this.version,
+    required this.json,
+    required this.active,
+    this.changedBy,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['version'] = Variable<int>(version);
+    map['json'] = Variable<String>(json);
+    map['active'] = Variable<int>(active);
+    if (!nullToAbsent || changedBy != null) {
+      map['changed_by'] = Variable<String>(changedBy);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  ParamSetCompanion toCompanion(bool nullToAbsent) {
+    return ParamSetCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      version: Value(version),
+      json: Value(json),
+      active: Value(active),
+      changedBy: changedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(changedBy),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory ParamSetData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ParamSetData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      version: serializer.fromJson<int>(json['version']),
+      json: serializer.fromJson<String>(json['json']),
+      active: serializer.fromJson<int>(json['active']),
+      changedBy: serializer.fromJson<String?>(json['changedBy']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'kind': serializer.toJson<String>(kind),
+      'version': serializer.toJson<int>(version),
+      'json': serializer.toJson<String>(json),
+      'active': serializer.toJson<int>(active),
+      'changedBy': serializer.toJson<String?>(changedBy),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  ParamSetData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? kind,
+    int? version,
+    String? json,
+    int? active,
+    Value<String?> changedBy = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+  }) => ParamSetData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    version: version ?? this.version,
+    json: json ?? this.json,
+    active: active ?? this.active,
+    changedBy: changedBy.present ? changedBy.value : this.changedBy,
+    note: note.present ? note.value : this.note,
+  );
+  ParamSetData copyWithCompanion(ParamSetCompanion data) {
+    return ParamSetData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      version: data.version.present ? data.version.value : this.version,
+      json: data.json.present ? data.json.value : this.json,
+      active: data.active.present ? data.active.value : this.active,
+      changedBy: data.changedBy.present ? data.changedBy.value : this.changedBy,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ParamSetData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('json: $json, ')
+          ..write('active: $active, ')
+          ..write('changedBy: $changedBy, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    version,
+    json,
+    active,
+    changedBy,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ParamSetData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.version == this.version &&
+          other.json == this.json &&
+          other.active == this.active &&
+          other.changedBy == this.changedBy &&
+          other.note == this.note);
+}
+
+class ParamSetCompanion extends UpdateCompanion<ParamSetData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> kind;
+  final Value<int> version;
+  final Value<String> json;
+  final Value<int> active;
+  final Value<String?> changedBy;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const ParamSetCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.version = const Value.absent(),
+    this.json = const Value.absent(),
+    this.active = const Value.absent(),
+    this.changedBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ParamSetCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String kind,
+    required int version,
+    required String json,
+    this.active = const Value.absent(),
+    this.changedBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       version = Value(version),
+       json = Value(json);
+  static Insertable<ParamSetData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? kind,
+    Expression<int>? version,
+    Expression<String>? json,
+    Expression<int>? active,
+    Expression<String>? changedBy,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (version != null) 'version': version,
+      if (json != null) 'json': json,
+      if (active != null) 'active': active,
+      if (changedBy != null) 'changed_by': changedBy,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ParamSetCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? kind,
+    Value<int>? version,
+    Value<String>? json,
+    Value<int>? active,
+    Value<String?>? changedBy,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return ParamSetCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      version: version ?? this.version,
+      json: json ?? this.json,
+      active: active ?? this.active,
+      changedBy: changedBy ?? this.changedBy,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<int>(active.value);
+    }
+    if (changedBy.present) {
+      map['changed_by'] = Variable<String>(changedBy.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ParamSetCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('json: $json, ')
+          ..write('active: $active, ')
+          ..write('changedBy: $changedBy, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class BreedProfile extends Table
+    with TableInfo<BreedProfile, BreedProfileData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -486,8 +1706,42 @@ class BreedProfile extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  BreedProfileData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BreedProfileData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      curveJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}curve_json'],
+      )!,
+      calibrationK: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calibration_k'],
+      ),
+    );
   }
 
   @override
@@ -504,7 +1758,302 @@ class BreedProfile extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Cohort extends Table with TableInfo {
+class BreedProfileData extends DataClass
+    implements Insertable<BreedProfileData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String name;
+  final String curveJson;
+  final double? calibrationK;
+  const BreedProfileData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.curveJson,
+    this.calibrationK,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    map['curve_json'] = Variable<String>(curveJson);
+    if (!nullToAbsent || calibrationK != null) {
+      map['calibration_k'] = Variable<double>(calibrationK);
+    }
+    return map;
+  }
+
+  BreedProfileCompanion toCompanion(bool nullToAbsent) {
+    return BreedProfileCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      curveJson: Value(curveJson),
+      calibrationK: calibrationK == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calibrationK),
+    );
+  }
+
+  factory BreedProfileData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BreedProfileData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      curveJson: serializer.fromJson<String>(json['curveJson']),
+      calibrationK: serializer.fromJson<double?>(json['calibrationK']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'curveJson': serializer.toJson<String>(curveJson),
+      'calibrationK': serializer.toJson<double?>(calibrationK),
+    };
+  }
+
+  BreedProfileData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? name,
+    String? curveJson,
+    Value<double?> calibrationK = const Value.absent(),
+  }) => BreedProfileData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    curveJson: curveJson ?? this.curveJson,
+    calibrationK: calibrationK.present ? calibrationK.value : this.calibrationK,
+  );
+  BreedProfileData copyWithCompanion(BreedProfileCompanion data) {
+    return BreedProfileData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      curveJson: data.curveJson.present ? data.curveJson.value : this.curveJson,
+      calibrationK: data.calibrationK.present
+          ? data.calibrationK.value
+          : this.calibrationK,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreedProfileData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('curveJson: $curveJson, ')
+          ..write('calibrationK: $calibrationK')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    curveJson,
+    calibrationK,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BreedProfileData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.curveJson == this.curveJson &&
+          other.calibrationK == this.calibrationK);
+}
+
+class BreedProfileCompanion extends UpdateCompanion<BreedProfileData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> name;
+  final Value<String> curveJson;
+  final Value<double?> calibrationK;
+  final Value<int> rowid;
+  const BreedProfileCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.curveJson = const Value.absent(),
+    this.calibrationK = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BreedProfileCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required String curveJson,
+    this.calibrationK = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       curveJson = Value(curveJson);
+  static Insertable<BreedProfileData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? curveJson,
+    Expression<double>? calibrationK,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (curveJson != null) 'curve_json': curveJson,
+      if (calibrationK != null) 'calibration_k': calibrationK,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BreedProfileCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? name,
+    Value<String>? curveJson,
+    Value<double?>? calibrationK,
+    Value<int>? rowid,
+  }) {
+    return BreedProfileCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      curveJson: curveJson ?? this.curveJson,
+      calibrationK: calibrationK ?? this.calibrationK,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (curveJson.present) {
+      map['curve_json'] = Variable<String>(curveJson.value);
+    }
+    if (calibrationK.present) {
+      map['calibration_k'] = Variable<double>(calibrationK.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreedProfileCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('curveJson: $curveJson, ')
+          ..write('calibrationK: $calibrationK, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Cohort extends Table with TableInfo<Cohort, CohortData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -619,8 +2168,54 @@ class Cohort extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  CohortData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CohortData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      breedProfileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}breed_profile_id'],
+      ),
+      arrivalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}arrival_date'],
+      )!,
+      ageAtArrivalWk: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}age_at_arrival_wk'],
+      ),
+      startCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_count'],
+      )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closed_at'],
+      ),
+    );
   }
 
   @override
@@ -639,7 +2234,389 @@ class Cohort extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class DailyRecord extends Table with TableInfo {
+class CohortData extends DataClass implements Insertable<CohortData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String name;
+  final String? breedProfileId;
+  final String arrivalDate;
+  final int? ageAtArrivalWk;
+  final int startCount;
+  final String? closedAt;
+  const CohortData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    this.breedProfileId,
+    required this.arrivalDate,
+    this.ageAtArrivalWk,
+    required this.startCount,
+    this.closedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || breedProfileId != null) {
+      map['breed_profile_id'] = Variable<String>(breedProfileId);
+    }
+    map['arrival_date'] = Variable<String>(arrivalDate);
+    if (!nullToAbsent || ageAtArrivalWk != null) {
+      map['age_at_arrival_wk'] = Variable<int>(ageAtArrivalWk);
+    }
+    map['start_count'] = Variable<int>(startCount);
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<String>(closedAt);
+    }
+    return map;
+  }
+
+  CohortCompanion toCompanion(bool nullToAbsent) {
+    return CohortCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      breedProfileId: breedProfileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(breedProfileId),
+      arrivalDate: Value(arrivalDate),
+      ageAtArrivalWk: ageAtArrivalWk == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ageAtArrivalWk),
+      startCount: Value(startCount),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+    );
+  }
+
+  factory CohortData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CohortData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      breedProfileId: serializer.fromJson<String?>(json['breedProfileId']),
+      arrivalDate: serializer.fromJson<String>(json['arrivalDate']),
+      ageAtArrivalWk: serializer.fromJson<int?>(json['ageAtArrivalWk']),
+      startCount: serializer.fromJson<int>(json['startCount']),
+      closedAt: serializer.fromJson<String?>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'breedProfileId': serializer.toJson<String?>(breedProfileId),
+      'arrivalDate': serializer.toJson<String>(arrivalDate),
+      'ageAtArrivalWk': serializer.toJson<int?>(ageAtArrivalWk),
+      'startCount': serializer.toJson<int>(startCount),
+      'closedAt': serializer.toJson<String?>(closedAt),
+    };
+  }
+
+  CohortData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? name,
+    Value<String?> breedProfileId = const Value.absent(),
+    String? arrivalDate,
+    Value<int?> ageAtArrivalWk = const Value.absent(),
+    int? startCount,
+    Value<String?> closedAt = const Value.absent(),
+  }) => CohortData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    breedProfileId: breedProfileId.present
+        ? breedProfileId.value
+        : this.breedProfileId,
+    arrivalDate: arrivalDate ?? this.arrivalDate,
+    ageAtArrivalWk: ageAtArrivalWk.present
+        ? ageAtArrivalWk.value
+        : this.ageAtArrivalWk,
+    startCount: startCount ?? this.startCount,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+  );
+  CohortData copyWithCompanion(CohortCompanion data) {
+    return CohortData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      breedProfileId: data.breedProfileId.present
+          ? data.breedProfileId.value
+          : this.breedProfileId,
+      arrivalDate: data.arrivalDate.present
+          ? data.arrivalDate.value
+          : this.arrivalDate,
+      ageAtArrivalWk: data.ageAtArrivalWk.present
+          ? data.ageAtArrivalWk.value
+          : this.ageAtArrivalWk,
+      startCount: data.startCount.present
+          ? data.startCount.value
+          : this.startCount,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CohortData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('breedProfileId: $breedProfileId, ')
+          ..write('arrivalDate: $arrivalDate, ')
+          ..write('ageAtArrivalWk: $ageAtArrivalWk, ')
+          ..write('startCount: $startCount, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    breedProfileId,
+    arrivalDate,
+    ageAtArrivalWk,
+    startCount,
+    closedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CohortData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.breedProfileId == this.breedProfileId &&
+          other.arrivalDate == this.arrivalDate &&
+          other.ageAtArrivalWk == this.ageAtArrivalWk &&
+          other.startCount == this.startCount &&
+          other.closedAt == this.closedAt);
+}
+
+class CohortCompanion extends UpdateCompanion<CohortData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> name;
+  final Value<String?> breedProfileId;
+  final Value<String> arrivalDate;
+  final Value<int?> ageAtArrivalWk;
+  final Value<int> startCount;
+  final Value<String?> closedAt;
+  final Value<int> rowid;
+  const CohortCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.breedProfileId = const Value.absent(),
+    this.arrivalDate = const Value.absent(),
+    this.ageAtArrivalWk = const Value.absent(),
+    this.startCount = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CohortCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.breedProfileId = const Value.absent(),
+    required String arrivalDate,
+    this.ageAtArrivalWk = const Value.absent(),
+    required int startCount,
+    this.closedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       arrivalDate = Value(arrivalDate),
+       startCount = Value(startCount);
+  static Insertable<CohortData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? breedProfileId,
+    Expression<String>? arrivalDate,
+    Expression<int>? ageAtArrivalWk,
+    Expression<int>? startCount,
+    Expression<String>? closedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (breedProfileId != null) 'breed_profile_id': breedProfileId,
+      if (arrivalDate != null) 'arrival_date': arrivalDate,
+      if (ageAtArrivalWk != null) 'age_at_arrival_wk': ageAtArrivalWk,
+      if (startCount != null) 'start_count': startCount,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CohortCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? name,
+    Value<String?>? breedProfileId,
+    Value<String>? arrivalDate,
+    Value<int?>? ageAtArrivalWk,
+    Value<int>? startCount,
+    Value<String?>? closedAt,
+    Value<int>? rowid,
+  }) {
+    return CohortCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      breedProfileId: breedProfileId ?? this.breedProfileId,
+      arrivalDate: arrivalDate ?? this.arrivalDate,
+      ageAtArrivalWk: ageAtArrivalWk ?? this.ageAtArrivalWk,
+      startCount: startCount ?? this.startCount,
+      closedAt: closedAt ?? this.closedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (breedProfileId.present) {
+      map['breed_profile_id'] = Variable<String>(breedProfileId.value);
+    }
+    if (arrivalDate.present) {
+      map['arrival_date'] = Variable<String>(arrivalDate.value);
+    }
+    if (ageAtArrivalWk.present) {
+      map['age_at_arrival_wk'] = Variable<int>(ageAtArrivalWk.value);
+    }
+    if (startCount.present) {
+      map['start_count'] = Variable<int>(startCount.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<String>(closedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CohortCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('breedProfileId: $breedProfileId, ')
+          ..write('arrivalDate: $arrivalDate, ')
+          ..write('ageAtArrivalWk: $ageAtArrivalWk, ')
+          ..write('startCount: $startCount, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class DailyRecord extends Table with TableInfo<DailyRecord, DailyRecordData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -800,8 +2777,74 @@ class DailyRecord extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  DailyRecordData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyRecordData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      liveStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}live_start'],
+      )!,
+      eggsWhole: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eggs_whole'],
+      ),
+      eggsCracked: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eggs_cracked'],
+      ),
+      feedKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}feed_kg'],
+      ),
+      deaths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deaths'],
+      ),
+      culls: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}culls'],
+      ),
+      added: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      flags: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flags'],
+      )!,
+    );
   }
 
   @override
@@ -819,7 +2862,508 @@ class DailyRecord extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class Event extends Table with TableInfo {
+class DailyRecordData extends DataClass implements Insertable<DailyRecordData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String cohortId;
+  final String date;
+  final int liveStart;
+  final int? eggsWhole;
+  final int? eggsCracked;
+  final double? feedKg;
+  final int? deaths;
+  final int? culls;
+  final int? added;
+  final String? note;
+  final String flags;
+  const DailyRecordData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cohortId,
+    required this.date,
+    required this.liveStart,
+    this.eggsWhole,
+    this.eggsCracked,
+    this.feedKg,
+    this.deaths,
+    this.culls,
+    this.added,
+    this.note,
+    required this.flags,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['cohort_id'] = Variable<String>(cohortId);
+    map['date'] = Variable<String>(date);
+    map['live_start'] = Variable<int>(liveStart);
+    if (!nullToAbsent || eggsWhole != null) {
+      map['eggs_whole'] = Variable<int>(eggsWhole);
+    }
+    if (!nullToAbsent || eggsCracked != null) {
+      map['eggs_cracked'] = Variable<int>(eggsCracked);
+    }
+    if (!nullToAbsent || feedKg != null) {
+      map['feed_kg'] = Variable<double>(feedKg);
+    }
+    if (!nullToAbsent || deaths != null) {
+      map['deaths'] = Variable<int>(deaths);
+    }
+    if (!nullToAbsent || culls != null) {
+      map['culls'] = Variable<int>(culls);
+    }
+    if (!nullToAbsent || added != null) {
+      map['added'] = Variable<int>(added);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['flags'] = Variable<String>(flags);
+    return map;
+  }
+
+  DailyRecordCompanion toCompanion(bool nullToAbsent) {
+    return DailyRecordCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cohortId: Value(cohortId),
+      date: Value(date),
+      liveStart: Value(liveStart),
+      eggsWhole: eggsWhole == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eggsWhole),
+      eggsCracked: eggsCracked == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eggsCracked),
+      feedKg: feedKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feedKg),
+      deaths: deaths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deaths),
+      culls: culls == null && nullToAbsent
+          ? const Value.absent()
+          : Value(culls),
+      added: added == null && nullToAbsent
+          ? const Value.absent()
+          : Value(added),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      flags: Value(flags),
+    );
+  }
+
+  factory DailyRecordData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyRecordData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      date: serializer.fromJson<String>(json['date']),
+      liveStart: serializer.fromJson<int>(json['liveStart']),
+      eggsWhole: serializer.fromJson<int?>(json['eggsWhole']),
+      eggsCracked: serializer.fromJson<int?>(json['eggsCracked']),
+      feedKg: serializer.fromJson<double?>(json['feedKg']),
+      deaths: serializer.fromJson<int?>(json['deaths']),
+      culls: serializer.fromJson<int?>(json['culls']),
+      added: serializer.fromJson<int?>(json['added']),
+      note: serializer.fromJson<String?>(json['note']),
+      flags: serializer.fromJson<String>(json['flags']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'date': serializer.toJson<String>(date),
+      'liveStart': serializer.toJson<int>(liveStart),
+      'eggsWhole': serializer.toJson<int?>(eggsWhole),
+      'eggsCracked': serializer.toJson<int?>(eggsCracked),
+      'feedKg': serializer.toJson<double?>(feedKg),
+      'deaths': serializer.toJson<int?>(deaths),
+      'culls': serializer.toJson<int?>(culls),
+      'added': serializer.toJson<int?>(added),
+      'note': serializer.toJson<String?>(note),
+      'flags': serializer.toJson<String>(flags),
+    };
+  }
+
+  DailyRecordData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? cohortId,
+    String? date,
+    int? liveStart,
+    Value<int?> eggsWhole = const Value.absent(),
+    Value<int?> eggsCracked = const Value.absent(),
+    Value<double?> feedKg = const Value.absent(),
+    Value<int?> deaths = const Value.absent(),
+    Value<int?> culls = const Value.absent(),
+    Value<int?> added = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    String? flags,
+  }) => DailyRecordData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cohortId: cohortId ?? this.cohortId,
+    date: date ?? this.date,
+    liveStart: liveStart ?? this.liveStart,
+    eggsWhole: eggsWhole.present ? eggsWhole.value : this.eggsWhole,
+    eggsCracked: eggsCracked.present ? eggsCracked.value : this.eggsCracked,
+    feedKg: feedKg.present ? feedKg.value : this.feedKg,
+    deaths: deaths.present ? deaths.value : this.deaths,
+    culls: culls.present ? culls.value : this.culls,
+    added: added.present ? added.value : this.added,
+    note: note.present ? note.value : this.note,
+    flags: flags ?? this.flags,
+  );
+  DailyRecordData copyWithCompanion(DailyRecordCompanion data) {
+    return DailyRecordData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      date: data.date.present ? data.date.value : this.date,
+      liveStart: data.liveStart.present ? data.liveStart.value : this.liveStart,
+      eggsWhole: data.eggsWhole.present ? data.eggsWhole.value : this.eggsWhole,
+      eggsCracked: data.eggsCracked.present
+          ? data.eggsCracked.value
+          : this.eggsCracked,
+      feedKg: data.feedKg.present ? data.feedKg.value : this.feedKg,
+      deaths: data.deaths.present ? data.deaths.value : this.deaths,
+      culls: data.culls.present ? data.culls.value : this.culls,
+      added: data.added.present ? data.added.value : this.added,
+      note: data.note.present ? data.note.value : this.note,
+      flags: data.flags.present ? data.flags.value : this.flags,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyRecordData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('liveStart: $liveStart, ')
+          ..write('eggsWhole: $eggsWhole, ')
+          ..write('eggsCracked: $eggsCracked, ')
+          ..write('feedKg: $feedKg, ')
+          ..write('deaths: $deaths, ')
+          ..write('culls: $culls, ')
+          ..write('added: $added, ')
+          ..write('note: $note, ')
+          ..write('flags: $flags')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    date,
+    liveStart,
+    eggsWhole,
+    eggsCracked,
+    feedKg,
+    deaths,
+    culls,
+    added,
+    note,
+    flags,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyRecordData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cohortId == this.cohortId &&
+          other.date == this.date &&
+          other.liveStart == this.liveStart &&
+          other.eggsWhole == this.eggsWhole &&
+          other.eggsCracked == this.eggsCracked &&
+          other.feedKg == this.feedKg &&
+          other.deaths == this.deaths &&
+          other.culls == this.culls &&
+          other.added == this.added &&
+          other.note == this.note &&
+          other.flags == this.flags);
+}
+
+class DailyRecordCompanion extends UpdateCompanion<DailyRecordData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> cohortId;
+  final Value<String> date;
+  final Value<int> liveStart;
+  final Value<int?> eggsWhole;
+  final Value<int?> eggsCracked;
+  final Value<double?> feedKg;
+  final Value<int?> deaths;
+  final Value<int?> culls;
+  final Value<int?> added;
+  final Value<String?> note;
+  final Value<String> flags;
+  final Value<int> rowid;
+  const DailyRecordCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.liveStart = const Value.absent(),
+    this.eggsWhole = const Value.absent(),
+    this.eggsCracked = const Value.absent(),
+    this.feedKg = const Value.absent(),
+    this.deaths = const Value.absent(),
+    this.culls = const Value.absent(),
+    this.added = const Value.absent(),
+    this.note = const Value.absent(),
+    this.flags = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyRecordCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cohortId,
+    required String date,
+    required int liveStart,
+    this.eggsWhole = const Value.absent(),
+    this.eggsCracked = const Value.absent(),
+    this.feedKg = const Value.absent(),
+    this.deaths = const Value.absent(),
+    this.culls = const Value.absent(),
+    this.added = const Value.absent(),
+    this.note = const Value.absent(),
+    this.flags = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cohortId = Value(cohortId),
+       date = Value(date),
+       liveStart = Value(liveStart);
+  static Insertable<DailyRecordData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? cohortId,
+    Expression<String>? date,
+    Expression<int>? liveStart,
+    Expression<int>? eggsWhole,
+    Expression<int>? eggsCracked,
+    Expression<double>? feedKg,
+    Expression<int>? deaths,
+    Expression<int>? culls,
+    Expression<int>? added,
+    Expression<String>? note,
+    Expression<String>? flags,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (date != null) 'date': date,
+      if (liveStart != null) 'live_start': liveStart,
+      if (eggsWhole != null) 'eggs_whole': eggsWhole,
+      if (eggsCracked != null) 'eggs_cracked': eggsCracked,
+      if (feedKg != null) 'feed_kg': feedKg,
+      if (deaths != null) 'deaths': deaths,
+      if (culls != null) 'culls': culls,
+      if (added != null) 'added': added,
+      if (note != null) 'note': note,
+      if (flags != null) 'flags': flags,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyRecordCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? cohortId,
+    Value<String>? date,
+    Value<int>? liveStart,
+    Value<int?>? eggsWhole,
+    Value<int?>? eggsCracked,
+    Value<double?>? feedKg,
+    Value<int?>? deaths,
+    Value<int?>? culls,
+    Value<int?>? added,
+    Value<String?>? note,
+    Value<String>? flags,
+    Value<int>? rowid,
+  }) {
+    return DailyRecordCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cohortId: cohortId ?? this.cohortId,
+      date: date ?? this.date,
+      liveStart: liveStart ?? this.liveStart,
+      eggsWhole: eggsWhole ?? this.eggsWhole,
+      eggsCracked: eggsCracked ?? this.eggsCracked,
+      feedKg: feedKg ?? this.feedKg,
+      deaths: deaths ?? this.deaths,
+      culls: culls ?? this.culls,
+      added: added ?? this.added,
+      note: note ?? this.note,
+      flags: flags ?? this.flags,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (liveStart.present) {
+      map['live_start'] = Variable<int>(liveStart.value);
+    }
+    if (eggsWhole.present) {
+      map['eggs_whole'] = Variable<int>(eggsWhole.value);
+    }
+    if (eggsCracked.present) {
+      map['eggs_cracked'] = Variable<int>(eggsCracked.value);
+    }
+    if (feedKg.present) {
+      map['feed_kg'] = Variable<double>(feedKg.value);
+    }
+    if (deaths.present) {
+      map['deaths'] = Variable<int>(deaths.value);
+    }
+    if (culls.present) {
+      map['culls'] = Variable<int>(culls.value);
+    }
+    if (added.present) {
+      map['added'] = Variable<int>(added.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (flags.present) {
+      map['flags'] = Variable<String>(flags.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyRecordCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('liveStart: $liveStart, ')
+          ..write('eggsWhole: $eggsWhole, ')
+          ..write('eggsCracked: $eggsCracked, ')
+          ..write('feedKg: $feedKg, ')
+          ..write('deaths: $deaths, ')
+          ..write('culls: $culls, ')
+          ..write('added: $added, ')
+          ..write('note: $note, ')
+          ..write('flags: $flags, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Event extends Table with TableInfo<Event, EventData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -916,8 +3460,46 @@ class Event extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  EventData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EventData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      detailsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details_json'],
+      ),
+    );
   }
 
   @override
@@ -934,7 +3516,329 @@ class Event extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class WeatherDaily extends Table with TableInfo {
+class EventData extends DataClass implements Insertable<EventData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String? cohortId;
+  final String date;
+  final String type;
+  final String? detailsJson;
+  const EventData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.cohortId,
+    required this.date,
+    required this.type,
+    this.detailsJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    if (!nullToAbsent || cohortId != null) {
+      map['cohort_id'] = Variable<String>(cohortId);
+    }
+    map['date'] = Variable<String>(date);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || detailsJson != null) {
+      map['details_json'] = Variable<String>(detailsJson);
+    }
+    return map;
+  }
+
+  EventCompanion toCompanion(bool nullToAbsent) {
+    return EventCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cohortId: cohortId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cohortId),
+      date: Value(date),
+      type: Value(type),
+      detailsJson: detailsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(detailsJson),
+    );
+  }
+
+  factory EventData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EventData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      cohortId: serializer.fromJson<String?>(json['cohortId']),
+      date: serializer.fromJson<String>(json['date']),
+      type: serializer.fromJson<String>(json['type']),
+      detailsJson: serializer.fromJson<String?>(json['detailsJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'cohortId': serializer.toJson<String?>(cohortId),
+      'date': serializer.toJson<String>(date),
+      'type': serializer.toJson<String>(type),
+      'detailsJson': serializer.toJson<String?>(detailsJson),
+    };
+  }
+
+  EventData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    Value<String?> cohortId = const Value.absent(),
+    String? date,
+    String? type,
+    Value<String?> detailsJson = const Value.absent(),
+  }) => EventData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cohortId: cohortId.present ? cohortId.value : this.cohortId,
+    date: date ?? this.date,
+    type: type ?? this.type,
+    detailsJson: detailsJson.present ? detailsJson.value : this.detailsJson,
+  );
+  EventData copyWithCompanion(EventCompanion data) {
+    return EventData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      date: data.date.present ? data.date.value : this.date,
+      type: data.type.present ? data.type.value : this.type,
+      detailsJson: data.detailsJson.present
+          ? data.detailsJson.value
+          : this.detailsJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('type: $type, ')
+          ..write('detailsJson: $detailsJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    date,
+    type,
+    detailsJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EventData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cohortId == this.cohortId &&
+          other.date == this.date &&
+          other.type == this.type &&
+          other.detailsJson == this.detailsJson);
+}
+
+class EventCompanion extends UpdateCompanion<EventData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String?> cohortId;
+  final Value<String> date;
+  final Value<String> type;
+  final Value<String?> detailsJson;
+  final Value<int> rowid;
+  const EventCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.type = const Value.absent(),
+    this.detailsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EventCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    required String date,
+    required String type,
+    this.detailsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       date = Value(date),
+       type = Value(type);
+  static Insertable<EventData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? cohortId,
+    Expression<String>? date,
+    Expression<String>? type,
+    Expression<String>? detailsJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (date != null) 'date': date,
+      if (type != null) 'type': type,
+      if (detailsJson != null) 'details_json': detailsJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EventCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String?>? cohortId,
+    Value<String>? date,
+    Value<String>? type,
+    Value<String?>? detailsJson,
+    Value<int>? rowid,
+  }) {
+    return EventCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cohortId: cohortId ?? this.cohortId,
+      date: date ?? this.date,
+      type: type ?? this.type,
+      detailsJson: detailsJson ?? this.detailsJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (detailsJson.present) {
+      map['details_json'] = Variable<String>(detailsJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('type: $type, ')
+          ..write('detailsJson: $detailsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class WeatherDaily extends Table
+    with TableInfo<WeatherDaily, WeatherDailyData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1049,8 +3953,54 @@ class WeatherDaily extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  WeatherDailyData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WeatherDailyData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      tMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}t_max'],
+      ),
+      rainMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}rain_mm'],
+      ),
+      rhMean: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}rh_mean'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
   }
 
   @override
@@ -1068,7 +4018,377 @@ class WeatherDaily extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class IndicatorDaily extends Table with TableInfo {
+class WeatherDailyData extends DataClass
+    implements Insertable<WeatherDailyData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String date;
+  final double? tMax;
+  final double? rainMm;
+  final double? rhMean;
+  final String source;
+  final String fetchedAt;
+  const WeatherDailyData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.date,
+    this.tMax,
+    this.rainMm,
+    this.rhMean,
+    required this.source,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || tMax != null) {
+      map['t_max'] = Variable<double>(tMax);
+    }
+    if (!nullToAbsent || rainMm != null) {
+      map['rain_mm'] = Variable<double>(rainMm);
+    }
+    if (!nullToAbsent || rhMean != null) {
+      map['rh_mean'] = Variable<double>(rhMean);
+    }
+    map['source'] = Variable<String>(source);
+    map['fetched_at'] = Variable<String>(fetchedAt);
+    return map;
+  }
+
+  WeatherDailyCompanion toCompanion(bool nullToAbsent) {
+    return WeatherDailyCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      date: Value(date),
+      tMax: tMax == null && nullToAbsent ? const Value.absent() : Value(tMax),
+      rainMm: rainMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rainMm),
+      rhMean: rhMean == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rhMean),
+      source: Value(source),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory WeatherDailyData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WeatherDailyData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      date: serializer.fromJson<String>(json['date']),
+      tMax: serializer.fromJson<double?>(json['tMax']),
+      rainMm: serializer.fromJson<double?>(json['rainMm']),
+      rhMean: serializer.fromJson<double?>(json['rhMean']),
+      source: serializer.fromJson<String>(json['source']),
+      fetchedAt: serializer.fromJson<String>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'date': serializer.toJson<String>(date),
+      'tMax': serializer.toJson<double?>(tMax),
+      'rainMm': serializer.toJson<double?>(rainMm),
+      'rhMean': serializer.toJson<double?>(rhMean),
+      'source': serializer.toJson<String>(source),
+      'fetchedAt': serializer.toJson<String>(fetchedAt),
+    };
+  }
+
+  WeatherDailyData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? date,
+    Value<double?> tMax = const Value.absent(),
+    Value<double?> rainMm = const Value.absent(),
+    Value<double?> rhMean = const Value.absent(),
+    String? source,
+    String? fetchedAt,
+  }) => WeatherDailyData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    date: date ?? this.date,
+    tMax: tMax.present ? tMax.value : this.tMax,
+    rainMm: rainMm.present ? rainMm.value : this.rainMm,
+    rhMean: rhMean.present ? rhMean.value : this.rhMean,
+    source: source ?? this.source,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  WeatherDailyData copyWithCompanion(WeatherDailyCompanion data) {
+    return WeatherDailyData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      date: data.date.present ? data.date.value : this.date,
+      tMax: data.tMax.present ? data.tMax.value : this.tMax,
+      rainMm: data.rainMm.present ? data.rainMm.value : this.rainMm,
+      rhMean: data.rhMean.present ? data.rhMean.value : this.rhMean,
+      source: data.source.present ? data.source.value : this.source,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeatherDailyData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('date: $date, ')
+          ..write('tMax: $tMax, ')
+          ..write('rainMm: $rainMm, ')
+          ..write('rhMean: $rhMean, ')
+          ..write('source: $source, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    date,
+    tMax,
+    rainMm,
+    rhMean,
+    source,
+    fetchedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WeatherDailyData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.date == this.date &&
+          other.tMax == this.tMax &&
+          other.rainMm == this.rainMm &&
+          other.rhMean == this.rhMean &&
+          other.source == this.source &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class WeatherDailyCompanion extends UpdateCompanion<WeatherDailyData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> date;
+  final Value<double?> tMax;
+  final Value<double?> rainMm;
+  final Value<double?> rhMean;
+  final Value<String> source;
+  final Value<String> fetchedAt;
+  final Value<int> rowid;
+  const WeatherDailyCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.date = const Value.absent(),
+    this.tMax = const Value.absent(),
+    this.rainMm = const Value.absent(),
+    this.rhMean = const Value.absent(),
+    this.source = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WeatherDailyCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String date,
+    this.tMax = const Value.absent(),
+    this.rainMm = const Value.absent(),
+    this.rhMean = const Value.absent(),
+    required String source,
+    required String fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       date = Value(date),
+       source = Value(source),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<WeatherDailyData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? date,
+    Expression<double>? tMax,
+    Expression<double>? rainMm,
+    Expression<double>? rhMean,
+    Expression<String>? source,
+    Expression<String>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (date != null) 'date': date,
+      if (tMax != null) 't_max': tMax,
+      if (rainMm != null) 'rain_mm': rainMm,
+      if (rhMean != null) 'rh_mean': rhMean,
+      if (source != null) 'source': source,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WeatherDailyCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? date,
+    Value<double?>? tMax,
+    Value<double?>? rainMm,
+    Value<double?>? rhMean,
+    Value<String>? source,
+    Value<String>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return WeatherDailyCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      date: date ?? this.date,
+      tMax: tMax ?? this.tMax,
+      rainMm: rainMm ?? this.rainMm,
+      rhMean: rhMean ?? this.rhMean,
+      source: source ?? this.source,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (tMax.present) {
+      map['t_max'] = Variable<double>(tMax.value);
+    }
+    if (rainMm.present) {
+      map['rain_mm'] = Variable<double>(rainMm.value);
+    }
+    if (rhMean.present) {
+      map['rh_mean'] = Variable<double>(rhMean.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<String>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeatherDailyCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('date: $date, ')
+          ..write('tMax: $tMax, ')
+          ..write('rainMm: $rainMm, ')
+          ..write('rhMean: $rhMean, ')
+          ..write('source: $source, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class IndicatorDaily extends Table
+    with TableInfo<IndicatorDaily, IndicatorDailyData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1246,8 +4566,82 @@ class IndicatorDaily extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  IndicatorDailyData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IndicatorDailyData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      hdp: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hdp'],
+      ),
+      hdp7: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hdp7'],
+      ),
+      dHdp7: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}d_hdp7'],
+      ),
+      crackPct7: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crack_pct7'],
+      ),
+      feedG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}feed_g'],
+      ),
+      mort7: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}mort7'],
+      ),
+      ageWk: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}age_wk'],
+      ),
+      expected: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}expected'],
+      ),
+      residual: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}residual'],
+      ),
+      ewma: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ewma'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      ),
+    );
   }
 
   @override
@@ -1262,6 +4656,563 @@ class IndicatorDaily extends Table with TableInfo {
   ];
   @override
   bool get dontWriteConstraints => true;
+}
+
+class IndicatorDailyData extends DataClass
+    implements Insertable<IndicatorDailyData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String cohortId;
+  final String date;
+  final double? hdp;
+  final double? hdp7;
+  final double? dHdp7;
+  final double? crackPct7;
+  final double? feedG;
+  final double? mort7;
+  final int? ageWk;
+  final double? expected;
+  final double? residual;
+  final double? ewma;
+  final String? status;
+  const IndicatorDailyData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cohortId,
+    required this.date,
+    this.hdp,
+    this.hdp7,
+    this.dHdp7,
+    this.crackPct7,
+    this.feedG,
+    this.mort7,
+    this.ageWk,
+    this.expected,
+    this.residual,
+    this.ewma,
+    this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['cohort_id'] = Variable<String>(cohortId);
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || hdp != null) {
+      map['hdp'] = Variable<double>(hdp);
+    }
+    if (!nullToAbsent || hdp7 != null) {
+      map['hdp7'] = Variable<double>(hdp7);
+    }
+    if (!nullToAbsent || dHdp7 != null) {
+      map['d_hdp7'] = Variable<double>(dHdp7);
+    }
+    if (!nullToAbsent || crackPct7 != null) {
+      map['crack_pct7'] = Variable<double>(crackPct7);
+    }
+    if (!nullToAbsent || feedG != null) {
+      map['feed_g'] = Variable<double>(feedG);
+    }
+    if (!nullToAbsent || mort7 != null) {
+      map['mort7'] = Variable<double>(mort7);
+    }
+    if (!nullToAbsent || ageWk != null) {
+      map['age_wk'] = Variable<int>(ageWk);
+    }
+    if (!nullToAbsent || expected != null) {
+      map['expected'] = Variable<double>(expected);
+    }
+    if (!nullToAbsent || residual != null) {
+      map['residual'] = Variable<double>(residual);
+    }
+    if (!nullToAbsent || ewma != null) {
+      map['ewma'] = Variable<double>(ewma);
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(status);
+    }
+    return map;
+  }
+
+  IndicatorDailyCompanion toCompanion(bool nullToAbsent) {
+    return IndicatorDailyCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cohortId: Value(cohortId),
+      date: Value(date),
+      hdp: hdp == null && nullToAbsent ? const Value.absent() : Value(hdp),
+      hdp7: hdp7 == null && nullToAbsent ? const Value.absent() : Value(hdp7),
+      dHdp7: dHdp7 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dHdp7),
+      crackPct7: crackPct7 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(crackPct7),
+      feedG: feedG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feedG),
+      mort7: mort7 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mort7),
+      ageWk: ageWk == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ageWk),
+      expected: expected == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expected),
+      residual: residual == null && nullToAbsent
+          ? const Value.absent()
+          : Value(residual),
+      ewma: ewma == null && nullToAbsent ? const Value.absent() : Value(ewma),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
+    );
+  }
+
+  factory IndicatorDailyData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IndicatorDailyData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      date: serializer.fromJson<String>(json['date']),
+      hdp: serializer.fromJson<double?>(json['hdp']),
+      hdp7: serializer.fromJson<double?>(json['hdp7']),
+      dHdp7: serializer.fromJson<double?>(json['dHdp7']),
+      crackPct7: serializer.fromJson<double?>(json['crackPct7']),
+      feedG: serializer.fromJson<double?>(json['feedG']),
+      mort7: serializer.fromJson<double?>(json['mort7']),
+      ageWk: serializer.fromJson<int?>(json['ageWk']),
+      expected: serializer.fromJson<double?>(json['expected']),
+      residual: serializer.fromJson<double?>(json['residual']),
+      ewma: serializer.fromJson<double?>(json['ewma']),
+      status: serializer.fromJson<String?>(json['status']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'date': serializer.toJson<String>(date),
+      'hdp': serializer.toJson<double?>(hdp),
+      'hdp7': serializer.toJson<double?>(hdp7),
+      'dHdp7': serializer.toJson<double?>(dHdp7),
+      'crackPct7': serializer.toJson<double?>(crackPct7),
+      'feedG': serializer.toJson<double?>(feedG),
+      'mort7': serializer.toJson<double?>(mort7),
+      'ageWk': serializer.toJson<int?>(ageWk),
+      'expected': serializer.toJson<double?>(expected),
+      'residual': serializer.toJson<double?>(residual),
+      'ewma': serializer.toJson<double?>(ewma),
+      'status': serializer.toJson<String?>(status),
+    };
+  }
+
+  IndicatorDailyData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? cohortId,
+    String? date,
+    Value<double?> hdp = const Value.absent(),
+    Value<double?> hdp7 = const Value.absent(),
+    Value<double?> dHdp7 = const Value.absent(),
+    Value<double?> crackPct7 = const Value.absent(),
+    Value<double?> feedG = const Value.absent(),
+    Value<double?> mort7 = const Value.absent(),
+    Value<int?> ageWk = const Value.absent(),
+    Value<double?> expected = const Value.absent(),
+    Value<double?> residual = const Value.absent(),
+    Value<double?> ewma = const Value.absent(),
+    Value<String?> status = const Value.absent(),
+  }) => IndicatorDailyData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cohortId: cohortId ?? this.cohortId,
+    date: date ?? this.date,
+    hdp: hdp.present ? hdp.value : this.hdp,
+    hdp7: hdp7.present ? hdp7.value : this.hdp7,
+    dHdp7: dHdp7.present ? dHdp7.value : this.dHdp7,
+    crackPct7: crackPct7.present ? crackPct7.value : this.crackPct7,
+    feedG: feedG.present ? feedG.value : this.feedG,
+    mort7: mort7.present ? mort7.value : this.mort7,
+    ageWk: ageWk.present ? ageWk.value : this.ageWk,
+    expected: expected.present ? expected.value : this.expected,
+    residual: residual.present ? residual.value : this.residual,
+    ewma: ewma.present ? ewma.value : this.ewma,
+    status: status.present ? status.value : this.status,
+  );
+  IndicatorDailyData copyWithCompanion(IndicatorDailyCompanion data) {
+    return IndicatorDailyData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      date: data.date.present ? data.date.value : this.date,
+      hdp: data.hdp.present ? data.hdp.value : this.hdp,
+      hdp7: data.hdp7.present ? data.hdp7.value : this.hdp7,
+      dHdp7: data.dHdp7.present ? data.dHdp7.value : this.dHdp7,
+      crackPct7: data.crackPct7.present ? data.crackPct7.value : this.crackPct7,
+      feedG: data.feedG.present ? data.feedG.value : this.feedG,
+      mort7: data.mort7.present ? data.mort7.value : this.mort7,
+      ageWk: data.ageWk.present ? data.ageWk.value : this.ageWk,
+      expected: data.expected.present ? data.expected.value : this.expected,
+      residual: data.residual.present ? data.residual.value : this.residual,
+      ewma: data.ewma.present ? data.ewma.value : this.ewma,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IndicatorDailyData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('hdp: $hdp, ')
+          ..write('hdp7: $hdp7, ')
+          ..write('dHdp7: $dHdp7, ')
+          ..write('crackPct7: $crackPct7, ')
+          ..write('feedG: $feedG, ')
+          ..write('mort7: $mort7, ')
+          ..write('ageWk: $ageWk, ')
+          ..write('expected: $expected, ')
+          ..write('residual: $residual, ')
+          ..write('ewma: $ewma, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    date,
+    hdp,
+    hdp7,
+    dHdp7,
+    crackPct7,
+    feedG,
+    mort7,
+    ageWk,
+    expected,
+    residual,
+    ewma,
+    status,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IndicatorDailyData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cohortId == this.cohortId &&
+          other.date == this.date &&
+          other.hdp == this.hdp &&
+          other.hdp7 == this.hdp7 &&
+          other.dHdp7 == this.dHdp7 &&
+          other.crackPct7 == this.crackPct7 &&
+          other.feedG == this.feedG &&
+          other.mort7 == this.mort7 &&
+          other.ageWk == this.ageWk &&
+          other.expected == this.expected &&
+          other.residual == this.residual &&
+          other.ewma == this.ewma &&
+          other.status == this.status);
+}
+
+class IndicatorDailyCompanion extends UpdateCompanion<IndicatorDailyData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> cohortId;
+  final Value<String> date;
+  final Value<double?> hdp;
+  final Value<double?> hdp7;
+  final Value<double?> dHdp7;
+  final Value<double?> crackPct7;
+  final Value<double?> feedG;
+  final Value<double?> mort7;
+  final Value<int?> ageWk;
+  final Value<double?> expected;
+  final Value<double?> residual;
+  final Value<double?> ewma;
+  final Value<String?> status;
+  final Value<int> rowid;
+  const IndicatorDailyCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.hdp = const Value.absent(),
+    this.hdp7 = const Value.absent(),
+    this.dHdp7 = const Value.absent(),
+    this.crackPct7 = const Value.absent(),
+    this.feedG = const Value.absent(),
+    this.mort7 = const Value.absent(),
+    this.ageWk = const Value.absent(),
+    this.expected = const Value.absent(),
+    this.residual = const Value.absent(),
+    this.ewma = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  IndicatorDailyCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cohortId,
+    required String date,
+    this.hdp = const Value.absent(),
+    this.hdp7 = const Value.absent(),
+    this.dHdp7 = const Value.absent(),
+    this.crackPct7 = const Value.absent(),
+    this.feedG = const Value.absent(),
+    this.mort7 = const Value.absent(),
+    this.ageWk = const Value.absent(),
+    this.expected = const Value.absent(),
+    this.residual = const Value.absent(),
+    this.ewma = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cohortId = Value(cohortId),
+       date = Value(date);
+  static Insertable<IndicatorDailyData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? cohortId,
+    Expression<String>? date,
+    Expression<double>? hdp,
+    Expression<double>? hdp7,
+    Expression<double>? dHdp7,
+    Expression<double>? crackPct7,
+    Expression<double>? feedG,
+    Expression<double>? mort7,
+    Expression<int>? ageWk,
+    Expression<double>? expected,
+    Expression<double>? residual,
+    Expression<double>? ewma,
+    Expression<String>? status,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (date != null) 'date': date,
+      if (hdp != null) 'hdp': hdp,
+      if (hdp7 != null) 'hdp7': hdp7,
+      if (dHdp7 != null) 'd_hdp7': dHdp7,
+      if (crackPct7 != null) 'crack_pct7': crackPct7,
+      if (feedG != null) 'feed_g': feedG,
+      if (mort7 != null) 'mort7': mort7,
+      if (ageWk != null) 'age_wk': ageWk,
+      if (expected != null) 'expected': expected,
+      if (residual != null) 'residual': residual,
+      if (ewma != null) 'ewma': ewma,
+      if (status != null) 'status': status,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  IndicatorDailyCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? cohortId,
+    Value<String>? date,
+    Value<double?>? hdp,
+    Value<double?>? hdp7,
+    Value<double?>? dHdp7,
+    Value<double?>? crackPct7,
+    Value<double?>? feedG,
+    Value<double?>? mort7,
+    Value<int?>? ageWk,
+    Value<double?>? expected,
+    Value<double?>? residual,
+    Value<double?>? ewma,
+    Value<String?>? status,
+    Value<int>? rowid,
+  }) {
+    return IndicatorDailyCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cohortId: cohortId ?? this.cohortId,
+      date: date ?? this.date,
+      hdp: hdp ?? this.hdp,
+      hdp7: hdp7 ?? this.hdp7,
+      dHdp7: dHdp7 ?? this.dHdp7,
+      crackPct7: crackPct7 ?? this.crackPct7,
+      feedG: feedG ?? this.feedG,
+      mort7: mort7 ?? this.mort7,
+      ageWk: ageWk ?? this.ageWk,
+      expected: expected ?? this.expected,
+      residual: residual ?? this.residual,
+      ewma: ewma ?? this.ewma,
+      status: status ?? this.status,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (hdp.present) {
+      map['hdp'] = Variable<double>(hdp.value);
+    }
+    if (hdp7.present) {
+      map['hdp7'] = Variable<double>(hdp7.value);
+    }
+    if (dHdp7.present) {
+      map['d_hdp7'] = Variable<double>(dHdp7.value);
+    }
+    if (crackPct7.present) {
+      map['crack_pct7'] = Variable<double>(crackPct7.value);
+    }
+    if (feedG.present) {
+      map['feed_g'] = Variable<double>(feedG.value);
+    }
+    if (mort7.present) {
+      map['mort7'] = Variable<double>(mort7.value);
+    }
+    if (ageWk.present) {
+      map['age_wk'] = Variable<int>(ageWk.value);
+    }
+    if (expected.present) {
+      map['expected'] = Variable<double>(expected.value);
+    }
+    if (residual.present) {
+      map['residual'] = Variable<double>(residual.value);
+    }
+    if (ewma.present) {
+      map['ewma'] = Variable<double>(ewma.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IndicatorDailyCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('date: $date, ')
+          ..write('hdp: $hdp, ')
+          ..write('hdp7: $hdp7, ')
+          ..write('dHdp7: $dHdp7, ')
+          ..write('crackPct7: $crackPct7, ')
+          ..write('feedG: $feedG, ')
+          ..write('mort7: $mort7, ')
+          ..write('ageWk: $ageWk, ')
+          ..write('expected: $expected, ')
+          ..write('residual: $residual, ')
+          ..write('ewma: $ewma, ')
+          ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
 }
 
 class DatabaseAtV1 extends GeneratedDatabase {

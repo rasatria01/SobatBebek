@@ -4,6 +4,7 @@
 // parser for a kind and checks the version envelope.
 import 'dart:convert';
 
+import '../../background/reminder_rules.dart';
 import '../../domain/curve/curve.dart';
 import '../../domain/evidence/params.dart';
 import '../../domain/indicators/entry_checks.dart';
@@ -42,6 +43,12 @@ final class AlertsContent extends ParamContent {
   final AlertParams alerts;
 }
 
+final class RemindersContent extends ParamContent {
+  const RemindersContent(this.reminders);
+
+  final ReminderParams reminders;
+}
+
 /// Actions and utility: their shape is not defined yet (T2-03, T2-04), so only
 /// the version envelope is checked.
 final class RawContent extends ParamContent {
@@ -70,6 +77,7 @@ ParamContent parseParams(ParamKind kind, int version, String text) {
     ),
     ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
     ParamKind.alerts => AlertsContent(AlertParams.fromJson(json)),
+    ParamKind.reminders => RemindersContent(reminderParamsFromJson(json)),
     ParamKind.actions || ParamKind.utility => RawContent(json),
   };
 }

@@ -60,6 +60,7 @@ void main() {
       (ParamKind.alerts, 1),
       (ParamKind.bn, 1),
       (ParamKind.curves, 1),
+      (ParamKind.reminders, 1),
       (ParamKind.thresholds, 1),
     });
   });
@@ -76,14 +77,20 @@ void main() {
     expect(await store.active(ParamKind.actions), isNull);
     expect(
       await activations(),
-      unorderedEquals(['alerts:1', 'bn:1', 'curves:1', 'thresholds:1']),
+      unorderedEquals([
+        'alerts:1',
+        'bn:1',
+        'curves:1',
+        'reminders:1',
+        'thresholds:1',
+      ]),
     );
 
     // Running again changes and logs nothing.
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(4));
+    expect(await db.paramSetDao.all(), hasLength(5));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {

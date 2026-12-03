@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/notifications.dart';
+import '../../background/reminder_rules.dart';
+import '../../background/reminders.dart';
+import '../../background/scheduler.dart';
 import '../../core/logger.dart';
 import '../../data/daily_runner.dart';
 import '../../data/database.dart';
@@ -82,6 +85,12 @@ final eventsProvider = FutureProvider.autoDispose
           (await ref.watch(recordStoreProvider.future)).events(cohortId),
     );
 
+final reminderMinuteProvider = FutureProvider.autoDispose<int>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final farm = await ref.watch(farmProvider.future);
+  return reminderMinute(db, farm!.id);
+});
+
 final recordControllerProvider = Provider<RecordController>(
   RecordController.new,
 );
@@ -113,11 +122,45 @@ class RecordController {
     unawaited(recompute());
   }
 
-  /// The daily run, once there is a farm; a failure is logged, never thrown.
+  /// Asks for the next daily job (D-07); [replace] drops the one asked for
+  /// before, as after a change of the reminder time.
+  Future<void> scheduleDailyJob({bool replace = false}) async {
+    final farm = await _ref.read(farmProvider.future);
+    if (farm == null) return;
+    final db = _ref.read(databaseProvider);
+    final minute = await reminderMinute(db, farm.id);
+    final now = db.clock.nowUtc();
+    await _ref
+        .read(jobSchedulerProvider)
+        .schedule(nextRun(now, minute), now: now, replace: replace);
+  }
+
+  Future<void> setReminderMinute(int minute) async {
+    final farm = (await _ref.read(farmProvider.future))!;
+    await _ref
+        .read(databaseProvider)
+        .farmDao
+        .edit(farm.id, FarmsCompanion(reminderMinute: Value(minute)));
+    _ref.invalidate(reminderMinuteProvider);
+    await scheduleDailyJob(replace: true);
+  }
+
+  /// The daily run (O-01), once there is a farm; throws if it fails.
+  Future<void> runDaily() async {
+    if (await _ref.read(farmProvider.future) == null) return;
+    await (await _ref.read(dailyRunnerProvider.future)).run();
+  }
+
+  /// [runDaily] for the app: a failure is logged, never thrown.
+  /// Also makes sure the next daily job is asked for.
   Future<void> recompute() async {
     try {
-      if (await _ref.read(farmProvider.future) == null) return;
-      await (await _ref.read(dailyRunnerProvider.future)).run();
+      await scheduleDailyJob();
+    } catch (error, stack) {
+      Logger().error('daily job not scheduled', error, stack);
+    }
+    try {
+      await runDaily();
     } catch (error, stack) {
       Logger().error('daily run failed', error, stack);
     }

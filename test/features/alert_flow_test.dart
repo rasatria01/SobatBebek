@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/app/notifications.dart';
+import 'package:sobat_bebek/background/reminders.dart';
 import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
 
@@ -21,6 +22,12 @@ class _FakeNotifications implements AlertNotifier {
     shown.add(notice);
     return true;
   }
+
+  @override
+  Future<bool> remind(Reminder reminder) async => true;
+
+  @override
+  Future<bool> requestPermission() async => true;
 }
 
 void main() {

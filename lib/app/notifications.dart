@@ -1,8 +1,10 @@
-// O-01 early warning: the local notification and what tapping it opens.
+// O-01 early warning and D-07 reminders: the local notifications and what
+// tapping a warning opens.
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../background/reminders.dart';
 import '../data/daily_runner.dart';
 import '../l10n/app_localizations.dart';
 
@@ -13,6 +15,12 @@ abstract interface class AlertNotifier {
 
   /// False if the phone does not allow the notification.
   Future<bool> show(AlertNotice notice);
+
+  /// A D-07 reminder; false as for [show].
+  Future<bool> remind(Reminder reminder);
+
+  /// Asks the farmer if need be; true if notifications are allowed.
+  Future<bool> requestPermission();
 }
 
 /// No phone to notify: nothing counts as shown. main() puts the real one in.
@@ -24,6 +32,12 @@ class NoNotifications implements AlertNotifier {
 
   @override
   Future<bool> show(AlertNotice notice) async => false;
+
+  @override
+  Future<bool> remind(Reminder reminder) async => false;
+
+  @override
+  Future<bool> requestPermission() async => false;
 }
 
 final alertNotifierProvider = Provider<AlertNotifier>(
@@ -50,7 +64,26 @@ final alertNotifierProvider = Provider<AlertNotifier>(
   );
 }
 
+/// The fixed wording of a reminder.
+({String title, String body}) reminderText(
+  AppLocalizations l10n,
+  Reminder reminder,
+) => switch (reminder) {
+  EveningReminder(:final cohortNames) => (
+    title: l10n.reminderEveningTitle,
+    body: l10n.reminderEveningBody(cohortNames.join(', ')),
+  ),
+  BackupReminder() => (
+    title: l10n.reminderBackupTitle,
+    body: l10n.reminderBackupBody,
+  ),
+};
+
 class LocalNotifications implements AlertNotifier {
+  /// [canAsk] is false in the background job: it has no screen to ask on.
+  LocalNotifications({this.canAsk = true});
+
+  final bool canAsk;
   final _plugin = FlutterLocalNotificationsPlugin();
   final _l10n = lookupAppLocalizations(const Locale('id'));
   void Function(String cohortId)? _open;
@@ -77,17 +110,27 @@ class LocalNotifications implements AlertNotifier {
     }
   }
 
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  @override
+  Future<bool> requestPermission() async {
+    await _ready;
+    return await _android?.requestNotificationsPermission() == true;
+  }
+
+  /// Android 13 and up needs the farmer's permission.
+  Future<bool> _allowed() async {
+    if (canAsk) return requestPermission(); // asks the first time
+    await _ready;
+    return await _android?.areNotificationsEnabled() == true;
+  }
+
   @override
   Future<bool> show(AlertNotice notice) async {
-    await _ready;
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    // Asks the first time; Android 13 and up needs the farmer's permission.
-    // T1-11: a background job has no screen to ask on, so it must check
-    // areNotificationsEnabled() instead.
-    if (await android?.requestNotificationsPermission() != true) return false;
+    if (!await _allowed()) return false;
     final (:title, :body) = alertText(_l10n, notice);
     await _plugin.show(
       // One per cohort, so a newer warning replaces the older one.
@@ -103,10 +146,35 @@ class LocalNotifications implements AlertNotifier {
           _l10n.alertChannel,
           importance: Importance.high,
           priority: Priority.high,
+          // A warning shown again while still on screen makes no sound.
+          onlyAlertOnce: true,
           styleInformation: BigTextStyleInformation(body),
         ),
       ),
       payload: notice.cohortId,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> remind(Reminder reminder) async {
+    if (!await _allowed()) return false;
+    final (:title, :body) = reminderText(_l10n, reminder);
+    await _plugin.show(
+      id: switch (reminder) {
+        EveningReminder() => 1,
+        BackupReminder() => 2,
+      },
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'reminders',
+          _l10n.reminderChannel,
+          tag: 'reminder', // keeps these ids apart from the warnings'
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      ),
     );
     return true;
   }

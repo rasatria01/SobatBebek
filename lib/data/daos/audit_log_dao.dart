@@ -14,6 +14,9 @@ class AuditLogDao extends DatabaseAccessor<AppDatabase> {
     attachedDatabase.auditEntries,
   )..where((t) => t.kind.equals(kind))).get();
 
+  Future<bool> has(String kind, String refId) async =>
+      (await entries(refId: refId)).any((e) => e.kind == kind);
+
   /// Oldest first; [refId] narrows to one referenced object.
   Future<List<AuditEntry>> entries({String? refId}) {
     final query = select(attachedDatabase.auditEntries)

@@ -41,6 +41,12 @@ class Farms extends Table with RecordColumns {
   RealColumn get lat => real().nullable()();
   RealColumn get lon => real().nullable()();
   IntColumn get eggPriceRp => integer().nullable()();
+  // D-07 (schema v2): the evening reminder, minutes after midnight in Jakarta;
+  // null follows the shipped default. The check is on the column, so that
+  // adding the column in a migration carries it too.
+  IntColumn get reminderMinute => integer().nullable().customConstraint(
+    'NULL CHECK (reminder_minute BETWEEN 0 AND 1439)',
+  )();
 
   @override
   List<String> get customConstraints => [

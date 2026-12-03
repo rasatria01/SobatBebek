@@ -47,7 +47,8 @@ enum ParamKind implements Coded {
   utility('utility'),
   thresholds('thresholds'),
   curves('curves'),
-  alerts('alerts');
+  alerts('alerts'),
+  reminders('reminders');
 
   const ParamKind(this.code);
 

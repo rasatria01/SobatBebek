@@ -1,8 +1,12 @@
 // P1 cohorts (D-01): create a cohort.
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notifications.dart';
+import '../../core/logger.dart';
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'providers.dart';
@@ -69,9 +73,19 @@ class _FormState extends ConsumerState<_Form> {
     );
     if (!mounted) return;
     if (saved) {
+      // D-07: the background job cannot ask, so ask once there is a cohort.
+      unawaited(_askToNotify(ref.read(alertNotifierProvider)));
       context.pop();
     } else {
       setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _askToNotify(AlertNotifier notifier) async {
+    try {
+      await notifier.requestPermission();
+    } catch (error, stack) {
+      Logger().error('notification permission not asked', error, stack);
     }
   }
 
