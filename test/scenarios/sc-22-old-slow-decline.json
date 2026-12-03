@@ -1,0 +1,10 @@
+{
+  "id": "sc-22-old-slow-decline",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Old flock near its age curve, no sudden drop, only more cracked eggs; everything else usual",
+  "evidence": {"E1": 0, "E2": 0, "E3": 1, "E4": 0, "E5": 0, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "old",
+  "expect_top_cause": "C5",
+  "expect_actions_include": ["A6"],
+  "expect_referral": false
+}

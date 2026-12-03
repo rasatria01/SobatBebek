@@ -1,0 +1,10 @@
+{
+  "id": "sc-01-short-feed",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Below target for two weeks, eating off its usual amount, more cracked eggs; weather calm, no feed change, no sick birds",
+  "evidence": {"E1": 0, "E2": 1, "E3": 1, "E4": 1, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "mid",
+  "expect_top_cause": "C1",
+  "expect_actions_include": ["A1"],
+  "expect_referral": false
+}

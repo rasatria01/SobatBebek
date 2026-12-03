@@ -1,0 +1,10 @@
+{
+  "id": "sc-03-feed-short-drop",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Production fell this week, below target, feed intake off and cracks up; nobody changed the feed on purpose, no deaths or symptoms",
+  "evidence": {"E1": 1, "E2": 1, "E3": 1, "E4": 1, "E5": 0, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C1",
+  "expect_actions_include": ["A1"],
+  "expect_referral": false
+}

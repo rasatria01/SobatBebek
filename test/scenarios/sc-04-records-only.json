@@ -1,0 +1,10 @@
+{
+  "id": "sc-04-records-only",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Only the daily records speak: below target, cracks up, intake off; weather and symptoms not recorded",
+  "evidence": {"E2": 1, "E3": 1, "E4": 1},
+  "age_band": "young",
+  "expect_top_cause": "C1",
+  "expect_actions_include": ["A1"],
+  "expect_referral": false
+}

@@ -1,0 +1,10 @@
+{
+  "id": "sc-19-sick-in-heat",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Very hot week, but there are also extra deaths and sick-looking birds",
+  "evidence": {"E1": 1, "E4": 1, "E5": 1, "E6": 1, "E7": 1, "E9": 0},
+  "age_band": "mid",
+  "expect_top_cause": "C4",
+  "expect_actions_include": ["A4"],
+  "expect_referral": true
+}

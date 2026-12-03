@@ -1,0 +1,10 @@
+{
+  "id": "sc-25-mid-age-shells",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Mid-cycle flock on its curve with steady production, only shells getting weaker",
+  "evidence": {"E1": 0, "E2": 0, "E3": 1, "E4": 0, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "mid",
+  "expect_top_cause": "C5",
+  "expect_actions_include": ["A6"],
+  "expect_referral": false
+}

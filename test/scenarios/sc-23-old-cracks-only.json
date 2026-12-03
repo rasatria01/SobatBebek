@@ -1,0 +1,10 @@
+{
+  "id": "sc-23-old-cracks-only",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Old flock with more cracked eggs and no sudden drop; nothing else recorded",
+  "evidence": {"E1": 0, "E3": 1},
+  "age_band": "old",
+  "expect_top_cause": "C5",
+  "expect_actions_include": ["A6"],
+  "expect_referral": false
+}

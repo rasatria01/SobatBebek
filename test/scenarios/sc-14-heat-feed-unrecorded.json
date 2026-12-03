@@ -1,0 +1,10 @@
+{
+  "id": "sc-14-heat-feed-unrecorded",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Hot spell and a sharp drop; feed not recorded, same feed as before",
+  "evidence": {"E1": 1, "E6": 1, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C3",
+  "expect_actions_include": ["A2"],
+  "expect_referral": false
+}

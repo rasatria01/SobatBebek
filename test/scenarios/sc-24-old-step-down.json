@@ -1,0 +1,10 @@
+{
+  "id": "sc-24-old-step-down",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Old flock steps down this week yet still follows its age curve, shells weaker, eating and health usual",
+  "evidence": {"E1": 1, "E2": 0, "E3": 1, "E4": 0, "E5": 0, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "old",
+  "expect_top_cause": "C5",
+  "expect_actions_include": ["A6"],
+  "expect_referral": false
+}

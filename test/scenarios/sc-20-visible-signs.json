@@ -1,0 +1,10 @@
+{
+  "id": "sc-20-visible-signs",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Sharp drop, symptoms reported and visible in a photo; deaths and age not recorded",
+  "evidence": {"E1": 1, "E7": 1, "E8": 1},
+  "age_band": null,
+  "expect_top_cause": "C4",
+  "expect_actions_include": ["A4"],
+  "expect_referral": true
+}

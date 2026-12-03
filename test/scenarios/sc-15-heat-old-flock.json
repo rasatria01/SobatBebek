@@ -1,0 +1,10 @@
+{
+  "id": "sc-15-heat-old-flock",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Old flock drops sharply and eats less during very hot days; shells as usual, no symptoms",
+  "evidence": {"E1": 1, "E3": 0, "E4": 1, "E6": 1, "E7": 0, "E9": 0},
+  "age_band": "old",
+  "expect_top_cause": "C3",
+  "expect_actions_include": ["A2"],
+  "expect_referral": false
+}
