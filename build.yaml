@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Timestamps as ISO-8601 text: keeps milliseconds and the UTC marker.
+          store_date_time_values_as_text: true
+          databases:
+            sobat_bebek: lib/data/database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/
