@@ -108,6 +108,18 @@ class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderMinuteMeta = const VerificationMeta(
+    'reminderMinute',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinute = GeneratedColumn<int>(
+    'reminder_minute',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL CHECK (reminder_minute BETWEEN 0 AND 1439)',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -120,6 +132,7 @@ class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
     lat,
     lon,
     eggPriceRp,
+    reminderMinute,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -203,6 +216,15 @@ class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
         ),
       );
     }
+    if (data.containsKey('reminder_minute')) {
+      context.handle(
+        _reminderMinuteMeta,
+        reminderMinute.isAcceptableOrUnknown(
+          data['reminder_minute']!,
+          _reminderMinuteMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -252,6 +274,10 @@ class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
         DriftSqlType.int,
         data['${effectivePrefix}egg_price_rp'],
       ),
+      reminderMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minute'],
+      ),
     );
   }
 
@@ -272,6 +298,7 @@ class Farm extends DataClass implements Insertable<Farm> {
   final double? lat;
   final double? lon;
   final int? eggPriceRp;
+  final int? reminderMinute;
   const Farm({
     required this.id,
     required this.farmId,
@@ -283,6 +310,7 @@ class Farm extends DataClass implements Insertable<Farm> {
     this.lat,
     this.lon,
     this.eggPriceRp,
+    this.reminderMinute,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -307,6 +335,9 @@ class Farm extends DataClass implements Insertable<Farm> {
     if (!nullToAbsent || eggPriceRp != null) {
       map['egg_price_rp'] = Variable<int>(eggPriceRp);
     }
+    if (!nullToAbsent || reminderMinute != null) {
+      map['reminder_minute'] = Variable<int>(reminderMinute);
+    }
     return map;
   }
 
@@ -328,6 +359,9 @@ class Farm extends DataClass implements Insertable<Farm> {
       eggPriceRp: eggPriceRp == null && nullToAbsent
           ? const Value.absent()
           : Value(eggPriceRp),
+      reminderMinute: reminderMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderMinute),
     );
   }
 
@@ -347,6 +381,7 @@ class Farm extends DataClass implements Insertable<Farm> {
       lat: serializer.fromJson<double?>(json['lat']),
       lon: serializer.fromJson<double?>(json['lon']),
       eggPriceRp: serializer.fromJson<int?>(json['eggPriceRp']),
+      reminderMinute: serializer.fromJson<int?>(json['reminderMinute']),
     );
   }
   @override
@@ -363,6 +398,7 @@ class Farm extends DataClass implements Insertable<Farm> {
       'lat': serializer.toJson<double?>(lat),
       'lon': serializer.toJson<double?>(lon),
       'eggPriceRp': serializer.toJson<int?>(eggPriceRp),
+      'reminderMinute': serializer.toJson<int?>(reminderMinute),
     };
   }
 
@@ -377,6 +413,7 @@ class Farm extends DataClass implements Insertable<Farm> {
     Value<double?> lat = const Value.absent(),
     Value<double?> lon = const Value.absent(),
     Value<int?> eggPriceRp = const Value.absent(),
+    Value<int?> reminderMinute = const Value.absent(),
   }) => Farm(
     id: id ?? this.id,
     farmId: farmId ?? this.farmId,
@@ -388,6 +425,9 @@ class Farm extends DataClass implements Insertable<Farm> {
     lat: lat.present ? lat.value : this.lat,
     lon: lon.present ? lon.value : this.lon,
     eggPriceRp: eggPriceRp.present ? eggPriceRp.value : this.eggPriceRp,
+    reminderMinute: reminderMinute.present
+        ? reminderMinute.value
+        : this.reminderMinute,
   );
   Farm copyWithCompanion(FarmsCompanion data) {
     return Farm(
@@ -403,6 +443,9 @@ class Farm extends DataClass implements Insertable<Farm> {
       eggPriceRp: data.eggPriceRp.present
           ? data.eggPriceRp.value
           : this.eggPriceRp,
+      reminderMinute: data.reminderMinute.present
+          ? data.reminderMinute.value
+          : this.reminderMinute,
     );
   }
 
@@ -418,7 +461,8 @@ class Farm extends DataClass implements Insertable<Farm> {
           ..write('adm4Code: $adm4Code, ')
           ..write('lat: $lat, ')
           ..write('lon: $lon, ')
-          ..write('eggPriceRp: $eggPriceRp')
+          ..write('eggPriceRp: $eggPriceRp, ')
+          ..write('reminderMinute: $reminderMinute')
           ..write(')'))
         .toString();
   }
@@ -435,6 +479,7 @@ class Farm extends DataClass implements Insertable<Farm> {
     lat,
     lon,
     eggPriceRp,
+    reminderMinute,
   );
   @override
   bool operator ==(Object other) =>
@@ -449,7 +494,8 @@ class Farm extends DataClass implements Insertable<Farm> {
           other.adm4Code == this.adm4Code &&
           other.lat == this.lat &&
           other.lon == this.lon &&
-          other.eggPriceRp == this.eggPriceRp);
+          other.eggPriceRp == this.eggPriceRp &&
+          other.reminderMinute == this.reminderMinute);
 }
 
 class FarmsCompanion extends UpdateCompanion<Farm> {
@@ -463,6 +509,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
   final Value<double?> lat;
   final Value<double?> lon;
   final Value<int?> eggPriceRp;
+  final Value<int?> reminderMinute;
   final Value<int> rowid;
   const FarmsCompanion({
     this.id = const Value.absent(),
@@ -475,6 +522,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
     this.lat = const Value.absent(),
     this.lon = const Value.absent(),
     this.eggPriceRp = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FarmsCompanion.insert({
@@ -488,6 +536,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
     this.lat = const Value.absent(),
     this.lon = const Value.absent(),
     this.eggPriceRp = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        farmId = Value(farmId),
@@ -505,6 +554,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
     Expression<double>? lat,
     Expression<double>? lon,
     Expression<int>? eggPriceRp,
+    Expression<int>? reminderMinute,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -518,6 +568,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
       if (lat != null) 'lat': lat,
       if (lon != null) 'lon': lon,
       if (eggPriceRp != null) 'egg_price_rp': eggPriceRp,
+      if (reminderMinute != null) 'reminder_minute': reminderMinute,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -533,6 +584,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
     Value<double?>? lat,
     Value<double?>? lon,
     Value<int?>? eggPriceRp,
+    Value<int?>? reminderMinute,
     Value<int>? rowid,
   }) {
     return FarmsCompanion(
@@ -546,6 +598,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
       lat: lat ?? this.lat,
       lon: lon ?? this.lon,
       eggPriceRp: eggPriceRp ?? this.eggPriceRp,
+      reminderMinute: reminderMinute ?? this.reminderMinute,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -583,6 +636,9 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
     if (eggPriceRp.present) {
       map['egg_price_rp'] = Variable<int>(eggPriceRp.value);
     }
+    if (reminderMinute.present) {
+      map['reminder_minute'] = Variable<int>(reminderMinute.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -602,6 +658,7 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
           ..write('lat: $lat, ')
           ..write('lon: $lon, ')
           ..write('eggPriceRp: $eggPriceRp, ')
+          ..write('reminderMinute: $reminderMinute, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6392,6 +6449,7 @@ typedef $$FarmsTableCreateCompanionBuilder = FarmsCompanion Function({
   Value<double?> lat,
   Value<double?> lon,
   Value<int?> eggPriceRp,
+  Value<int?> reminderMinute,
   Value<int> rowid,
 });
 typedef $$FarmsTableUpdateCompanionBuilder = FarmsCompanion Function({
@@ -6405,6 +6463,7 @@ typedef $$FarmsTableUpdateCompanionBuilder = FarmsCompanion Function({
   Value<double?> lat,
   Value<double?> lon,
   Value<int?> eggPriceRp,
+  Value<int?> reminderMinute,
   Value<int> rowid,
 });
 
@@ -6614,6 +6673,11 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
 
   ColumnFilters<int> get eggPriceRp => $composableBuilder(
     column: $table.eggPriceRp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6876,6 +6940,11 @@ class $$FarmsTableOrderingComposer
     column: $table.eggPriceRp,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FarmsTableAnnotationComposer
@@ -6916,6 +6985,11 @@ class $$FarmsTableAnnotationComposer
 
   GeneratedColumn<int> get eggPriceRp => $composableBuilder(
     column: $table.eggPriceRp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
     builder: (column) => column,
   );
 
@@ -7167,6 +7241,7 @@ class $$FarmsTableTableManager
                 Value<double?> lat = const Value.absent(),
                 Value<double?> lon = const Value.absent(),
                 Value<int?> eggPriceRp = const Value.absent(),
+                Value<int?> reminderMinute = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FarmsCompanion(
                 id: id,
@@ -7179,6 +7254,7 @@ class $$FarmsTableTableManager
                 lat: lat,
                 lon: lon,
                 eggPriceRp: eggPriceRp,
+                reminderMinute: reminderMinute,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7193,6 +7269,7 @@ class $$FarmsTableTableManager
                 Value<double?> lat = const Value.absent(),
                 Value<double?> lon = const Value.absent(),
                 Value<int?> eggPriceRp = const Value.absent(),
+                Value<int?> reminderMinute = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FarmsCompanion.insert(
                 id: id,
@@ -7205,6 +7282,7 @@ class $$FarmsTableTableManager
                 lat: lat,
                 lon: lon,
                 eggPriceRp: eggPriceRp,
+                reminderMinute: reminderMinute,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

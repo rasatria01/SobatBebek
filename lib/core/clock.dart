@@ -20,6 +20,9 @@ DateTime jakartaDate(DateTime instant) {
   return DateTime.utc(wall.year, wall.month, wall.day);
 }
 
+/// The moment the Jakarta [date] (as [jakartaDate] gives it) begins.
+DateTime jakartaInstant(DateTime date) => date.subtract(_jakartaOffset);
+
 extension LocalDate on Clock {
   DateTime today() => jakartaDate(nowUtc());
 }

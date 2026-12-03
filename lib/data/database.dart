@@ -9,6 +9,7 @@ import 'daos/audit_log_dao.dart';
 import 'daos/cohort_day_dao.dart';
 import 'daos/param_set_dao.dart';
 import 'daos/record_dao.dart';
+import 'database.steps.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -45,13 +46,28 @@ class AppDatabase extends _$AppDatabase {
   late final auditLogDao = AuditLogDao(this);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    // In one transaction, each step skipping what is there already: the app and
+    // the background job (D-07) can both open an old file at once.
+    onUpgrade: (m, from, to) => transaction(
+      () => stepByStep(
+        from1To2: (m, schema) async {
+          final added = await customSelect(
+            "SELECT 1 FROM pragma_table_info('farm') "
+            "WHERE name = 'reminder_minute'",
+          ).get();
+          if (added.isEmpty) {
+            await m.addColumn(schema.farm, schema.farm.reminderMinute);
+          }
+        },
+      )(m, from, to),
+    ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }

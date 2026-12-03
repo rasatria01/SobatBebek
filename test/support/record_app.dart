@@ -36,6 +36,7 @@ List<ParamFile> diskParams() => [
     ParamKind.alerts,
     ParamKind.bn,
     ParamKind.curves,
+    ParamKind.reminders,
     ParamKind.thresholds,
   ])
     (

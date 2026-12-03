@@ -7,6 +7,7 @@ import '../features/record/day_screen.dart';
 import '../features/record/event_screen.dart';
 import '../features/record/home_screen.dart';
 import '../features/record/new_cohort_screen.dart';
+import '../features/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -15,6 +16,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/',
         builder: (context, state) => const HomeScreen(),
         routes: [
+          GoRoute(
+            path: 'settings',
+            builder: (context, state) => const SettingsScreen(),
+          ),
           GoRoute(
             path: 'new-cohort',
             builder: (context, state) => const NewCohortScreen(),

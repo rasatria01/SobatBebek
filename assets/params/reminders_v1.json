@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "note": "Starting values from D-07: evening reminder at 18:00 (Asia/Jakarta, minutes after midnight) and a backup reminder after 7 days.",
+  "evening_minute": 1080,
+  "backup_after_days": 7
+}

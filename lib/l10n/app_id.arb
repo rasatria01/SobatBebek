@@ -138,5 +138,17 @@
   "importErrOutside": "Tanggal {value} di luar rentang kelompok ini ({from} sampai {to}).",
   "@importErrOutside": { "placeholders": { "value": { "type": "String" }, "from": { "type": "String" }, "to": { "type": "String" } } },
   "importErrTaken": "Tanggal {value} sudah punya catatan di aplikasi, mungkin dari kejadian itik masuk atau itik dipindah. Hapus baris ini dari file, lalu isi lewat catatan harian jika perlu.",
-  "@importErrTaken": { "placeholders": { "value": { "type": "String" } } }
+  "@importErrTaken": { "placeholders": { "value": { "type": "String" } } },
+  "reminderChannel": "Pengingat",
+  "reminderEveningTitle": "Catatan hari ini belum diisi",
+  "reminderEveningBody": "Belum ada catatan hari ini untuk: {names}. Ketuk untuk membuka aplikasi.",
+  "@reminderEveningBody": { "placeholders": { "names": { "type": "String" } } },
+  "reminderBackupTitle": "Saatnya membuat cadangan data",
+  "reminderBackupBody": "Buat cadangan agar catatan Anda tidak hilang jika HP rusak atau hilang.",
+  "settings": "Pengaturan",
+  "settingsReminderTime": "Jam pengingat catatan harian",
+  "settingsReminderHelp": "Jika catatan hari itu belum diisi, pengingat dikirim sekitar jam ini (WIB). HP bisa mengirimnya agak terlambat.",
+  "settingsAllowNotifications": "Izinkan notifikasi",
+  "settingsNotificationsAllowed": "Notifikasi sudah diizinkan.",
+  "settingsNotificationsBlocked": "Notifikasi belum diizinkan. Buka Pengaturan HP > Aplikasi > SobatBebek > Notifikasi, lalu aktifkan."
 }

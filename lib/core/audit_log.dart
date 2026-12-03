@@ -40,4 +40,24 @@ class AuditLogWriter {
     );
     return id;
   }
+
+  /// [append], unless an entry of [kind] for [refId] is there already. The check
+  /// and the write are one transaction, so the app and the background job
+  /// (D-07) cannot both add it.
+  Future<void> appendOnce({
+    required String farmId,
+    required String kind,
+    required String refId,
+    required String payload,
+    String? paramVersion,
+  }) => _db.transaction(() async {
+    if (await _db.auditLogDao.has(kind, refId)) return;
+    await append(
+      farmId: farmId,
+      kind: kind,
+      refId: refId,
+      payload: payload,
+      paramVersion: paramVersion,
+    );
+  });
 }

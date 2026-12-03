@@ -63,8 +63,10 @@ class DailyRunner {
 
   /// Recomputes every cohort and raises what is due. Runs wait for each other,
   /// so one alert is never raised twice. Throws if the recompute fails.
-  // T1-11: this queue is per instance and does not span isolates; a background
-  // job needs its own guard against running beside the app.
+  ///
+  /// The queue does not span isolates: beside the background job (D-07) an
+  /// alert another run has logged is skipped, and the log keeps one entry. Two
+  /// runs showing it at the same moment replace one notification, silently.
   Future<void> run() {
     final next = _last.then((_) => _run());
     _last = next.then<void>((_) {}, onError: (_) {});
@@ -75,11 +77,14 @@ class DailyRunner {
     final (due, version) = await _db.transaction(_recompute);
     for (final alert in due) {
       try {
+        final refId =
+            '${alert.notice.cohortId}/${_date.toSql(alert.notice.date)}';
+        if (await _db.auditLogDao.has(earlyWarningKind, refId)) continue;
         if (!await _notify(alert.notice)) continue;
-        await AuditLogWriter(_db).append(
+        await AuditLogWriter(_db).appendOnce(
           farmId: farmId,
           kind: earlyWarningKind,
-          refId: '${alert.notice.cohortId}/${_date.toSql(alert.notice.date)}',
+          refId: refId,
           paramVersion: version,
           payload: alert.payload,
         );

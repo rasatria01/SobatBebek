@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/notifications.dart';
+import 'background/scheduler.dart';
+import 'background/workmanager_scheduler.dart';
 import 'core/logger.dart';
 
 void main() {
@@ -22,6 +24,7 @@ void main() {
       retry: (_, _) => null,
       overrides: [
         alertNotifierProvider.overrideWithValue(LocalNotifications()),
+        jobSchedulerProvider.overrideWithValue(WorkmanagerScheduler()),
       ],
       child: const SobatBebekApp(),
     ),

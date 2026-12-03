@@ -99,7 +99,16 @@ class _CohortListState extends ConsumerState<_CohortList> {
       final open = all.where((s) => s.cohort.closedAt == null);
       final closed = all.where((s) => s.cohort.closedAt != null);
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.appTitle)),
+        appBar: AppBar(
+          title: Text(l10n.appTitle),
+          actions: [
+            IconButton(
+              tooltip: l10n.settings,
+              icon: const Icon(Icons.settings),
+              onPressed: () => context.push('/settings'),
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [
