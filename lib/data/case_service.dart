@@ -13,12 +13,14 @@
 // A case that cannot be assessed (parameters missing or invalid) stays open and
 // is tried again on every run. That is "not judged", never "all clear".
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 
 import '../core/audit_log.dart';
 import '../core/clock.dart';
+import '../core/ids.dart';
 import '../core/logger.dart';
 import '../domain/curve/status.dart';
 import '../domain/evidence/evidence.dart';
@@ -33,6 +35,7 @@ import '../domain/reasoning/utility.dart';
 import '../domain/reasoning/voi.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
+import 'backup/backup.dart' show deleteQuietly, mediaDirectory, mediaFolder;
 import 'converters.dart';
 import 'database.dart';
 import 'params/param_content.dart';
@@ -53,6 +56,10 @@ const referralNoticeKind = 'referral_notice';
 /// Reported signs or an answer could not be taken in, so the farmer is sent to
 /// a vet; ref_id is the case.
 const caseUnjudgedKind = 'case_unjudged';
+
+/// A referral summary (O-04) left through the share sheet, or may have; ref_id
+/// is the case and the hash covers the summary's text.
+const referralShareKind = 'referral_share';
 
 /// A case could not be judged: parameters are missing or do not load, it cannot
 /// be ranked, or newer code would drop a referral it has. The screen must then
@@ -376,6 +383,76 @@ class CaseService {
       if (!judging) rethrow;
       // Outside the transaction, which has rolled back.
       await _notJudged(caseId, error, stack);
+    }
+  }
+
+  /// Logs a shared referral summary of [text]. [pdf] is given once the phone
+  /// reports it shared: it is then kept under the media folder, unless the
+  /// referral's rules are no longer [ruleIds], which it was written from. A
+  /// summary kept before is replaced only once the new one is recorded.
+  Future<void> recordReferralShare(
+    String caseId, {
+    required String ruleIds,
+    required String text,
+    Uint8List? pdf,
+  }) async {
+    Future<ReferralRow> referral() async =>
+        (await _db.referralDao.all()).firstWhere((r) => r.caseId == caseId);
+    final before = await referral();
+    // Written aside first. A restored row's id is not trusted as a file name.
+    File? part;
+    final media = pdf == null || before.ruleIds != ruleIds
+        ? null
+        : await mediaDirectory(_db);
+    if (media != null && isUuid(before.id)) {
+      final aside = File('${media.path}/referral/${before.id}.pdf.part');
+      try {
+        await aside.parent.create(recursive: true);
+        await aside.writeAsBytes(pdf!, flush: true);
+        part = aside;
+      } on FileSystemException catch (error, stack) {
+        _log.error('referral summary not kept', error, stack);
+        if (await aside.exists()) await deleteQuietly(aside);
+      }
+    }
+    try {
+      var current = false;
+      await _db.transaction(() async {
+        final row = await _row(caseId);
+        final now = await referral();
+        current = pdf != null && now.ruleIds == ruleIds;
+        if (current) {
+          await _db.referralDao.edit(
+            now.id,
+            ReferralsCompanion(
+              pdfPath: part == null
+                  ? const Value.absent()
+                  : Value('$mediaFolder/referral/${now.id}.pdf'),
+              sharedAt: Value(_db.clock.nowUtc()),
+            ),
+          );
+        }
+        await AuditLogWriter(_db).append(
+          farmId: farmId,
+          kind: referralShareKind,
+          refId: caseId,
+          paramVersion: row.paramVersion,
+          payload: text,
+        );
+      });
+      if (current && part != null) {
+        try {
+          await part.rename(part.path.substring(0, part.path.length - 5));
+        } on FileSystemException catch (error, stack) {
+          _log.error('referral summary not kept', error, stack);
+          await _db.referralDao.edit(
+            before.id,
+            ReferralsCompanion(pdfPath: Value(before.pdfPath)),
+          );
+        }
+      }
+    } finally {
+      if (part != null && await part.exists()) await deleteQuietly(part);
     }
   }
 

@@ -1,10 +1,15 @@
 // R4 referral (R-04): the vet or Puskeswan message, shown before anything else
 // of a referred case. Only the A4 action may stand beside it: no ranking, no
-// likely causes, no other advice.
+// likely causes, no other advice. The summary for the vet (T2-07 · O-04) is
+// shared from here.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
+import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../l10n/app_localizations.dart';
+import 'pdf/referral_share.dart';
 
 class ReferralScreen extends StatelessWidget {
   const ReferralScreen({
@@ -14,6 +19,7 @@ class ReferralScreen extends StatelessWidget {
     this.header,
     this.note,
     this.onRetry,
+    this.shareCaseId,
   });
 
   /// Many birds died suddenly: also contact Puskeswan or Dinas today.
@@ -28,6 +34,9 @@ class ReferralScreen extends StatelessWidget {
 
   /// Sends signs that were not saved again.
   final Future<void> Function()? onRetry;
+
+  /// The referred case a summary can be shared of.
+  final String? shareCaseId;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +63,12 @@ class ReferralScreen extends StatelessWidget {
               Text(action.title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(action.plan),
+            ],
+            if (shareCaseId case final id?) ...[
+              const SizedBox(height: 16),
+              _ShareButton(id),
+              const SizedBox(height: 4),
+              Text(l10n.referralShareNote, style: theme.textTheme.bodySmall),
             ],
           ],
         ),
@@ -84,6 +99,50 @@ class _RetryButtonState extends State<_RetryButton> {
   Widget build(BuildContext context) => FilledButton(
     onPressed: _busy ? null : _send,
     child: Text(AppLocalizations.of(context).signsRetry),
+  );
+}
+
+class _ShareButton extends ConsumerStatefulWidget {
+  const _ShareButton(this.caseId);
+
+  final String caseId;
+
+  @override
+  ConsumerState<_ShareButton> createState() => _ShareButtonState();
+}
+
+class _ShareButtonState extends ConsumerState<_ShareButton> {
+  bool _busy = false;
+
+  Future<void> _share() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(referralPdfControllerProvider);
+    setState(() => _busy = true);
+    String said;
+    try {
+      said = switch (await controller.share(widget.caseId)) {
+        ShareResultStatus.success => l10n.referralShared,
+        ShareResultStatus.dismissed => l10n.referralNotShared,
+        ShareResultStatus.unavailable => l10n.referralShareUnknown,
+      };
+    } catch (error, stack) {
+      Logger().error('referral summary not shared', error, stack);
+      said = l10n.referralShareFailed;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(duration: const Duration(seconds: 8), content: Text(said)),
+      );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _busy ? null : _share,
+    icon: const Icon(Icons.share),
+    label: Text(AppLocalizations.of(context).referralShare),
   );
 }
 

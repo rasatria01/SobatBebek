@@ -1,6 +1,7 @@
 // Fixture of the case screen tests (T2-06 · R3, R4): invented numbers only.
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show QueryExecutor, Value;
 import 'package:drift/native.dart';
+import 'package:sobat_bebek/core/clock.dart';
 import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
@@ -20,8 +21,10 @@ Future<({AppDatabase db, RecordStore store, String cohort})> seedCase({
   int? deaths,
   List<ParamFile>? params,
   String name = 'Kandang A',
+  QueryExecutor? executor,
+  Clock clock = const FixedClock(),
 }) async {
-  final db = AppDatabase(NativeDatabase.memory(), clock: const FixedClock());
+  final db = AppDatabase(executor ?? NativeDatabase.memory(), clock: clock);
   final store = await newFarm(db, params ?? caseParams());
   await db.farmDao.edit(
     store.farmId,

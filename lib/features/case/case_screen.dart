@@ -17,6 +17,7 @@ import '../../domain/reasoning/catalog.dart';
 import '../../domain/reasoning/referral.dart';
 import '../../domain/reasoning/utility.dart';
 import '../../domain/reasoning/voi.dart';
+import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/providers.dart';
 import '../referral/referral_screen.dart';
@@ -127,8 +128,21 @@ class _CaseState extends ConsumerState<_Case> {
         row.id,
         for (final c in vetCases) c.id,
       ].where((id) => unjudged[id] != null).firstOrNull;
+      // Not while signs wait to be saved: a summary would miss them. Nor of
+      // another case while this one sends to the vet without a referral yet.
+      final shareId = unsaved != null
+          ? null
+          : assessment?.referral.referred ?? false
+          ? row.id
+          : own
+          ? null
+          : vetCases
+                .where((c) => c.status == CaseStatus.referred)
+                .firstOrNull
+                ?.id;
       return ReferralScreen(
         header: header,
+        shareCaseId: shareId,
         sameDay:
             (assessment?.referral.sameDayContact ?? false) ||
             vetCases.any(asksSameDay),

@@ -404,6 +404,12 @@ Future<void> _keepCurrent(AppDatabase live, File database) async {
   await next.rename(slot);
 }
 
+/// The [mediaFolder] of [db]; null for a database in memory.
+Future<Directory?> mediaDirectory(AppDatabase db) async {
+  final file = await _databaseFile(db);
+  return file == null ? null : Directory('${file.parent.path}/$mediaFolder');
+}
+
 /// The file [db] is stored in; null for a database in memory.
 Future<File?> _databaseFile(AppDatabase db) async {
   final row = await db
@@ -437,8 +443,8 @@ Future<Map<String, Uint8List>> _readMedia(File? database) async {
 }
 
 // ponytail: files are only added, never replaced or removed, so a failed
-// restore cannot harm current ones. Nothing writes media yet; whoever does
-// should name files by id.
+// restore cannot harm current ones. Whoever writes media names files by id.
+// Referral summaries (O-04) are never read back: each share writes anew.
 Future<void> _addMedia(
   File database,
   Map<String, Uint8List> media,

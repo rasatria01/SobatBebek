@@ -47,7 +47,7 @@ void main() {
   });
 
   testWidgets('R4 referral with the same day contact', (tester) async {
-    await open(tester, l10n.caseStatusReferred, 1050, deaths: 5);
+    await open(tester, l10n.caseStatusReferred, 1150, deaths: 5);
     await matches('case_referral_360');
   });
 }
