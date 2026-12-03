@@ -62,3 +62,20 @@ CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set
 BEGIN
   SELECT RAISE(ABORT, 'param_set rows are never deleted');
 END;
+
+-- A case result is added, never edited or removed.
+CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision
+WHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR rowid = NEW.rowid)
+BEGIN
+  SELECT RAISE(ABORT, 'case_revision is append-only');
+END;
+
+CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision
+BEGIN
+  SELECT RAISE(ABORT, 'case_revision is append-only');
+END;
+
+CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision
+BEGIN
+  SELECT RAISE(ABORT, 'case_revision is append-only');
+END;

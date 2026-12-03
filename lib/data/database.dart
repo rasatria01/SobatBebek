@@ -3,6 +3,9 @@ import 'package:drift/drift.dart';
 
 import '../core/clock.dart';
 import '../core/ids.dart';
+import '../domain/reasoning/bn.dart';
+import '../domain/reasoning/catalog.dart';
+import '../domain/reasoning/utility.dart';
 import '../domain/record_types.dart';
 import 'converters.dart';
 import 'daos/audit_log_dao.dart';
@@ -11,6 +14,7 @@ import 'daos/param_set_dao.dart';
 import 'daos/record_dao.dart';
 import 'database.steps.dart';
 import 'tables.dart';
+import 'write_lock.dart';
 
 part 'database.g.dart';
 
@@ -25,10 +29,17 @@ part 'database.g.dart';
     IndicatorDays,
     ParamSets,
     AuditEntries,
+    Cases,
+    CaseRevisions,
+    Recommendations,
+    Referrals,
+    Decisions,
+    Outcomes,
+    LearningCounts,
   ],
   include: {'append_only.drift'},
 )
-class AppDatabase extends _$AppDatabase {
+class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   AppDatabase(super.executor, {this.clock = const SystemClock()})
     : ids = IdGenerator(clock: clock);
 
@@ -44,9 +55,14 @@ class AppDatabase extends _$AppDatabase {
   late final indicatorDao = IndicatorDao(this);
   late final paramSetDao = ParamSetDao(this);
   late final auditLogDao = AuditLogDao(this);
+  late final caseDao = RecordDao(this, cases);
+  late final caseRevisionDao = RecordDao(this, caseRevisions);
+  late final recommendationDao = RecordDao(this, recommendations);
+  late final referralDao = RecordDao(this, referrals);
+  late final decisionDao = RecordDao(this, decisions);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -64,6 +80,31 @@ class AppDatabase extends _$AppDatabase {
           ).get();
           if (added.isEmpty) {
             await m.addColumn(schema.farm, schema.farm.reminderMinute);
+          }
+        },
+        from2To3: (m, schema) async {
+          for (final entity in <DatabaseSchemaEntity>[
+            schema.cases,
+            schema.caseRevision,
+            schema.caseRevisionNoReplace,
+            schema.caseRevisionNoUpdate,
+            schema.caseRevisionNoDelete,
+            schema.recommendation,
+            schema.referral,
+            schema.decision,
+            schema.outcome,
+            schema.learningCount,
+            schema.caseAlertDay,
+            schema.recommendationRank,
+            schema.referralCase,
+            schema.outcomeCheck,
+            schema.learningCountPair,
+          ]) {
+            final there = await customSelect(
+              'SELECT 1 FROM sqlite_master WHERE name = ?',
+              variables: [Variable(entity.entityName)],
+            ).get();
+            if (there.isEmpty) await m.create(entity);
           }
         },
       )(m, from, to),

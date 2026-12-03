@@ -22,6 +22,7 @@ import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
+import '../case_service.dart';
 import '../daily_runner.dart';
 import '../database.dart';
 import '../params/param_assets.dart';
@@ -197,7 +198,11 @@ Future<PreparedRestore> prepareRestore(
     } finally {
       await clean.close();
     }
-    await _dryRun(await cleanFile.copy('${temp.path}/dry.sqlite'), live.clock);
+    await _dryRun(
+      await cleanFile.copy('${temp.path}/dry.sqlite'),
+      live.clock,
+      blocklist,
+    );
     return PreparedRestore._(
       await cleanFile.readAsBytes(),
       content.media,
@@ -240,11 +245,16 @@ bool _isNewer(String version, String than) {
 
 /// The daily run and the reminders, without notifications, on a throwaway copy:
 /// they read the audit log and the stored JSON as the app will.
-Future<void> _dryRun(File copy, Clock clock) async {
+Future<void> _dryRun(File copy, Clock clock, Blocklist blocklist) async {
   final db = _openCopy(copy, clock);
   try {
     final farm = (await db.farmDao.current())!;
-    await DailyRunner(db, farmId: farm.id, notify: (_) async => false).run();
+    await DailyRunner(
+      db,
+      farmId: farm.id,
+      notify: (_) async => false,
+      blocklist: blocklist,
+    ).run();
     await sendReminders(db, farmId: farm.id, notify: (_) async => false);
   } finally {
     await db.close();
@@ -313,6 +323,11 @@ Future<({String farmName, int cohorts, int records})> _verify(
   List<ParamFile> params,
   Blocklist blocklist,
 ) async {
+  // A path a screen may open or share is not taken from a file: the summary is
+  // made again.
+  await clean.customStatement(
+    'UPDATE referral SET pdf_path = NULL, shared_at = NULL',
+  );
   for (final table in clean.allTables) {
     await clean.select(table).get();
   }
@@ -346,6 +361,9 @@ Future<({String farmName, int cohorts, int records})> _verify(
     await store.active(kind);
   }
   await RecordStore(clean, farmId: farm.id).summaries();
+  // R3: every stored case reads back consistently, and no stored text could put
+  // blocked wording on screen.
+  await CaseService(clean, farmId: farm.id, blocklist: blocklist).verify();
   return (
     farmName: farm.name,
     cohorts: (await clean.cohortDao.all()).length,

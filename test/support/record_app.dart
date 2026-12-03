@@ -51,6 +51,22 @@ List<ParamFile> diskParams() => [
     ),
 ];
 
+/// [diskParams] with what a case needs: the network, utility and plan files.
+List<ParamFile> caseParams() => [
+  ...diskParams(),
+  for (final (kind, version) in [
+    (ParamKind.bn, 2),
+    (ParamKind.utility, 1),
+    (ParamKind.plan, 1),
+  ])
+    (
+      kind: kind,
+      version: version,
+      text: File('assets/params/${kind.code}_v$version.json')
+          .readAsStringSync(),
+    ),
+];
+
 Blocklist diskBlocklist() => loadBlocklist('.');
 
 /// A word the shipped blocklist rejects, read from the list so that no test

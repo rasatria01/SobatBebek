@@ -16,6 +16,9 @@ abstract interface class AlertNotifier {
   /// False if the phone does not allow the notification.
   Future<bool> show(AlertNotice notice);
 
+  /// A referral warning (R4); false as for [show].
+  Future<bool> refer(ReferralNotice notice);
+
   /// A D-07 reminder; false as for [show].
   Future<bool> remind(Reminder reminder);
 
@@ -32,6 +35,9 @@ class NoNotifications implements AlertNotifier {
 
   @override
   Future<bool> show(AlertNotice notice) async => false;
+
+  @override
+  Future<bool> refer(ReferralNotice notice) async => false;
 
   @override
   Future<bool> remind(Reminder reminder) async => false;
@@ -63,6 +69,21 @@ final alertNotifierProvider = Provider<AlertNotifier>(
     },
   );
 }
+
+/// The fixed wording of a referral warning (R4): see a vet, nothing to give.
+({String title, String body}) referralText(
+  AppLocalizations l10n,
+  ReferralNotice notice,
+) => (
+  title: l10n.referralTitle(notice.cohortName ?? l10n.caseCohortFallback),
+  body: notice.sameDay
+      ? '${l10n.referralMessage} ${l10n.referralSameDay}'
+      : l10n.referralMessage,
+);
+
+/// One id per cohort, so a newer notification replaces the older one.
+int _cohortNoticeId(String cohortId) =>
+    int.parse(cohortId.substring(cohortId.length - 7), radix: 16);
 
 /// The fixed wording of a reminder.
 ({String title, String body}) reminderText(
@@ -134,10 +155,7 @@ class LocalNotifications implements AlertNotifier {
     final (:title, :body) = alertText(_l10n, notice);
     await _plugin.show(
       // One per cohort, so a newer warning replaces the older one.
-      id: int.parse(
-        notice.cohortId.substring(notice.cohortId.length - 7),
-        radix: 16,
-      ),
+      id: _cohortNoticeId(notice.cohortId),
       title: title,
       body: body,
       notificationDetails: NotificationDetails(
@@ -148,6 +166,29 @@ class LocalNotifications implements AlertNotifier {
           priority: Priority.high,
           // A warning shown again while still on screen makes no sound.
           onlyAlertOnce: true,
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      ),
+      payload: notice.cohortId,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> refer(ReferralNotice notice) async {
+    if (!await _allowed()) return false;
+    final (:title, :body) = referralText(_l10n, notice);
+    await _plugin.show(
+      id: _cohortNoticeId(notice.cohortId),
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'referral',
+          _l10n.referralChannel,
+          tag: 'referral', // keeps these ids apart from the warnings'
+          importance: Importance.max,
+          priority: Priority.max,
           styleInformation: BigTextStyleInformation(body),
         ),
       ),

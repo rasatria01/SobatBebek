@@ -60,8 +60,15 @@ final recordStoreProvider = FutureProvider<RecordStore>((ref) async {
 final dailyRunnerProvider = FutureProvider<DailyRunner>((ref) async {
   final db = ref.watch(databaseProvider);
   final notifier = ref.watch(alertNotifierProvider);
+  final blocklist = ref.watch(blocklistProvider.future);
   final farm = await ref.watch(farmProvider.future);
-  return DailyRunner(db, farmId: farm!.id, notify: notifier.show);
+  return DailyRunner(
+    db,
+    farmId: farm!.id,
+    notify: notifier.show,
+    refer: notifier.refer,
+    blocklist: await blocklist,
+  );
 });
 
 final cohortsProvider = FutureProvider.autoDispose<List<CohortSummary>>(

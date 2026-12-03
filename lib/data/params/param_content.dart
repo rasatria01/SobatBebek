@@ -10,6 +10,7 @@ import '../../domain/evidence/params.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
 import '../../domain/orchestrator/daily_pipeline.dart';
+import '../../domain/orchestrator/planner.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/catalog.dart';
 import '../../domain/reasoning/utility.dart';
@@ -70,6 +71,13 @@ final class UtilityContent extends ParamContent {
   final UtilityParams utility;
 }
 
+final class PlanContent extends ParamContent {
+  const PlanContent(this.plan);
+
+  /// R3, and the days of deaths R4 reads.
+  final PlanParams plan;
+}
+
 /// Parses the JSON text of version [version] of [kind]. Throws FormatException
 /// if it is not a JSON object, names another version or fails the kind's shape.
 /// An action catalog also needs the [blocklist] to be checked against, and is
@@ -110,5 +118,6 @@ ParamContent parseParams(
       ),
     ),
     ParamKind.utility => UtilityContent(UtilityParams.fromJson(json)),
+    ParamKind.plan => PlanContent(PlanParams.fromJson(json)),
   };
 }

@@ -291,7 +291,14 @@ void main() {
       await newRunner(notify: (_) async => false).run();
       await newRunner(notify: (_) async => throw StateError('plugin')).run();
       expect(await warnings(), isEmpty);
-      expect(logged.single, contains('early warning not raised'));
+      // diskParams cannot assess the case, which is logged apart.
+      expect(
+        logged
+            .where((l) => !l.contains('case not assessed'))
+            .where((l) => !l.contains('sudden deaths not checked'))
+            .single,
+        contains('early warning not raised'),
+      );
       expect((await indicators(a, 22)).status, CohortStatus.turun);
       expect(await db.dailyRecordDao.forCohort(a), hasLength(23));
 

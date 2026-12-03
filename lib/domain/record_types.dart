@@ -48,9 +48,47 @@ enum ParamKind implements Coded {
   thresholds('thresholds'),
   curves('curves'),
   alerts('alerts'),
-  reminders('reminders');
+  reminders('reminders'),
+  plan('plan');
 
   const ParamKind(this.code);
+
+  @override
+  final String code;
+}
+
+/// What opened a case.
+enum CaseTrigger implements Coded {
+  alert('alert'),
+  question('question');
+
+  const CaseTrigger(this.code);
+
+  @override
+  final String code;
+}
+
+/// open: not assessed yet; asked: a follow-up question waits for its answer.
+enum CaseStatus implements Coded {
+  open('open'),
+  asked('asked'),
+  recommended('recommended'),
+  referred('referred'),
+  closed('closed');
+
+  const CaseStatus(this.code);
+
+  @override
+  final String code;
+}
+
+/// O-05: what the farmer did with the top action.
+enum DecisionChoice implements Coded {
+  accept('accept'),
+  modify('modify'),
+  reject('reject');
+
+  const DecisionChoice(this.code);
 
   @override
   final String code;

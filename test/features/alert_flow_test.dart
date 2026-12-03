@@ -24,6 +24,9 @@ class _FakeNotifications implements AlertNotifier {
   }
 
   @override
+  Future<bool> refer(ReferralNotice notice) async => true;
+
+  @override
   Future<bool> remind(Reminder reminder) async => true;
 
   @override

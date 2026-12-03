@@ -1,5 +1,9 @@
 {
   "@@locale": "id",
+  "caseCohortFallback": "kelompok ini",
+  "referralChannel": "Rujukan dokter hewan",
+  "referralTitle": "Segera hubungi dokter hewan: {name}",
+  "@referralTitle": { "placeholders": { "name": { "type": "String" } } },
   "appTitle": "SobatBebek",
   "loadFailed": "Data tidak bisa dibuka. Tutup aplikasi lalu buka lagi.",
   "saveFailed": "Gagal menyimpan. Coba lagi.",

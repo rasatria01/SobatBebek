@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "note": "R3 test plan, and the days of deaths the R4 gate reads for a case.",
+  "check_day_first": { "v": 7, "source": "system design" },
+  "check_day_last": { "v": 14, "source": "system design" },
+  "success_residual_points": { "v": 2, "source": "system design (starting value)" },
+  "deaths_window_days": { "v": 7, "source": "PLACEHOLDER (OD-04): the design does not say which days the sudden-deaths rule reads" }
+}
