@@ -1,7 +1,15 @@
 {
   "version": 1,
-  "note": "Starting values from the system design.",
+  "note": "Starting values from the system design. The curve section is tuned on the backtest (OD-02).",
   "indicators": {
     "min_observed_days": 5
+  },
+  "curve": {
+    "ewma_lambda": 0.3,
+    "ewma_initial": 0,
+    "waspada_points": 3,
+    "turun_points": 6,
+    "turun_d_hdp7_below": -5,
+    "clean_window_days": 14
   }
 }
