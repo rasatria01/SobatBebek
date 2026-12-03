@@ -1,0 +1,10 @@
+{
+  "id": "sc-11-switch-farmer-report",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Farmer only reports a sudden drop after changing feed; age not recorded, nothing else known",
+  "evidence": {"E1": 1, "E9": 1},
+  "age_band": null,
+  "expect_top_cause": "C2",
+  "expect_actions_include": ["A3"],
+  "expect_referral": false
+}

@@ -1,0 +1,10 @@
+{
+  "id": "sc-18-deaths-symptoms-unasked",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Drop, off feed and more deaths than usual; nobody has been asked about symptoms yet",
+  "evidence": {"E1": 1, "E4": 1, "E5": 1, "E6": 0, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C4",
+  "expect_actions_include": ["A4"],
+  "expect_referral": true
+}

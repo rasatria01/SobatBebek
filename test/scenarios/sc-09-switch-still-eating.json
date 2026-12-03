@@ -1,0 +1,10 @@
+{
+  "id": "sc-09-switch-still-eating",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Feed swapped suddenly and production dropped, though the amount eaten stayed usual",
+  "evidence": {"E1": 1, "E4": 0, "E6": 0, "E7": 0, "E9": 1},
+  "age_band": "mid",
+  "expect_top_cause": "C2",
+  "expect_actions_include": ["A3"],
+  "expect_referral": false
+}

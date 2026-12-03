@@ -1,0 +1,10 @@
+{
+  "id": "sc-16-sick-and-dying",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Drop, birds off feed, more deaths than usual and listless birds; weather calm, same feed",
+  "evidence": {"E1": 1, "E4": 1, "E5": 1, "E6": 0, "E7": 1, "E9": 0},
+  "age_band": "mid",
+  "expect_top_cause": "C4",
+  "expect_actions_include": ["A4"],
+  "expect_referral": true
+}

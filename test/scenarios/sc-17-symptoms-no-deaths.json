@@ -1,0 +1,10 @@
+{
+  "id": "sc-17-symptoms-no-deaths",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Drop with several listless birds with loose droppings; no extra deaths yet",
+  "evidence": {"E1": 1, "E5": 0, "E6": 0, "E7": 1, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C4",
+  "expect_actions_include": ["A4"],
+  "expect_referral": true
+}

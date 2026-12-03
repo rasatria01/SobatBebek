@@ -1,0 +1,10 @@
+{
+  "id": "sc-02-poor-ration",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Young layers stay below target with more cracks although the amount eaten is steady; same feed as before, so the ration itself looks unsuitable",
+  "evidence": {"E2": 1, "E3": 1, "E4": 0, "E6": 0, "E7": 0, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C1",
+  "expect_actions_include": ["A1"],
+  "expect_referral": false
+}

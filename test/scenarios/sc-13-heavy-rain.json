@@ -1,0 +1,10 @@
+{
+  "id": "sc-13-heavy-rain",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Heavy rain on the pen, sharp drop, feed amount still usual, birds look well",
+  "evidence": {"E1": 1, "E4": 0, "E6": 1, "E7": 0, "E9": 0},
+  "age_band": "young",
+  "expect_top_cause": "C3",
+  "expect_actions_include": ["A2"],
+  "expect_referral": false
+}

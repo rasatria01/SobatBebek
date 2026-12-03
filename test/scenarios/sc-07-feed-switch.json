@@ -1,0 +1,10 @@
+{
+  "id": "sc-07-feed-switch",
+  "review": "draft",
+  "note": "DRAFT awaiting Satria's review; the format example from the System design doc, not a real farm case. Sudden switch to a cheaper feed 5 days ago, HDP down, no symptoms",
+  "evidence": {"E1": 1, "E2": 1, "E4": 1, "E7": 0, "E9": 1},
+  "age_band": "mid",
+  "expect_top_cause": "C2",
+  "expect_actions_include": ["A3"],
+  "expect_referral": false
+}

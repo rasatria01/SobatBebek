@@ -1,0 +1,10 @@
+{
+  "id": "sc-08-switch-early",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Feed swapped overnight a few days ago; sharp drop and birds leave feed, the two-week average has not fallen yet",
+  "evidence": {"E1": 1, "E2": 0, "E4": 1, "E6": 0, "E7": 0, "E9": 1},
+  "age_band": "young",
+  "expect_top_cause": "C2",
+  "expect_actions_include": ["A3"],
+  "expect_referral": false
+}

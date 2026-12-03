@@ -1,0 +1,10 @@
+{
+  "id": "sc-10-switch-in-heat",
+  "review": "draft",
+  "note": "DRAFT by Claude, awaiting Satria's review; not a real farm case. Sudden feed swap in a week that was also very hot; drop and intake off, no symptoms",
+  "evidence": {"E1": 1, "E4": 1, "E6": 1, "E7": 0, "E9": 1},
+  "age_band": "young",
+  "expect_top_cause": "C2",
+  "expect_actions_include": ["A3"],
+  "expect_referral": false
+}
