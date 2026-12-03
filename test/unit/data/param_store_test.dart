@@ -60,6 +60,7 @@ void main() {
       (ParamKind.alerts, 1),
       (ParamKind.bn, 1),
       (ParamKind.curves, 1),
+      (ParamKind.curves, 2),
       (ParamKind.reminders, 1),
       (ParamKind.thresholds, 1),
     });
@@ -80,7 +81,7 @@ void main() {
       unorderedEquals([
         'alerts:1',
         'bn:1',
-        'curves:1',
+        'curves:2',
         'reminders:1',
         'thresholds:1',
       ]),
@@ -90,7 +91,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(5));
+    expect(await db.paramSetDao.all(), hasLength(6));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {

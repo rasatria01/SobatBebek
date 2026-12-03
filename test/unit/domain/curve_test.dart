@@ -112,6 +112,22 @@ void main() {
       expect(json['note'], startsWith('PLACEHOLDER'));
     });
 
+    test(
+      'M1 shipped provisional curve gives a baseline and says it is one',
+      () {
+        final curve = breedCurvesFromJson(
+          _json('assets/params/curves_v2.json'),
+        )['umum']!;
+        expect(curve.isPlaceholder, isFalse);
+        expect(curve.source, startsWith('ESTIMATE'));
+        expect(curve.name, contains('perkiraan'));
+        // First year of lay, weeks 25..76, averages about 61 %.
+        final year = [for (var w = 25; w < 77; w++) curve.targetAt(w)!];
+        expect(year.reduce((a, b) => a + b) / year.length, closeTo(61, 1));
+        expect(curve.targetAt(41), 80);
+      },
+    );
+
     test('M1 rejects malformed curves and parameters', () {
       expect(() => _curve([(20, 10)]), throwsFormatException);
       expect(() => _curve([(20, 10), (20, 20)]), throwsFormatException);
