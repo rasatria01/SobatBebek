@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "PLACEHOLDER ONLY. The breed and literature curve are not chosen yet (OD-01).",
+  "profiles": [
+    {
+      "id": "placeholder",
+      "name": "Kurva sementara (bukan dari literatur)",
+      "placeholder": true,
+      "source": "PLACEHOLDER: made-up round numbers for development. Not from literature, a breeder or any farm. Replace once OD-01 is decided.",
+      "points": [
+        { "age_wk": 18, "hdp": 0 },
+        { "age_wk": 20, "hdp": 10 },
+        { "age_wk": 30, "hdp": 70 },
+        { "age_wk": 60, "hdp": 70 },
+        { "age_wk": 100, "hdp": 40 }
+      ]
+    }
+  ]
+}
