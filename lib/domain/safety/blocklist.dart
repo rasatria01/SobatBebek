@@ -16,7 +16,7 @@ class BlockMatch {
 }
 
 class Blocklist {
-  Blocklist._(this._rules);
+  Blocklist._(this._rules, this._templateOnly);
 
   /// Builds the matcher from a decoded blocklist_v*.json. Throws on a
   /// malformed or empty list, so a broken file never means "nothing blocked".
@@ -56,9 +56,10 @@ class Blocklist {
       );
     }
     if (bodies.isEmpty) throw const FormatException('empty blocklist');
+    final templateTerms = json['template_terms'] as Map<String, dynamic>?;
     // One expression per category. Later entries go first, so the longer
     // quantity forms win over a bare term starting at the same place.
-    return Blocklist._([
+    final rules = [
       for (final e in bodies.entries)
         (
           RegExp(
@@ -68,10 +69,51 @@ class Blocklist {
           ),
           e.key,
         ),
-    ]);
+    ];
+    return Blocklist._(
+      rules,
+      templateTerms == null
+          ? null
+          : Blocklist.fromJson({'terms': templateTerms}),
+    );
   }
 
   final List<(RegExp, String)> _rules;
+
+  /// The "template_terms" of the list, refused only in action templates.
+  final Blocklist? _templateOnly;
+
+  static final _numberSlot = RegExp(r'\{\{\s*n:[^{}]*\}\}');
+  static final _slot = RegExp(r'\{\{[^{}]*\}\}');
+
+  /// [template] with a digit for every number placeholder and a letter for any
+  /// other, so that a unit written next to one is seen as it will be shown.
+  static String fillPlaceholders(String template) =>
+      template.replaceAll(_numberSlot, '1').replaceAll(_slot, 'x');
+
+  /// [find] on an action template, as written and filled in, plus the words
+  /// only templates may not use. Throws FormatException if the list has none,
+  /// so a broken file never means they are allowed.
+  List<BlockMatch> findInTemplate(String template) {
+    final extra =
+        _templateOnly ??
+        (throw const FormatException('blocklist: no template_terms'));
+    final filled = fillPlaceholders(template);
+    return [...find(template), ...find(filled), ...extra.find(filled)];
+  }
+
+  /// Whether [text] has a letter that is neither basic Latin nor an accented one
+  /// that [find] folds, such as a lookalike from another script, or a combining
+  /// or invisible mark. Meant for shipped templates, which need none.
+  static bool hasForeignCharacter(String text) =>
+      _letterOrHidden.allMatches(text).any((m) {
+        final char = m[0]!;
+        return !_basicLatin.hasMatch(char) &&
+            !_base.containsKey(char.toLowerCase().runes.first);
+      });
+
+  static final _letterOrHidden = RegExp(r'[\p{L}\p{M}\p{Cf}]', unicode: true);
+  static final _basicLatin = RegExp(r'^[A-Za-z]$');
 
   static const _notAfterWord = r'(?<![\p{L}\p{N}])';
   static const _notBeforeWord = r'(?![\p{L}\p{N}])';

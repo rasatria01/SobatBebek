@@ -334,6 +334,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           paramFilesProvider.overrideWith((ref) async => broken),
+          blocklistProvider.overrideWith((ref) async => diskBlocklist()),
           alertNotifierProvider.overrideWithValue(const NoNotifications()),
         ],
       );

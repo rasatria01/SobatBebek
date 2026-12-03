@@ -10,6 +10,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/audit_log.dart';
 import '../../domain/record_types.dart';
+import '../../domain/safety/blocklist.dart';
 import '../database.dart';
 import 'param_assets.dart';
 import 'param_content.dart';
@@ -39,12 +40,16 @@ String paramChangePayload(ParamSet? old, ParamSet next) {
 }
 
 class ParamStore {
-  ParamStore(this._db, {required this.farmId});
+  ParamStore(this._db, {required this.farmId, this.blocklist});
 
   final AppDatabase _db;
 
   /// The farm row must exist before anything is written.
   final String farmId;
+
+  /// Checks every action catalog on its way in and out (hard rule 3). Without
+  /// it, adding, activating or loading one throws FormatException.
+  final Blocklist? blocklist;
 
   /// Adds the versions of [files] that are not stored yet and picks the active
   /// one per kind: the highest shipped version on first run, then a newly
@@ -56,7 +61,7 @@ class ParamStore {
   Future<void> sync(Iterable<ParamFile> files) async {
     final parsed = <(ParamKind, int), String>{};
     for (final f in files) {
-      parseParams(f.kind, f.version, f.text);
+      parseParams(f.kind, f.version, f.text, blocklist: blocklist);
       if (parsed.containsKey((f.kind, f.version))) {
         throw FormatException('${f.kind.code} v${f.version}: two files');
       }
@@ -114,7 +119,7 @@ class ParamStore {
         if (next == null || next.deletedAt != null) {
           throw StateError('no ${kind.code} v$version to activate');
         }
-        parseParams(kind, version, next.json);
+        parseParams(kind, version, next.json, blocklist: blocklist);
         final old = await _active(kind);
         if (old?.id == next.id) return;
         await _db.paramSetDao.activate(next.id);
@@ -138,7 +143,15 @@ class ParamStore {
 
   ParamVersion? _parsed(ParamSet? row) => row == null
       ? null
-      : (row: row, content: parseParams(row.kind, row.version, row.json));
+      : (
+          row: row,
+          content: parseParams(
+            row.kind,
+            row.version,
+            row.json,
+            blocklist: blocklist,
+          ),
+        );
 
   Future<ParamSet?> _active(ParamKind kind) =>
       (_db.paramSetDao.selectLive()..where(

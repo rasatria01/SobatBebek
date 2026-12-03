@@ -12,6 +12,8 @@ import 'package:sobat_bebek/data/params/param_content.dart';
 import 'package:sobat_bebek/data/params/param_store.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 
+import '../../support/record_app.dart' show blockedWord, diskBlocklist;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,7 +27,7 @@ void main() {
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     farmId = await db.farmDao.add(const FarmsCompanion(name: Value('Farm')));
-    store = ParamStore(db, farmId: farmId);
+    store = ParamStore(db, farmId: farmId, blocklist: diskBlocklist());
   });
 
   tearDown(() => db.close());
@@ -58,6 +60,7 @@ void main() {
 
   test('K-03 the shipped files are found; the blocklist is not one', () {
     expect(shipped.map((f) => (f.kind, f.version)).toSet(), {
+      (ParamKind.actions, 1),
       (ParamKind.alerts, 1),
       (ParamKind.bn, 1),
       (ParamKind.bn, 2),
@@ -77,10 +80,15 @@ void main() {
       isA<CurvesContent>(),
     );
     expect(await activeWaspada(), 3);
-    expect(await store.active(ParamKind.actions), isNull);
+    expect(
+      (await store.active(ParamKind.actions))!.content,
+      isA<ActionsContent>(),
+    );
+    expect(await store.active(ParamKind.utility), isNull);
     expect(
       await activations(),
       unorderedEquals([
+        'actions:1',
         'alerts:1',
         'bn:2',
         'curves:2',
@@ -93,7 +101,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(7));
+    expect(await db.paramSetDao.all(), hasLength(8));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {
@@ -169,7 +177,7 @@ void main() {
       ),
       'two files for one version': file(kind),
       'generic kind without a version': (
-        kind: ParamKind.actions,
+        kind: ParamKind.utility,
         version: 1,
         text: '{}',
       ),
@@ -204,13 +212,81 @@ void main() {
     expect(await db.auditLogDao.entries(), entries);
   });
 
+  /// actions_v1 as [version], with a word from the blocklist in one plan.
+  ParamFile blockedActions(int version) => (
+    kind: ParamKind.actions,
+    version: version,
+    text: jsonEncode({
+      ...jsonDecode(
+        file(ParamKind.actions).text.replaceFirst('peneduh', blockedWord()),
+      ) as Map<String, dynamic>,
+      'version': version,
+    }),
+  );
+
+  test(
+    'R1 R4 sync rejects a blocked action template, writing nothing',
+    () async {
+      await expectLater(
+        store.sync([
+          for (final f in shipped)
+            if (f.kind != ParamKind.actions) f,
+          blockedActions(1),
+        ]),
+        throwsFormatException,
+      );
+      expect(await db.paramSetDao.all(), isEmpty);
+
+      // A later version is refused too, and the good one stays active.
+      await store.sync(shipped);
+      await expectLater(
+        store.sync([...shipped, blockedActions(2)]),
+        throwsFormatException,
+      );
+      expect((await store.active(ParamKind.actions))!.row.version, 1);
+    },
+  );
+
+  test('R1 R4 a stored blocked catalog is not activated or loaded', () async {
+    await store.sync(shipped);
+    await db.paramSetDao.add(
+      ParamSetsCompanion(
+        farmId: Value(farmId),
+        kind: const Value(ParamKind.actions),
+        version: const Value(2),
+        json: Value(blockedActions(2).text),
+        changedBy: const Value('farmer'),
+      ),
+    );
+    await expectLater(
+      store.activate(ParamKind.actions, 2),
+      throwsFormatException,
+    );
+    await expectLater(
+      store.version(ParamKind.actions, 2),
+      throwsFormatException,
+    );
+  });
+
+  test('R1 R4 without a blocklist no action catalog gets in', () async {
+    await expectLater(
+      ParamStore(db, farmId: farmId).sync(shipped),
+      throwsFormatException,
+    );
+    expect(await db.paramSetDao.all(), isEmpty);
+  });
+
   test('K-03 activating a version that is not stored fails', () async {
     await expectLater(store.activate(ParamKind.bn, 9), throwsStateError);
   });
 
   test('K-03 nothing is written before the farm row exists', () async {
     await expectLater(
-      ParamStore(db, farmId: 'missing').sync(shipped),
+      ParamStore(
+        db,
+        farmId: 'missing',
+        blocklist: diskBlocklist(),
+      ).sync(shipped),
       throwsA(predicate((e) => '$e'.contains('FOREIGN KEY constraint failed'))),
     );
     expect(await db.paramSetDao.all(), isEmpty);

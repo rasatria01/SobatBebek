@@ -43,6 +43,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           paramFilesProvider.overrideWith((ref) async => diskParams()),
+          blocklistProvider.overrideWith((ref) async => diskBlocklist()),
           backupPickerProvider.overrideWithValue(() async => pick),
           backupShareProvider.overrideWithValue((file) async {
             shared!.add(file.readAsBytesSync());

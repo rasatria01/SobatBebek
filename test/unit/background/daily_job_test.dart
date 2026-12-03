@@ -71,6 +71,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         paramFilesProvider.overrideWith((ref) async => diskParams()),
+        blocklistProvider.overrideWith((ref) async => diskBlocklist()),
         alertNotifierProvider.overrideWithValue(phone),
         jobSchedulerProvider.overrideWithValue(scheduler),
       ],

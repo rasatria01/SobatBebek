@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "note": "Hard rule 3. The only file allowed to name these words. Terms are lowercase, without diacritics.",
+  "version": 2,
+  "note": "Hard rule 3. The only file allowed to name these words. Terms are lowercase, without diacritics. template_terms are dose forms refused only in action titles and plans: elsewhere they have ordinary uses.",
   "terms": {
     "antibiotic": [
       "antibiotic", "antibiotics", "antibiotik", "antibiotika",
@@ -34,6 +34,14 @@
       "dosis",
       "mg", "mcg", "ppm",
       "miligram", "milligram", "mikrogram", "microgram", "mililiter", "milliliter"
+    ]
+  },
+  "template_terms": {
+    "dose_form": [
+      "kapsul", "capsule", "capsules", "tablet", "tablets", "kaplet", "caplet", "caplets",
+      "pil", "pill", "pills", "drop", "drops",
+      "tetes", "tetesan", "teteskan", "ditetes", "diteteskan", "meneteskan",
+      "sachet", "sachets", "saset", "sasetan"
     ]
   },
   "patterns": [

@@ -95,6 +95,7 @@ class BackupController {
         file,
         live: _ref.read(databaseProvider),
         params: await _ref.read(paramFilesProvider.future),
+        blocklist: await _ref.read(blocklistProvider.future),
         appVersion: appVersion,
         passphrase: passphrase,
       );
