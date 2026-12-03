@@ -147,6 +147,46 @@ Evidence _highCracks(List<DayIndicators> days, int? i, EvidenceParams params) {
   );
 }
 
+/// Whether the farmer's count of cracked eggs for [date] would turn an
+/// unobserved E3 into an observed one (K-02 asks only then): that day has its
+/// whole eggs recorded but not the cracked ones, and with them both the 7-day
+/// figure and its baseline exist. [records] are the cohort's daily records.
+bool crackCountWouldDecideE3({
+  required CohortInput cohort,
+  required Iterable<DayInput> records,
+  required DateTime date,
+  required IndicatorParams indicatorParams,
+  required EvidenceParams params,
+}) {
+  var open = false;
+  final answered = [
+    for (final r in records)
+      if (r.date == date && r.eggsWhole != null && r.eggsCracked == null)
+        () {
+          open = true;
+          return (
+            date: r.date,
+            eggsWhole: r.eggsWhole,
+            eggsCracked: 0, // any count: only whether E3 exists matters
+            feedKg: r.feedKg,
+            deaths: r.deaths,
+            culls: r.culls,
+            added: r.added,
+          );
+        }()
+      else
+        r,
+  ];
+  if (!open) return false;
+  final days = computeIndicators(
+    cohort: cohort,
+    records: answered,
+    through: date,
+    params: indicatorParams,
+  );
+  return _highCracks(days, _indexOf(days, date), params).abnormal != null;
+}
+
 /// E4: the day's feed g/bird more than 10% above or below the cohort's median
 /// over the 4 weeks before that day. A median of 0 cannot be judged against.
 Evidence _feedOff(List<DayIndicators> days, int? i, EvidenceParams params) {

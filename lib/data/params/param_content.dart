@@ -12,6 +12,7 @@ import '../../domain/indicators/indicators.dart';
 import '../../domain/orchestrator/daily_pipeline.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/catalog.dart';
+import '../../domain/reasoning/utility.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
 
@@ -62,12 +63,11 @@ final class ActionsContent extends ParamContent {
   final ActionCatalog catalog;
 }
 
-/// Utility: its shape is not defined yet (T2-04), so only the version envelope
-/// is checked.
-final class RawContent extends ParamContent {
-  const RawContent(this.json);
+final class UtilityContent extends ParamContent {
+  const UtilityContent(this.utility);
 
-  final Map<String, dynamic> json;
+  /// R2 and K-02.
+  final UtilityParams utility;
 }
 
 /// Parses the JSON text of version [version] of [kind]. Throws FormatException
@@ -109,6 +109,6 @@ ParamContent parseParams(
         blocklist ?? (throw const FormatException('actions: no blocklist')),
       ),
     ),
-    ParamKind.utility => RawContent(json),
+    ParamKind.utility => UtilityContent(UtilityParams.fromJson(json)),
   };
 }

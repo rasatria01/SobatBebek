@@ -226,5 +226,22 @@
   "restoreDamaged": "File cadangan rusak dan tidak bisa dipakai. Data di HP ini tidak berubah. Coba file cadangan yang lain.",
   "restoreTooBig": "File terlalu besar untuk dibuka. Data di HP ini tidak berubah.",
   "restoreNewer": "Cadangan ini dibuat dengan SobatBebek versi yang lebih baru. Perbarui aplikasi, lalu coba lagi. Data di HP ini tidak berubah.",
-  "restoreWrongPassphrase": "Kata sandi salah, atau file rusak. Data di HP ini tidak berubah. Pilih file lagi, lalu periksa huruf besar dan kecil pada kata sandi."
+  "restoreWrongPassphrase": "Kata sandi salah, atau file rusak. Data di HP ini tidak berubah. Pilih file lagi, lalu periksa huruf besar dan kecil pada kata sandi.",
+  "questionFeedChange": "Dalam {days} hari terakhir, apakah merek atau jenis pakan diganti?",
+  "@questionFeedChange": { "placeholders": { "days": { "type": "int" } } },
+  "questionSymptoms": "Apakah ada itik yang lesu, mencret, atau keluar cairan dari mata atau hidung?",
+  "questionFeedFinished": "Hari ini, bagaimana itik di kelompok ini makan?",
+  "questionWeather": "Dalam beberapa hari terakhir, apakah kandang terasa sangat panas atau kena hujan deras?",
+  "questionCrackedEggs": "Berapa butir telur retak hari ini?",
+  "answerFeedNotChanged": "Tidak diganti",
+  "answerFeedChangedSuddenly": "Ya, diganti mendadak",
+  "answerFeedChangedGradually": "Ya, diganti bertahap",
+  "answerSymptomsPresent": "Ada",
+  "answerSymptomsAbsent": "Tidak ada",
+  "answerAteAsUsual": "Seperti biasa",
+  "answerAteLess": "Lebih sedikit (banyak sisa)",
+  "answerAteMore": "Lebih banyak dari biasanya",
+  "answerYes": "Ya",
+  "answerNo": "Tidak",
+  "answerUnknown": "Tidak tahu"
 }
