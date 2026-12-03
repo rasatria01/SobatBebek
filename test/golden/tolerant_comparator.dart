@@ -1,6 +1,5 @@
-// Goldens are made on Windows and checked on Ubuntu too. Text is drawn with the
-// Flutter test font on both, but edge anti-aliasing can still differ by a few
-// pixels.
+// Allows a few stray pixels, so a patch-level renderer change does not fail the
+// goldens.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

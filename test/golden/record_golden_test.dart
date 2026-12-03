@@ -1,5 +1,9 @@
 // P1 entry screens at 360 dp (T1-08 · D-02, P-01).
-// Update with: flutter test --update-goldens test/golden
+// One image set per operating system: glyph edges are drawn differently.
+// Update with: flutter test --update-goldens test/golden (Linux images come
+// from the golden-failures artifact of a CI run).
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +29,7 @@ void main() {
 
   Future<void> matches(String name) => expectLater(
     find.byType(MaterialApp),
-    matchesGoldenFile('goldens/$name.png'),
+    matchesGoldenFile('goldens/${Platform.operatingSystem}/$name.png'),
   );
 
   testWidgets('P1 D-01 cohort list', (tester) async {
