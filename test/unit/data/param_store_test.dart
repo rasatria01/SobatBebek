@@ -68,6 +68,7 @@ void main() {
       (ParamKind.curves, 2),
       (ParamKind.reminders, 1),
       (ParamKind.thresholds, 1),
+      (ParamKind.utility, 1),
     });
   });
 
@@ -84,7 +85,10 @@ void main() {
       (await store.active(ParamKind.actions))!.content,
       isA<ActionsContent>(),
     );
-    expect(await store.active(ParamKind.utility), isNull);
+    expect(
+      (await store.active(ParamKind.utility))!.content,
+      isA<UtilityContent>(),
+    );
     expect(
       await activations(),
       unorderedEquals([
@@ -94,6 +98,7 @@ void main() {
         'curves:2',
         'reminders:1',
         'thresholds:1',
+        'utility:1',
       ]),
     );
 
@@ -101,7 +106,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(8));
+    expect(await db.paramSetDao.all(), hasLength(9));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {
@@ -176,7 +181,7 @@ void main() {
         text: '{"version":3}',
       ),
       'two files for one version': file(kind),
-      'generic kind without a version': (
+      'utility without a version': (
         kind: ParamKind.utility,
         version: 1,
         text: '{}',

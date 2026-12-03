@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "R2, K-02. dh is HDP points recovered within the horizon if the cause is real and the action is taken; a pair not listed means none (dh) or no penalty. Money is rupiah per cohort. The egg price is not here: it comes from the farm's settings. Every dh, penalty, cost and kappa is a PLACEHOLDER until Satria supplies it (OD-05).",
+  "horizon_days": { "v": 14, "source": "system design" },
+  "delta_h": {
+    "a1": {
+      "c1": { "v": 8, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a2": {
+      "c3": { "v": 6, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a3": {
+      "c2": { "v": 8, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a4": {
+      "c4": { "v": 6, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a5": {
+      "c5": { "v": 3, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a6": {
+      "c2": { "v": 2, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+      "c3": { "v": 2, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    }
+  },
+  "penalty_rp": {
+    "a1": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a2": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a3": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a5": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a6": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    }
+  },
+  "cost_rp": {
+    "a1": { "v": 150000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "a2": { "v": 100000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "a3": { "v": 50000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "a4": { "v": 200000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "a5": { "v": 100000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "a6": { "v": 0, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+  },
+  "confidence": {
+    "tinggi_at_least": { "v": 0.7, "source": "system design" },
+    "sedang_at_least": { "v": 0.4, "source": "system design" }
+  },
+  "ask": {
+    "top_below": { "v": 0.6, "source": "system design" },
+    "gap_at_most": { "v": 0.15, "source": "system design" },
+    "kappa_rp": { "v": 5000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "max_per_case": { "v": 2, "source": "system design" },
+    "feed_unrecorded_days": { "v": 3, "source": "system design" }
+  }
+}
