@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Starting values from the system design.",
+  "indicators": {
+    "min_observed_days": 5
+  }
+}
