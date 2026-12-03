@@ -190,7 +190,14 @@ class _DayFormState extends ConsumerState<_DayForm> {
         warnings.add(EntryWarning.cullsOverLive);
       }
       final messages = [
-        for (final w in warnings) _message(l10n, w),
+        for (final w in warnings)
+          entryWarningText(
+            l10n,
+            w,
+            liveStart: day.liveStart,
+            params: widget.form.params,
+            feedKg: v.feedKg,
+          ),
         if (_openedToday && store.today != day.date)
           l10n.warnDayChanged(dates.formatFullDate(day.date)),
       ];
@@ -248,21 +255,6 @@ class _DayFormState extends ConsumerState<_DayForm> {
     if (date == widget.form.day.date) return;
     if (_dirty && !await _confirmDiscard()) return;
     widget.onDate(date);
-  }
-
-  String _message(AppLocalizations l10n, EntryWarning w) {
-    final live = widget.form.day.liveStart;
-    final params = widget.form.params;
-    return switch (w) {
-      EntryWarning.eggsOverLive => l10n.warnEggs(live),
-      EntryWarning.deathsOverLive => l10n.warnDeaths(live),
-      EntryWarning.cullsOverLive => l10n.warnCulls,
-      EntryWarning.feedOutOfBand => l10n.warnFeed(
-        feedGramsPerBird(_values.feedKg, live)!.round(),
-        params.feedGMin.round(),
-        params.feedGMax.round(),
-      ),
-    };
   }
 
   /// An earlier save of this day was confirmed despite a warning.

@@ -12,6 +12,7 @@ import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/data/params/param_store.dart';
 import 'package:sobat_bebek/data/record_store.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
+import 'package:sobat_bebek/features/import/import_screen.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sobat_bebek/l10n/app_localizations.dart';
 
@@ -94,11 +95,12 @@ Future<void> pickDay(WidgetTester tester, String label, int day) async {
   );
 }
 
-/// The app. [params] replaces the asset bundle.
+/// The app. [params] replaces the asset bundle, [pickCsv] the file picker.
 Future<void> pumpRecordApp(
   WidgetTester tester,
   AppDatabase db, {
   List<ParamFile>? params,
+  Future<PickedCsv?> Function()? pickCsv,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -107,6 +109,7 @@ Future<void> pumpRecordApp(
         databaseProvider.overrideWithValue(db),
         if (params != null)
           paramFilesProvider.overrideWith((ref) async => params),
+        if (pickCsv != null) csvPickerProvider.overrideWithValue(pickCsv),
       ],
       child: const SobatBebekApp(),
     ),

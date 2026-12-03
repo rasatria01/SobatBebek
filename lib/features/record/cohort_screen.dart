@@ -60,6 +60,11 @@ class CohortScreen extends ConsumerWidget {
               child: Text(l10n.eventNew),
             ),
             const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => context.push('/cohorts/$cohortId/import'),
+              child: Text(l10n.importHistory),
+            ),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: () => _close(context, ref, s.cohort.name),
               child: Text(l10n.cohortClose),
