@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../core/clock.dart';
+import '../domain/indicators/entry_checks.dart';
 import '../domain/indicators/indicators.dart';
 import '../domain/record_types.dart';
 import 'database.dart';
@@ -49,6 +50,14 @@ typedef BirdCheck = ({
   int alreadyIn, // added already recorded at the receiving cohort
   int alreadyOut, // culls already recorded at the sending cohort
   bool overLive, // the sending cohort would go below zero, then or later
+});
+
+/// What adding a batch of past days would run into.
+typedef DaysCheck = ({
+  Set<DateTime> outside, // not within the cohort's life
+  Set<DateTime> taken, // already holding a record
+  // The entry warnings of the other days, with the live count they refer to.
+  Map<DateTime, ({int liveStart, List<EntryWarning> warnings})> warnings,
 });
 
 /// True once the day itself was logged; a row holding only the bird movements
@@ -206,24 +215,124 @@ class RecordStore {
     Iterable<String> flags = const [],
   }) => _db.transaction(() async {
     final c = await _openCohort(cohortId, date);
-    await _db.dailyRecordDao.save(
-      DailyRecordsCompanion(
-        farmId: Value(farmId),
-        cohortId: Value(c.id),
-        date: Value(date),
-        liveStart: Value(c.startCount), // rewritten below
-        eggsWhole: Value(values.eggsWhole),
-        eggsCracked: Value(values.eggsCracked),
-        feedKg: Value(values.feedKg),
-        deaths: Value(values.deaths),
-        culls: Value(values.culls),
-        added: Value(values.added),
-        note: Value(values.note),
-        flags: Value(jsonEncode([...flags])),
-      ),
-    );
+    await _db.dailyRecordDao.save(_dayRow(c, date, values, flags));
     await _rewriteLiveStart(c);
   });
+
+  DailyRecordsCompanion _dayRow(
+    Cohort c,
+    DateTime date,
+    DayValues values,
+    Iterable<String> flags,
+  ) => DailyRecordsCompanion(
+    farmId: Value(farmId),
+    cohortId: Value(c.id),
+    date: Value(date),
+    liveStart: Value(c.startCount), // rewritten after the write
+    eggsWhole: Value(values.eggsWhole),
+    eggsCracked: Value(values.eggsCracked),
+    feedKg: Value(values.feedKg),
+    deaths: Value(values.deaths),
+    culls: Value(values.culls),
+    added: Value(values.added),
+    note: Value(values.note),
+    flags: Value(jsonEncode([...flags])),
+  );
+
+  /// Checks [days], none saved yet, against the cohort's life and records.
+  Future<DaysCheck> checkDays(
+    String cohortId,
+    Map<DateTime, DayValues> days,
+  ) async {
+    final c = await cohort(cohortId);
+    final records = await _db.dailyRecordDao.forCohort(c.id);
+    final params = await thresholds();
+    final outside = {
+      for (final d in days.keys)
+        if (!_inLife(c, d)) d,
+    };
+    final taken = {
+      for (final r in records)
+        if (days.containsKey(r.date)) r.date,
+    };
+    final fresh = {
+      for (final MapEntry(:key, :value) in days.entries)
+        if (!outside.contains(key) && !taken.contains(key)) key: value,
+    };
+    Map<DateTime, int> liveStarts(Map<DateTime, DayValues> extra) => {
+      for (final d in _ledger(
+        c,
+        records,
+        lastDay(c),
+        params.indicators,
+        extra: extra,
+      ))
+        d.date: d.liveStart,
+    };
+    final before = liveStarts(const {});
+    final live = liveStarts(fresh);
+    final found = {
+      for (final MapEntry(key: date, value: v) in fresh.entries)
+        date: checkDay(
+          liveStart: live[date]!,
+          params: params.entry,
+          eggsWhole: v.eggsWhole,
+          eggsCracked: v.eggsCracked,
+          feedKg: v.feedKg,
+          deaths: v.deaths,
+          culls: v.culls,
+          added: v.added,
+        ),
+    };
+    // As with [dayOverdraws]: birds taken out earlier can leave a day already
+    // stored short. The last new day before it that takes birds out is warned.
+    for (final r in records) {
+      final start = live[r.date];
+      final net = _net(r.added, r.deaths, r.culls);
+      if (start == null || start + net >= 0 || before[r.date]! + net < 0) {
+        continue;
+      }
+      final causes = [
+        for (final MapEntry(:key, value: v) in fresh.entries)
+          if (key.isBefore(r.date) && _net(v.added, v.deaths, v.culls) < 0) key,
+      ]..sort();
+      if (causes.isEmpty) continue;
+      final warnings = found[causes.last]!;
+      if (!warnings.contains(EntryWarning.deathsOverLive) &&
+          !warnings.contains(EntryWarning.cullsOverLive)) {
+        warnings.add(EntryWarning.cullsOverLive);
+      }
+    }
+    return (
+      outside: outside,
+      taken: taken,
+      warnings: {
+        for (final MapEntry(:key, :value) in found.entries)
+          if (value.isNotEmpty) key: (liveStart: live[key]!, warnings: value),
+      },
+    );
+  }
+
+  /// Adds past days in one transaction, all or none. It never replaces a
+  /// record: a day that has one, or lies outside the cohort's life, fails the
+  /// whole batch. The warnings of each day are stored as its confirmed flags.
+  Future<void> addDays(String cohortId, Map<DateTime, DayValues> days) =>
+      _db.transaction(() async {
+        final c = await cohort(cohortId);
+        if (c.closedAt != null) throw StateError('cohort $cohortId is closed');
+        final check = await checkDays(cohortId, days);
+        if (check.outside.isNotEmpty || check.taken.isNotEmpty) {
+          throw StateError('some days cannot be added');
+        }
+        for (final MapEntry(key: date, value: v) in days.entries) {
+          final warnings = check.warnings[date]?.warnings ?? const [];
+          // An insert, not a save: it cannot overwrite.
+          await _db.dailyRecordDao.add(
+            _dayRow(c, date, v, warnings.map((w) => w.code)),
+          );
+        }
+        await _rewriteLiveStart(c);
+      });
 
   /// True if saving [values] takes more birds out of [date] than the stored
   /// row did, and the live count would then go below zero.
@@ -383,12 +492,14 @@ class RecordStore {
   }
 
   /// P1 indicators from arrival to [through], for their live counts and ages.
+  /// [extra] are days not stored yet.
   List<DayIndicators> _ledger(
     Cohort c,
     List<DailyRecord> records,
     DateTime through,
-    IndicatorParams params,
-  ) => computeIndicators(
+    IndicatorParams params, {
+    Map<DateTime, DayValues> extra = const {},
+  }) => computeIndicators(
     cohort: (
       arrivalDate: c.arrivalDate,
       ageAtArrivalWk: c.ageAtArrivalWk,
@@ -406,6 +517,16 @@ class RecordStore {
           culls: r.culls,
           added: r.added,
         ),
+      for (final MapEntry(key: date, value: v) in extra.entries)
+        (
+          date: date,
+          eggsWhole: v.eggsWhole,
+          eggsCracked: v.eggsCracked,
+          feedKg: v.feedKg,
+          deaths: v.deaths,
+          culls: v.culls,
+          added: v.added,
+        ),
     ],
     through: through,
     params: params,
@@ -418,8 +539,11 @@ class RecordStore {
     return c;
   }
 
+  bool _inLife(Cohort c, DateTime date) =>
+      !date.isBefore(c.arrivalDate) && !date.isAfter(lastDay(c));
+
   void _checkDate(Cohort c, DateTime date) {
-    if (date.isBefore(c.arrivalDate) || date.isAfter(lastDay(c))) {
+    if (!_inLife(c, date)) {
       throw ArgumentError.value(date, 'date', "outside the cohort's life");
     }
   }

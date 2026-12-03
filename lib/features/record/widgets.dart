@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/logger.dart';
+import '../../domain/indicators/entry_checks.dart';
 import '../../l10n/app_localizations.dart';
 
 /// A whole number field with the numeric keypad.
@@ -44,6 +45,24 @@ class CountField extends StatelessWidget {
 
 /// Empty is null (unobserved), never 0.
 int? parseCount(String text) => int.tryParse(text.trim());
+
+/// What an entry warning says about a day that starts with [liveStart] birds.
+String entryWarningText(
+  AppLocalizations l10n,
+  EntryWarning warning, {
+  required int liveStart,
+  required EntryParams params,
+  required double? feedKg,
+}) => switch (warning) {
+  EntryWarning.eggsOverLive => l10n.warnEggs(liveStart),
+  EntryWarning.deathsOverLive => l10n.warnDeaths(liveStart),
+  EntryWarning.cullsOverLive => l10n.warnCulls,
+  EntryWarning.feedOutOfBand => l10n.warnFeed(
+    feedGramsPerBird(feedKg, liveStart)!.round(),
+    params.feedGMin.round(),
+    params.feedGMax.round(),
+  ),
+};
 
 /// A date row that opens the date picker; dates are date labels (midnight UTC).
 class DateButton extends StatelessWidget {

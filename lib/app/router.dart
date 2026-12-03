@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/import/import_screen.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
 import '../features/record/event_screen.dart';
@@ -32,6 +33,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'event',
                 builder: (context, state) =>
                     EventScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'import',
+                builder: (context, state) =>
+                    ImportScreen(state.pathParameters['id']!),
               ),
             ],
           ),
