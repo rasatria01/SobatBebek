@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/dashboard/cohort_dashboard_screen.dart';
+import '../features/dashboard/dashboard_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
@@ -21,6 +23,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SettingsScreen(),
           ),
           GoRoute(
+            path: 'dashboard',
+            builder: (context, state) => const DashboardScreen(),
+          ),
+          GoRoute(
             path: 'new-cohort',
             builder: (context, state) => const NewCohortScreen(),
           ),
@@ -33,6 +39,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'day',
                 builder: (context, state) =>
                     DayScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'dashboard',
+                builder: (context, state) =>
+                    CohortDashboardScreen(state.pathParameters['id']!),
               ),
               GoRoute(
                 path: 'event',

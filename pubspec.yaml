@@ -28,6 +28,7 @@ dependencies:
   flutter_local_notifications: 23.0.4
   workmanager: ^0.10.10
   sqlite3: ^3.9.2
+  fl_chart: ^1.3.2
 
 dev_dependencies:
   flutter_test:

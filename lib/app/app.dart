@@ -40,13 +40,13 @@ class _SobatBebekAppState extends ConsumerState<SobatBebekApp> {
   void _recompute() =>
       unawaited(ref.read(recordControllerProvider).recompute());
 
-  /// A tapped early warning (O-01) opens its cohort.
+  /// A tapped early warning (O-01) opens its cohort's charts (O-03).
   Future<void> _listenForAlerts() async {
     final router = ref.read(routerProvider);
     try {
       await ref
           .read(alertNotifierProvider)
-          .start((cohortId) => router.push('/cohorts/$cohortId'));
+          .start((cohortId) => router.push('/cohorts/$cohortId/dashboard'));
     } catch (error, stack) {
       Logger().error('notifications unavailable', error, stack);
     }
