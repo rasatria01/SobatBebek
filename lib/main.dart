@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/notifications.dart';
 import 'core/logger.dart';
 
 void main() {
@@ -16,5 +17,13 @@ void main() {
     return true;
   };
   // A failed load stays on screen instead of being retried behind it.
-  runApp(ProviderScope(retry: (_, _) => null, child: const SobatBebekApp()));
+  runApp(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        alertNotifierProvider.overrideWithValue(LocalNotifications()),
+      ],
+      child: const SobatBebekApp(),
+    ),
+  );
 }

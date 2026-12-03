@@ -1,15 +1,59 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/logger.dart';
+import '../features/record/providers.dart';
 import '../l10n/app_localizations.dart';
+import 'notifications.dart';
 import 'router.dart';
 import 'theme.dart';
 
-class SobatBebekApp extends ConsumerWidget {
+class SobatBebekApp extends ConsumerStatefulWidget {
   const SobatBebekApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SobatBebekApp> createState() => _SobatBebekAppState();
+}
+
+class _SobatBebekAppState extends ConsumerState<SobatBebekApp> {
+  // The daily run (O-01) also happens at start and on coming back, so a run that
+  // was cut off is made up. onShow, not onResume: the permission dialog alone
+  // must not start the next run, which could ask again.
+  late final _lifecycle = AppLifecycleListener(onShow: _recompute);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // starts listening
+    _listenForAlerts();
+    _recompute();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _recompute() =>
+      unawaited(ref.read(recordControllerProvider).recompute());
+
+  /// A tapped early warning (O-01) opens its cohort.
+  Future<void> _listenForAlerts() async {
+    final router = ref.read(routerProvider);
+    try {
+      await ref
+          .read(alertNotifierProvider)
+          .start((cohortId) => router.push('/cohorts/$cohortId'));
+    } catch (error, stack) {
+      Logger().error('notifications unavailable', error, stack);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: appTheme,

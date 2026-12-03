@@ -8,6 +8,7 @@ import '../../domain/curve/curve.dart';
 import '../../domain/evidence/params.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
+import '../../domain/orchestrator/daily_pipeline.dart';
 import '../../domain/record_types.dart';
 
 sealed class ParamContent {
@@ -33,6 +34,12 @@ final class CurvesContent extends ParamContent {
 
   /// By profile id.
   final Map<String, BreedCurve> profiles;
+}
+
+final class AlertsContent extends ParamContent {
+  const AlertsContent(this.alerts);
+
+  final AlertParams alerts;
 }
 
 /// Actions and utility: their shape is not defined yet (T2-03, T2-04), so only
@@ -62,6 +69,7 @@ ParamContent parseParams(ParamKind kind, int version, String text) {
       CurveParams.fromJson(json),
     ),
     ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
+    ParamKind.alerts => AlertsContent(AlertParams.fromJson(json)),
     ParamKind.actions || ParamKind.utility => RawContent(json),
   };
 }
