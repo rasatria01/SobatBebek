@@ -1,0 +1,64 @@
+// K-03 groundwork (T1-07): typed content of one parameter version.
+//
+// The shapes are validated by the lib/domain parsers; this only picks the
+// parser for a kind and checks the version envelope.
+import 'dart:convert';
+
+import '../../domain/curve/curve.dart';
+import '../../domain/evidence/params.dart';
+import '../../domain/indicators/indicators.dart';
+import '../../domain/record_types.dart';
+
+sealed class ParamContent {
+  const ParamContent();
+}
+
+final class BnContent extends ParamContent {
+  const BnContent(this.evidence);
+
+  final EvidenceParams evidence;
+}
+
+final class ThresholdsContent extends ParamContent {
+  const ThresholdsContent(this.indicators, this.curve);
+
+  final IndicatorParams indicators;
+  final CurveParams curve;
+}
+
+final class CurvesContent extends ParamContent {
+  const CurvesContent(this.profiles);
+
+  /// By profile id.
+  final Map<String, BreedCurve> profiles;
+}
+
+/// Actions and utility: their shape is not defined yet (T2-03, T2-04), so only
+/// the version envelope is checked.
+final class RawContent extends ParamContent {
+  const RawContent(this.json);
+
+  final Map<String, dynamic> json;
+}
+
+/// Parses the JSON text of version [version] of [kind]. Throws FormatException
+/// if it is not a JSON object, names another version or fails the kind's shape.
+ParamContent parseParams(ParamKind kind, int version, String text) {
+  final json = jsonDecode(text);
+  if (version < 1 ||
+      json is! Map<String, dynamic> ||
+      json['version'] != version) {
+    throw FormatException(
+      '${kind.code} v$version: needs a JSON object with "version": $version',
+    );
+  }
+  return switch (kind) {
+    ParamKind.bn => BnContent(EvidenceParams.fromJson(json)),
+    ParamKind.thresholds => ThresholdsContent(
+      IndicatorParams.fromJson(json),
+      CurveParams.fromJson(json),
+    ),
+    ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
+    ParamKind.actions || ParamKind.utility => RawContent(json),
+  };
+}
