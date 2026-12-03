@@ -183,12 +183,15 @@ class CaseService {
     required DateTime date,
     required EvidenceSet evidence,
     required String paramVersion,
-  }) => _db.transaction(() async {
+  }) async {
+    // Loaded before the write lock is taken.
     final window = (await _activeParams()).plan.deathsWindowDays;
-    return await _covered(cohortId, date, window)
-        ? null
-        : _open(cohortId, date, evidence, paramVersion);
-  });
+    return _db.transaction(
+      () async => await _covered(cohortId, date, window)
+          ? null
+          : _open(cohortId, date, evidence, paramVersion),
+    );
+  }
 
   /// Whether a case of the cohort reads the deaths of [date]; [window] stands in
   /// for one not judged yet.
@@ -249,6 +252,17 @@ class CaseService {
     for (final c in await _db.caseDao.all()) {
       if (c.status == CaseStatus.closed) continue;
       try {
+        // Both read before the write lock, which the other process may be
+        // waiting for: a case with nothing new never takes it, and parameters,
+        // which never change under a version, are loaded outside it.
+        final judged = c.posteriorJson != null;
+        if (judged &&
+            jsonEncode((await _refreshed(c)).inputs.toJson()) == c.inputsJson) {
+          continue;
+        }
+        cache[judged ? c.paramVersion : ''] ??= judged
+            ? await _storedParams(c)
+            : await _activeParams();
         await _evaluate(c.id, automatic: true, cache: cache);
       } catch (error, stack) {
         _log.error('case not assessed', error, stack);
@@ -511,7 +525,6 @@ class CaseService {
       throw StateError('case $caseId is closed');
     }
     final before = _stored(row);
-    final referred = before?.referral.referred ?? false;
     _Params? params;
     CaseInputs inputs;
     var late = false;
@@ -521,30 +534,7 @@ class CaseService {
       cache?[''] = params;
       inputs = (await _facts(row, params)).copyWith(signs: _signs(row));
     } else {
-      // What the case reads is known from what it stored: nothing is loaded for
-      // a case with nothing new.
-      final old = CaseInputs.fromJson(jsonDecode(row.inputsJson!));
-      final days = old.dailyDeaths.length;
-      late = _db.clock.today().isAfter(old.deathsFrom.add(_day * (days - 1)));
-      var deaths = await _deaths(row.cohortId, old.deathsFrom, days);
-      // A referred case keeps what was judged: a corrected record must not take
-      // the referral back, but more deaths still count.
-      if (referred) {
-        deaths = [
-          for (final (i, d) in deaths.indexed) _higher(old.dailyDeaths[i], d),
-        ];
-      }
-      final signs = mergeSigns(old.signs, _signs(row));
-      signsNew = signs != old.signs;
-      final price = old.eggPriceRp;
-      inputs = old.copyWith(
-        dailyDeaths: deaths,
-        signs: signs,
-        // Late, advice is no longer refreshed; the referral gate still is.
-        eggPriceRp: !late && !referred && (price == null || price == 0)
-            ? (await _db.farmDao.current())?.eggPriceRp
-            : price,
-      );
+      (:inputs, :late, :signsNew) = await _refreshed(row);
       if (automatic && jsonEncode(inputs.toJson()) == row.inputsJson) return;
       params = cache?[row.paramVersion] ?? await _storedParams(row);
       cache?[row.paramVersion] = params;
@@ -579,6 +569,39 @@ class CaseService {
     }
     await _write(row, params, inputs, result);
   });
+
+  /// The inputs of a judged case with what the records add to them now. [late]:
+  /// the days it watches are over.
+  Future<({CaseInputs inputs, bool late, bool signsNew})> _refreshed(
+    CaseRecord row,
+  ) async {
+    // What the case reads is known from what it stored: nothing is loaded.
+    final old = CaseInputs.fromJson(jsonDecode(row.inputsJson!));
+    final referred = _stored(row)!.referral.referred;
+    final days = old.dailyDeaths.length;
+    final late = _db.clock.today().isAfter(
+      old.deathsFrom.add(_day * (days - 1)),
+    );
+    var deaths = await _deaths(row.cohortId, old.deathsFrom, days);
+    // A referred case keeps what was judged: a corrected record must not take
+    // the referral back, but more deaths still count.
+    if (referred) {
+      deaths = [
+        for (final (i, d) in deaths.indexed) _higher(old.dailyDeaths[i], d),
+      ];
+    }
+    final signs = mergeSigns(old.signs, _signs(row));
+    final price = old.eggPriceRp;
+    final inputs = old.copyWith(
+      dailyDeaths: deaths,
+      signs: signs,
+      // Late, advice is no longer refreshed; the referral gate still is.
+      eggPriceRp: !late && !referred && (price == null || price == 0)
+          ? (await _db.farmDao.current())?.eggPriceRp
+          : price,
+    );
+    return (inputs: inputs, late: late, signsNew: signs != old.signs);
+  }
 
   /// The stored result, read without judging anything again.
   CaseAssessment? _stored(CaseRecord row) => row.posteriorJson == null

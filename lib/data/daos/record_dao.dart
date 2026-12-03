@@ -3,9 +3,11 @@ import 'package:drift/drift.dart';
 
 import '../database.dart';
 import '../tables.dart';
+import '../write_lock.dart';
 
 class RecordDao<T extends RecordColumns, D>
-    extends DatabaseAccessor<AppDatabase> {
+    extends DatabaseAccessor<AppDatabase>
+    with WaitsForWriteLock {
   RecordDao(super.attachedDatabase, this.table);
 
   final TableInfo<T, D> table;

@@ -14,6 +14,7 @@ import 'daos/param_set_dao.dart';
 import 'daos/record_dao.dart';
 import 'database.steps.dart';
 import 'tables.dart';
+import 'write_lock.dart';
 
 part 'database.g.dart';
 
@@ -38,7 +39,7 @@ part 'database.g.dart';
   ],
   include: {'append_only.drift'},
 )
-class AppDatabase extends _$AppDatabase {
+class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   AppDatabase(super.executor, {this.clock = const SystemClock()})
     : ids = IdGenerator(clock: clock);
 
