@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "note": "Hard rule 3. The only file allowed to name these words. Terms are lowercase, without diacritics.",
+  "terms": {
+    "antibiotic": [
+      "antibiotic", "antibiotics", "antibiotik", "antibiotika",
+      "antibacterial", "antibacterials", "antibakteri", "antimicrobial", "antimicrobials", "antimikroba",
+      "amoxicillin", "amoxycillin", "amoksisilin", "ampicillin", "ampisilin",
+      "penicillin", "penisilin",
+      "tetracycline", "tetrasiklin", "oxytetracycline", "oksitetrasiklin",
+      "chlortetracycline", "klortetrasiklin", "doxycycline", "doksisiklin",
+      "enrofloxacin", "enrofloksasin", "ciprofloxacin", "siprofloksasin",
+      "norfloxacin", "norfloksasin",
+      "erythromycin", "eritromisin", "tylosin", "tilosin",
+      "neomycin", "neomisin", "streptomycin", "streptomisin",
+      "gentamicin", "gentamisin", "kanamycin", "kanamisin",
+      "lincomycin", "linkomisin", "spiramycin", "spiramisin",
+      "colistin", "kolistin", "bacitracin", "basitrasin",
+      "chloramphenicol", "kloramfenikol", "florfenicol", "tiamulin",
+      "trimethoprim", "trimetoprim", "sulfonamide", "sulfonamida",
+      "cotrimoxazole", "kotrimoksazol", "metronidazole", "metronidazol",
+      "furazolidone", "furazolidon", "tilmicosin", "tilmikosin",
+      "spectinomycin", "spektinomisin"
+    ],
+    "drug": [
+      "drug", "drugs", "medicine", "medicines", "medication", "medications",
+      "antiviral", "antivirals", "anticoccidial", "anticoccidials", "coccidiostat", "coccidiostats", "koksidiostat", "jamu", "tamba", "tombo",
+      "paracetamol", "parasetamol", "amantadine", "amantadin",
+      "levamisole", "levamisol", "piperazine", "piperazin",
+      "albendazole", "albendazol", "ivermectin", "ivermektin",
+      "amprolium", "toltrazuril"
+    ],
+    "dose": [
+      "dosis",
+      "mg", "mcg", "ppm",
+      "miligram", "milligram", "mikrogram", "microgram", "mililiter", "milliliter"
+    ]
+  },
+  "patterns": [
+    {
+      "category": "antibiotic",
+      "regex": "\\p{L}+(?:cillin|sillin|(?:i|xa|ksa)(?:cil|sil)in|cyclin|siklin|mycin|misin(?!e)|floxacin|floksasin|mikosin)(?:es|e|s)?",
+      "examples": ["amoxicilin", "ampisilin", "penicilin", "cloxacillin", "doxycyclin", "doxycycline", "oksitetrasiklin", "oxytetracyclin", "eritromisin", "lincomycins", "enrofloxacin", "danofloksasin", "tilmikosin"]
+    },
+    {
+      "category": "antibiotic",
+      "regex": "(?!sulfat(?:es|ed|e)?(?:nya|lah|kah|ne)?(?!\\p{L}))sulfa\\p{L}*",
+      "examples": ["sulfa", "sulfanya", "sulfadiazin", "sulfamethoxazole", "sulfathiazole", "sulfatiazol", "sulfaquinoxaline"]
+    },
+    {
+      "category": "drug",
+      "regex": "(?:(?:di|tak|mbok|ke)?tambani|nambani)n?",
+      "examples": ["tambani", "ditambani", "nambani", "ditambanine"]
+    },
+    {
+      "category": "drug",
+      "regex": "medicat(?:e|es|ed|ing|ion|ions|ive)",
+      "examples": ["medicate", "medicated", "medicating", "medications"]
+    },
+    {
+      "category": "drug",
+      "regex": "deworm(?:s|ed|ing|er|ers)?",
+      "examples": ["deworm", "dewormed", "deworming", "dewormers"]
+    },
+    {
+      "category": "dose",
+      "regex": "(?:over|under)?dos(?:e|es|ed|ing|age|ages)",
+      "examples": ["dose", "doses", "dosed", "dosing", "dosage", "dosages", "overdose", "overdosed"]
+    },
+    {
+      "category": "dose",
+      "regex": "inject(?:s|ed|ing|ion|ions|able|ables|or|ors)?",
+      "examples": ["inject", "injected", "injecting", "injections", "injectable"]
+    },
+    {
+      "category": "dose",
+      "regex": "(?:di|ter|me|meng|peng|nge)?injeksi(?:kan|an|i)?",
+      "examples": ["injeksi", "diinjeksi", "menginjeksi", "penginjeksian", "injeksikan"]
+    },
+    {
+      "category": "vaccine",
+      "regex": "(?:di|ter|me|meng|peng)?(?:re)?imunisasi(?:kan|an|i)?",
+      "examples": ["imunisasi", "diimunisasi", "mengimunisasi", "reimunisasi"]
+    },
+    {
+      "category": "vaccine",
+      "regex": "(?:re)?immuni[sz](?:e|es|ed|er|ers|ing|ation|ations)",
+      "examples": ["immunise", "immunized", "immunizing", "immunisation", "reimmunization"]
+    },
+    {
+      "category": "drug",
+      "regex": "(?:meng|peng|di|ter|ber|se|ng)?obat(?:i|an|in)?",
+      "examples": ["obat", "obati", "obatan", "diobati", "mengobati", "pengobatan", "berobat", "ngobati", "obatnya", "obate"]
+    },
+    {
+      "category": "dose",
+      "regex": "(?:(?:di|ter)?suntik|(?:me|pe)?nyuntik)(?:an|kan|i)?",
+      "examples": ["suntik", "suntikan", "disuntik", "menyuntik", "penyuntikan", "nyuntik", "suntikkan"]
+    },
+    {
+      "category": "vaccine",
+      "regex": "(?:di|ter|me|mem|pe|pem|nge|ng)?(?:re)?vaksin(?:asi)?(?:kan|i|an)?",
+      "examples": ["vaksin", "vaksinasi", "divaksin", "memvaksin", "pemvaksinan", "divaksinasi", "vaksinnya", "revaksinasi", "direvaksin"]
+    },
+    {
+      "category": "vaccine",
+      "regex": "(?:re)?vaccin(?:e|es|ate|ates|ated|ating|ation|ations)",
+      "examples": ["vaccine", "vaccines", "vaccinate", "vaccinated", "vaccination", "revaccination"]
+    }
+  ],
+  "quantities": {
+    "category": "dose",
+    "after_number": ["mg", "mcg", "ug", "ml", "cc", "iu", "tablet", "tablets", "kapsul", "capsule", "capsules", "kaplet", "tetes", "drops", "pil", "pill", "pills"],
+    "per_volume": ["mg", "mcg", "ug", "ml", "cc", "iu", "g", "gr", "gram", "tetes", "tablet", "kapsul", "kaplet", "pil", "sachet", "bungkus", "sendok", "sendok teh", "sendok makan", "drops", "teaspoon", "tablespoon"],
+    "per": ["/", "per", "tiap", "setiap", "dalam", "untuk", "in", "ke", "ke dalam", "dilarutkan dalam", "dicampur", "dicampur dengan", "into"],
+    "volume": ["l", "lt", "ltr", "liter", "litre", "galon", "gallon"],
+    "per_animal": ["mg", "mcg", "ug", "miligram", "milligram", "mikrogram", "microgram", "tablet", "tablets", "kapsul", "capsule", "capsules", "kaplet", "tetes", "drops", "pil", "pill", "pills"],
+    "each": ["/", "per", "tiap", "setiap"],
+    "animal": ["ekor", "kg bb", "kg berat badan", "kg bobot badan"]
+  }
+}
