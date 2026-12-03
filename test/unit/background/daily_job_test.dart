@@ -158,11 +158,11 @@ void main() {
     expect(backups(), 2);
   });
 
-  test('D-07 no backup reminder is sent until T1-13', () async {
+  test('D-07 T1-13 the backup reminder is on', () async {
     await newCohort(store);
     goTo(18, days: 30);
     await sendReminders(db, farmId: store.farmId, notify: phone.remind);
-    expect(phone.reminders.single, isA<EveningReminder>());
+    expect(phone.reminders.whereType<BackupReminder>(), hasLength(1));
   });
 
   test('D-07 no backup reminder before the first cohort', () async {

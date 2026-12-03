@@ -1,5 +1,7 @@
-// D-07 settings: the evening reminder time and the notification permission.
+// D-07 settings: the evening reminder time and the notification permission, and
+// the way to the backup screen (T1-13).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/notifications.dart';
@@ -82,6 +84,11 @@ class _Settings extends ConsumerWidget {
             leading: const Icon(Icons.notifications),
             title: Text(l10n.settingsAllowNotifications),
             onTap: () => _allow(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.backup),
+            title: Text(l10n.backupTitle),
+            onTap: () => context.push('/backup'),
           ),
         ],
       ),

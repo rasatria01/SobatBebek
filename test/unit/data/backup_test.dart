@@ -1,0 +1,682 @@
+// T1-13 backup export and restore: round trips, an older schema, what the file
+// may not hold, and failures that must leave the current data as it was.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:share_plus/share_plus.dart' show ShareResultStatus;
+import 'package:sobat_bebek/background/reminders.dart';
+import 'package:sobat_bebek/core/app_version.dart';
+import 'package:sobat_bebek/data/backup/backup.dart';
+import 'package:sobat_bebek/data/backup/backup_format.dart';
+import 'package:sobat_bebek/data/database.dart';
+import 'package:sobat_bebek/data/open.dart';
+import 'package:sobat_bebek/data/params/param_assets.dart';
+import 'package:sobat_bebek/data/record_store.dart';
+import 'package:sobat_bebek/features/backup/providers.dart';
+import 'package:sobat_bebek/features/record/providers.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import '../../drift/sobat_bebek/generated/schema_v1.dart' as v1;
+import '../../support/record_app.dart';
+
+void main() {
+  late Directory dir;
+  late File file;
+  late AppDatabase db;
+  late RecordStore store;
+  late String cohort;
+
+  /// A connection of its own isolate, as the app and the job have on a phone.
+  AppDatabase open() {
+    final opened = AppDatabase(
+      NativeDatabase.createInBackground(file, setup: shareDatabaseFile),
+      clock: const FixedClock(),
+    );
+    addTearDown(opened.close);
+    return opened;
+  }
+
+  setUp(() async {
+    dir = Directory.systemTemp.createTempSync('sb_t113');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    file = File('${dir.path}/sobat_bebek.sqlite');
+    db = open();
+    store = await newFarm(db, diskParams());
+    cohort = await newCohort(store);
+    await store.saveDay(cohort, yesterday, values(eggsWhole: 60, feedKg: 16.5));
+  });
+
+  Future<Uint8List> export({String? passphrase}) =>
+      exportBackup(db, appVersion: appVersion, passphrase: passphrase);
+
+  Future<PreparedRestore> prepare(
+    Uint8List bytes, {
+    String? passphrase,
+    List<ParamFile>? params,
+  }) => prepareRestore(
+    bytes,
+    live: db,
+    params: params ?? diskParams(),
+    appVersion: appVersion,
+    passphrase: passphrase,
+  );
+
+  /// Every row of every table, but for the entry a restore itself adds.
+  Future<String> rows(AppDatabase on) async {
+    final all = StringBuffer();
+    for (final table in on.allTables) {
+      final found = await on
+          .customSelect('SELECT * FROM ${table.actualTableName} ORDER BY id')
+          .get();
+      final kept = [
+        for (final row in found)
+          if (row.data['kind'] != backupRestoreKind) row.data,
+      ];
+      all.writeln('${table.actualTableName}: $kept');
+    }
+    return all.toString();
+  }
+
+  /// Changes the data after an export.
+  Future<void> moveOn() async {
+    await store.saveDay(cohort, today, values(eggsWhole: 55));
+    await newCohort(store, name: 'Kandang B');
+  }
+
+  Map<String, Uint8List> unzip(Uint8List bytes) => {
+    for (final f in ZipDecoder().decodeBytes(bytes)) f.name: f.content,
+  };
+
+  Uint8List zip(Map<String, List<int>> entries) {
+    final archive = Archive();
+    for (final MapEntry(:key, :value) in entries.entries) {
+      archive.add(ArchiveFile.bytes(key, value));
+    }
+    return ZipEncoder().encodeBytes(archive);
+  }
+
+  List<int> manifest({
+    int schema = 2,
+    int format = 1,
+    String? kind,
+    String app = appVersion,
+  }) => utf8.encode(
+    jsonEncode({
+      'format': kind ?? 'sobatbebek-backup',
+      'format_version': format,
+      'schema_version': schema,
+      'app_version': app,
+      'created_at': '2026-03-10T03:00:00.000Z',
+    }),
+  );
+
+  /// A good backup whose database has been through [change].
+  Future<Uint8List> tampered(String change) async {
+    final entries = unzip(await export());
+    final copy = File('${dir.path}/tampered.sqlite')
+      ..writeAsBytesSync(entries[databaseEntry]!);
+    sqlite3.open(copy.path)
+      ..execute(change)
+      ..close();
+    return zip({...entries, databaseEntry: copy.readAsBytesSync()});
+  }
+
+  test('T1-13 the app version matches pubspec.yaml', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains(
+        RegExp('^version: ${RegExp.escape(appVersion)}\r?\$', multiLine: true),
+      ),
+    );
+  });
+
+  test('T1-13 round trip, seen by every open connection', () async {
+    final photo = File('${dir.path}/media/foto/a1.jpg')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3]);
+    final job = open();
+    final before = await rows(db);
+    final bytes = await export();
+    expect(unzip(bytes).keys, {
+      manifestEntry,
+      databaseEntry,
+      'media/foto/a1.jpg',
+    });
+    expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
+      'format': 'sobatbebek-backup',
+      'format_version': 1,
+      'schema_version': 2,
+      'app_version': appVersion,
+      'created_at': '2026-03-10T03:00:00.000Z',
+    });
+
+    await moveOn();
+    photo.deleteSync();
+    expect(await job.cohortDao.all(), hasLength(2));
+    final prepared = await prepare(bytes);
+    expect(
+      (prepared.farmName, prepared.cohorts, prepared.records),
+      ('Uji', 1, 1),
+    );
+    await prepared.apply(db);
+
+    expect(await rows(db), before);
+    expect(await rows(job), before);
+    expect(photo.readAsBytesSync(), [1, 2, 3]);
+    // Both go on working, with the constraints and triggers in place.
+    await store.saveDay(cohort, today, values(eggsWhole: 50));
+    expect(await job.dailyRecordDao.all(), hasLength(2));
+    await expectLater(
+      job.customStatement('DELETE FROM audit_log'),
+      throwsA(predicate((e) => '$e'.contains('append-only'))),
+    );
+    final check = await db.customSelect('PRAGMA integrity_check').getSingle();
+    expect(check.data.values.single, 'ok');
+  });
+
+  test('T1-13 restores onto a phone without a farm', () async {
+    final bytes = await export();
+    final before = await rows(db);
+    final fresh = AppDatabase(
+      NativeDatabase(File('${dir.path}/new.sqlite'), setup: shareDatabaseFile),
+      clock: const FixedClock(),
+    );
+    addTearDown(fresh.close);
+    expect(await fresh.farmDao.current(), isNull);
+
+    final prepared = await prepareRestore(
+      bytes,
+      live: fresh,
+      params: diskParams(),
+      appVersion: appVersion,
+    );
+    await prepared.apply(fresh);
+
+    expect(await rows(fresh), before);
+  });
+
+  test('T1-13 an encrypted backup needs its passphrase', () async {
+    final before = await rows(db);
+    final bytes = await export(passphrase: 'rahasia-uji-123');
+    expect(isEncrypted(bytes), isTrue);
+    final text = latin1.decode(bytes);
+    for (final clear in ['SQLite format', 'manifest.json', 'rahasia-uji']) {
+      expect(text, isNot(contains(clear)));
+    }
+    // A new salt and nonce every time.
+    expect(await export(passphrase: 'rahasia-uji-123'), isNot(bytes));
+    await moveOn();
+    final changed = await rows(db);
+
+    Future<void> refused(
+      Uint8List input,
+      String? passphrase,
+      BackupProblem problem,
+    ) async {
+      await expectLater(
+        prepare(input, passphrase: passphrase),
+        throwsA(
+          isA<BackupException>().having((e) => e.problem, 'problem', problem),
+        ),
+      );
+      expect(await rows(db), changed);
+    }
+
+    await refused(bytes, null, BackupProblem.needsPassphrase);
+    await refused(bytes, 'rahasia-uji-124', BackupProblem.wrongPassphrase);
+    for (final at in [10, bytes.length ~/ 2, bytes.length - 1]) {
+      final broken = Uint8List.fromList(bytes)..[at] ^= 1;
+      await refused(broken, 'rahasia-uji-123', BackupProblem.wrongPassphrase);
+    }
+    await refused(bytes.sublist(0, 20), 'x', BackupProblem.damaged);
+
+    await (await prepare(bytes, passphrase: 'rahasia-uji-123')).apply(db);
+    expect(await rows(db), before);
+  });
+
+  test('T1-13 a schema v1 backup is migrated and restored', () async {
+    final old = File('${dir.path}/v1.sqlite');
+    final oldDb = v1.DatabaseAtV1(NativeDatabase(old));
+    await oldDb.customStatement(
+      "INSERT INTO farm (id, farm_id, created_at, updated_at, name) VALUES "
+      "('f', 'f', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', "
+      "'Lama')",
+    );
+    await oldDb.close();
+    final bytes = zip({
+      manifestEntry: manifest(schema: 1),
+      databaseEntry: old.readAsBytesSync(),
+    });
+
+    final prepared = await prepare(bytes);
+    expect((prepared.farmName, prepared.cohorts), ('Lama', 0));
+    await prepared.apply(db);
+
+    final farm = (await db.farmDao.current())!;
+    expect((farm.name, farm.reminderMinute), ('Lama', null));
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.data.values.single, 2);
+    // The shipped parameters came with the check.
+    expect(await db.paramSetDao.all(), isNotEmpty);
+  });
+
+  test('T1-13 no secure-storage value or key is in the archive', () async {
+    const secret = 'TEST-ONLY-SECURE-STORAGE-VALUE';
+    // Where Android keeps secure storage, and stray files beside the database.
+    for (final path in [
+      'shared_prefs/FlutterSecureStorage.xml',
+      'FlutterSecureStorage',
+      'api_key.txt',
+    ]) {
+      File('${dir.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(secret);
+    }
+
+    final entries = unzip(await export());
+
+    expect(entries.keys, {manifestEntry, databaseEntry});
+    for (final bytes in entries.values) {
+      expect(latin1.decode(bytes), isNot(contains(secret)));
+    }
+  });
+
+  group('T1-13 a refused file leaves the data as it was', () {
+    Future<void> refused(
+      Future<Uint8List> Function() make,
+      BackupProblem problem, {
+      List<ParamFile>? params,
+    }) async {
+      final input = await make();
+      await moveOn();
+      final before = await rows(db);
+      final files = dir.listSync(recursive: true).map((e) => e.path).toSet();
+      await expectLater(
+        prepare(input, params: params),
+        throwsA(
+          isA<BackupException>().having((e) => e.problem, 'problem', problem),
+        ),
+      );
+      expect(await rows(db), before);
+      expect(dir.listSync(recursive: true).map((e) => e.path).toSet(), files);
+    }
+
+    Future<Uint8List> with_(Map<String, List<int>> change) async =>
+        zip({...unzip(await export()), ...change});
+
+    final cases = <String, (Future<Uint8List> Function(), BackupProblem)>{
+      'not a zip': (
+        () async => Uint8List.fromList(utf8.encode('tanggal,mati')),
+        BackupProblem.notBackup,
+      ),
+      'an empty file': (() async => Uint8List(0), BackupProblem.notBackup),
+      'another zip': (
+        () async => zip({
+          databaseEntry: [1],
+        }),
+        BackupProblem.notBackup,
+      ),
+      'another format': (
+        () => with_({manifestEntry: manifest(kind: 'lain')}),
+        BackupProblem.notBackup,
+      ),
+      'a cut-off file': (
+        () async {
+          final good = await export();
+          return good.sublist(0, good.length ~/ 2);
+        },
+        BackupProblem.damaged,
+      ),
+      'a flipped byte': (
+        () async => (await export())..[200] ^= 0xff,
+        BackupProblem.damaged,
+      ),
+      'a newer schema': (
+        () => with_({manifestEntry: manifest(schema: 3)}),
+        BackupProblem.newer,
+      ),
+      'a newer format': (
+        () => with_({manifestEntry: manifest(format: 2)}),
+        BackupProblem.newer,
+      ),
+      'a manifest at odds with its database': (
+        () => with_({manifestEntry: manifest(schema: 1)}),
+        BackupProblem.damaged,
+      ),
+      'a path out of the folder': (
+        () => with_({
+          '../di-luar.txt': [1],
+        }),
+        BackupProblem.damaged,
+      ),
+      'a media path out of the folder': (
+        () => with_({
+          'media/../../di-luar.txt': [1],
+        }),
+        BackupProblem.damaged,
+      ),
+      'an absolute path': (
+        () => with_({
+          '/media/a': [1],
+        }),
+        BackupProblem.damaged,
+      ),
+      'a database that is not one': (
+        () => with_({databaseEntry: utf8.encode('x' * 8192)}),
+        BackupProblem.damaged,
+      ),
+      'an empty database': (
+        () => with_({databaseEntry: const []}),
+        BackupProblem.damaged,
+      ),
+      'a missing table': (
+        () => tampered('DROP TABLE weather_daily'),
+        BackupProblem.damaged,
+      ),
+      'a view in place of a table': (
+        () => tampered(
+          'DROP TABLE weather_daily; '
+          'CREATE VIEW weather_daily AS SELECT * FROM farm',
+        ),
+        BackupProblem.damaged,
+      ),
+      'a row without its cohort': (
+        () => tampered("UPDATE daily_record SET cohort_id = 'tidak-ada'"),
+        BackupProblem.damaged,
+      ),
+      'no farm': (
+        () =>
+            tampered("UPDATE farm SET deleted_at = '2026-03-10T00:00:00.000Z'"),
+        BackupProblem.damaged,
+      ),
+      'a virtual table in place of a table': (
+        () => tampered(
+          'DROP TABLE weather_daily; '
+          'CREATE VIRTUAL TABLE weather_daily USING fts5(id, farm_id, '
+          'created_at, updated_at, deleted_at, date, t_max, rain_mm, rh_mean, '
+          'source, fetched_at)',
+        ),
+        BackupProblem.damaged,
+      ),
+      'a parameter version made by hand': (
+        () => tampered("UPDATE param_set SET changed_by = 'orang'"),
+        BackupProblem.damaged,
+      ),
+      'a parameter version that was never shipped': (
+        () => tampered(_unshipped),
+        BackupProblem.damaged,
+      ),
+      'an alert entry the daily run cannot read': (
+        () => tampered(_entry('early_warning', 'tanpa-garis-miring')),
+        BackupProblem.damaged,
+      ),
+      'a reminder entry the job cannot read': (
+        () => tampered(_entry('evening_reminder', 'kemarin')),
+        BackupProblem.damaged,
+      ),
+      'a restore entry the job cannot read': (
+        () => tampered(_entry('backup_restore', 'kemarin')),
+        BackupProblem.damaged,
+      ),
+      'a curve the daily run cannot read': (
+        () => tampered("UPDATE breed_profile SET curve_json = '[]'"),
+        BackupProblem.damaged,
+      ),
+      'day flags the day screen cannot read': (
+        () => tampered("UPDATE daily_record SET flags = '{'"),
+        BackupProblem.damaged,
+      ),
+      'event details the cohort screen cannot read': (
+        () => tampered(
+          'INSERT INTO event (id, farm_id, created_at, updated_at, cohort_id, '
+          'date, type, details_json) SELECT id, farm_id, created_at, '
+          "updated_at, id, '2026-03-02', 'other', '[1]' FROM cohort",
+        ),
+        BackupProblem.damaged,
+      ),
+      'a date the app cannot read': (
+        () => tampered("UPDATE cohort SET created_at = 'kemarin'"),
+        BackupProblem.damaged,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: (make, problem)) in cases.entries) {
+      test(name, () => refused(make, problem));
+    }
+
+    /// Rewrites the declared size of the database in the central directory.
+    Future<Uint8List> declaring(int size) async {
+      final bytes = await export();
+      final data = ByteData.sublistView(bytes);
+      for (var i = 0; i < bytes.length - 46; i++) {
+        if (data.getUint32(i, Endian.little) == 0x02014b50 &&
+            latin1.decode(bytes.sublist(i + 46, i + 46 + 4)) == 'data') {
+          data.setUint32(i + 24, size, Endian.little);
+          return bytes;
+        }
+      }
+      throw StateError('no database entry');
+    }
+
+    test(
+      'a size over the limit',
+      () => refused(() => declaring(maxContentBytes + 1), BackupProblem.tooBig),
+    );
+    test(
+      'more data than declared',
+      () => refused(() => declaring(100), BackupProblem.damaged),
+    );
+    test(
+      'a shipped parameter file that differs',
+      () => refused(
+        export,
+        BackupProblem.damaged,
+        params: [
+          for (final p in diskParams())
+            (kind: p.kind, version: p.version, text: _changed(p.text)),
+        ],
+      ),
+    );
+  });
+
+  test('T1-13 an unreadable file from a newer app says so', () async {
+    Uint8List from(String app, Uint8List good) =>
+        zip({...unzip(good), manifestEntry: manifest(app: app)});
+    final unshipped = await tampered(_unshipped);
+    for (final (app, problem) in [
+      ('1.0.0+2', BackupProblem.newer),
+      ('1.10.0+1', BackupProblem.newer),
+      ('0.9.0+9', BackupProblem.damaged),
+      ('entah', BackupProblem.damaged),
+    ]) {
+      await expectLater(
+        prepare(from(app, unshipped)),
+        throwsA(
+          isA<BackupException>().having((e) => e.problem, 'problem', problem),
+        ),
+      );
+    }
+    // One that reads well is restored, whatever its app version.
+    await (await prepare(from('9.0.0+1', await export()))).apply(db);
+  });
+
+  test(
+    'T1-13 the replaced data is kept in one slot, never backed up',
+    () async {
+      final bytes = await export();
+      await moveOn();
+      final slot = File('${dir.path}/$preRestoreName');
+      int kept() {
+        final copy = sqlite3.open(slot.path);
+        try {
+          return copy.select('SELECT id FROM cohort').length;
+        } finally {
+          copy.close();
+        }
+      }
+
+      await (await prepare(bytes)).apply(db);
+      expect(kept(), 2);
+      await (await prepare(bytes)).apply(db);
+      expect(kept(), 1);
+      expect(unzip(await export()).keys, {manifestEntry, databaseEntry});
+      expect(
+        dir.listSync().where((e) => e.path.contains('pre-restore')),
+        hasLength(1),
+      );
+    },
+  );
+
+  test('T1-13 D-07 a restore counts as backed up when the file was', () async {
+    final clock = MovingClock();
+    final phone = AppDatabase(
+      NativeDatabase(File('${dir.path}/phone.sqlite')),
+      clock: clock,
+    );
+    addTearDown(phone.close);
+    final records = await newFarm(phone, diskParams());
+    await newCohort(records);
+    void goTo(int days) => clock.now = DateTime.utc(2026, 3, 10 + days, 11);
+    goTo(10);
+    final bytes = await exportBackup(phone, appVersion: appVersion);
+    final prepared = await prepareRestore(
+      bytes,
+      live: phone,
+      params: diskParams(),
+      appVersion: appVersion,
+    );
+    await prepared.apply(phone);
+
+    final entry = (await phone.auditLogDao.ofKind(backupRestoreKind)).single;
+    expect(entry.refId, '2026-03-20T11:00:00.000Z');
+    Future<int> nagged() async {
+      var count = 0;
+      await sendReminders(
+        phone,
+        farmId: records.farmId,
+        notify: (r) async {
+          if (r is BackupReminder) count++;
+          return true;
+        },
+      );
+      return count;
+    }
+
+    expect(await nagged(), 0);
+    goTo(17);
+    expect(await nagged(), 1);
+  });
+
+  test('T1-13 app start clears what was left behind', () async {
+    for (final name in ['share_plus', 'sbbackup_a', 'sbshare_b', 'lain']) {
+      File('${dir.path}/$name/x').createSync(recursive: true);
+    }
+    await clearBackupLeftovers([dir, Directory('${dir.path}/tidak-ada')]);
+    expect(
+      [
+        for (final e in dir.listSync().whereType<Directory>())
+          e.path.split(RegExp(r'[/\\]')).last,
+      ],
+      ['lain'],
+    );
+  });
+
+  test('T1-13 a trigger in the file does not reach the data', () async {
+    final bytes = await tampered(
+      'CREATE TRIGGER jahat AFTER INSERT ON daily_record '
+      'BEGIN DELETE FROM daily_record; END',
+    );
+    await (await prepare(bytes)).apply(db);
+    await store.saveDay(cohort, today, values(eggsWhole: 50));
+    expect(await db.dailyRecordDao.all(), hasLength(2));
+  });
+
+  test('T1-13 a busy database: nothing changes, no media is left', () async {
+    final photo = File('${dir.path}/media/a1.jpg')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1]);
+    final bytes = await export();
+    photo.deleteSync();
+    await moveOn();
+    final before = await rows(db);
+    final prepared = await prepare(bytes);
+    final writer = sqlite3.open(file.path)..execute('BEGIN IMMEDIATE');
+
+    await expectLater(
+      prepared.apply(db, wait: const Duration(milliseconds: 200)),
+      throwsA(anything),
+    );
+    writer
+      ..execute('ROLLBACK')
+      ..close();
+
+    expect(await rows(db), before);
+    expect(photo.existsSync(), isFalse);
+    // The same restore works once the writer is done.
+    await prepared.apply(db);
+    expect(await db.cohortDao.all(), hasLength(1));
+  });
+
+  test('T1-13 an export counts only when the share completed', () async {
+    var status = ShareResultStatus.dismissed;
+    var vanish = false;
+    File? shared;
+    Uint8List? sent;
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        paramFilesProvider.overrideWith((ref) async => diskParams()),
+        backupShareProvider.overrideWithValue((file) async {
+          shared = file;
+          sent = file.readAsBytesSync();
+          // Cleaning up then fails, which must not fail the share.
+          if (vanish) file.parent.deleteSync(recursive: true);
+          return status;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(backupControllerProvider);
+    Future<int> logged() async =>
+        (await db.auditLogDao.ofKind(backupExportKind)).length;
+
+    for (status in [
+      ShareResultStatus.dismissed,
+      ShareResultStatus.unavailable,
+    ]) {
+      await controller.export(null);
+      expect(await logged(), 0);
+    }
+    status = ShareResultStatus.success;
+    await controller.export(null);
+
+    expect(await logged(), 1);
+    expect(shared!.path, endsWith('sobatbebek-2026-03-10.sbbak'));
+    expect(shared!.existsSync(), isFalse);
+    expect(unzip(sent!).keys, {manifestEntry, databaseEntry});
+
+    vanish = true;
+    expect(await controller.export(null), ShareResultStatus.success);
+    expect(await logged(), 2);
+  });
+}
+
+/// Another version of a parameter kind, not shipped with this app.
+const _unshipped =
+    'INSERT INTO param_set (id, farm_id, created_at, updated_at, kind, '
+    'version, json, active, changed_by) SELECT id || 9, farm_id, created_at, '
+    'updated_at, kind, 99, json, 0, changed_by FROM param_set LIMIT 1';
+
+String _entry(String kind, String refId) =>
+    'INSERT INTO audit_log (id, farm_id, created_at, updated_at, ts, kind, '
+    'ref_id, payload_hash) SELECT id, id, created_at, updated_at, created_at, '
+    "'$kind', '$refId', 'x' FROM farm";
+
+/// A shipped file with other content under the same version.
+String _changed(String text) =>
+    jsonEncode({...jsonDecode(text) as Map<String, dynamic>, 'uji': 1});
