@@ -122,6 +122,19 @@ class RecordController {
     unawaited(recompute());
   }
 
+  /// After a restore (T1-13) any row may differ: everything is read again, the
+  /// daily job is asked for at the restored time and the daily run starts.
+  /// Never throws: the restore itself is done.
+  Future<void> reload() async {
+    _ref.invalidate(farmProvider);
+    try {
+      await scheduleDailyJob(replace: true);
+    } catch (error, stack) {
+      Logger().error('daily job not scheduled', error, stack);
+    }
+    unawaited(recompute());
+  }
+
   /// Asks for the next daily job (D-07); [replace] drops the one asked for
   /// before, as after a change of the reminder time.
   Future<void> scheduleDailyJob({bool replace = false}) async {

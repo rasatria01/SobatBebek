@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/backup/backup_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/import/import_screen.dart';
@@ -21,6 +22,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'settings',
             builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: 'backup',
+            builder: (context, state) => const BackupScreen(),
           ),
           GoRoute(
             path: 'dashboard',

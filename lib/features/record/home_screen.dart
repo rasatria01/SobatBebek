@@ -62,6 +62,12 @@ class _FarmSetupState extends ConsumerState<_FarmSetup> {
             border: const OutlineInputBorder(),
           ),
         ),
+        const SizedBox(height: 16),
+        // A new phone starts from the backup of the old one (T1-13).
+        TextButton(
+          onPressed: _busy ? null : () => context.push('/backup'),
+          child: Text(l10n.restoreTitle),
+        ),
       ],
     );
   }
