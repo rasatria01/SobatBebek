@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "O-05 outcome checks and K4 learning counts. The check days and what counts as success are in the plan file.",
+  "prior_strength": { "v": 10, "source": "system design: prior strength of 10 cases" },
+  "even_odds_delta_h": { "v": 2, "source": "PLACEHOLDER: the design starts the counts from the elicited delta_h but gives no way to turn points into a chance of success; a delta_h of this many points starts at one half, none starts at zero" },
+  "outcome_wait_days": { "v": 7, "source": "PLACEHOLDER: the design does not say how long a check waits for missing records before it is kept as unknown" }
+}

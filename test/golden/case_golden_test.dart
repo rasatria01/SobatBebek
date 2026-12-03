@@ -37,7 +37,7 @@ void main() {
   );
 
   testWidgets('R3 case with a likely cause and ranked actions', (tester) async {
-    await open(tester, l10n.caseStatusRecommended, 2200, switched: true);
+    await open(tester, l10n.caseStatusRecommended, 2320, switched: true);
     await matches('case_360');
   });
 

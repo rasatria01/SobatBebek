@@ -13,6 +13,7 @@ import '../../domain/orchestrator/daily_pipeline.dart';
 import '../../domain/orchestrator/planner.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/catalog.dart';
+import '../../domain/reasoning/learning.dart';
 import '../../domain/reasoning/utility.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
@@ -78,6 +79,13 @@ final class PlanContent extends ParamContent {
   final PlanParams plan;
 }
 
+final class LearningContent extends ParamContent {
+  const LearningContent(this.learning);
+
+  /// O-05 and K4.
+  final LearningParams learning;
+}
+
 /// Parses the JSON text of version [version] of [kind]. Throws FormatException
 /// if it is not a JSON object, names another version or fails the kind's shape.
 /// An action catalog also needs the [blocklist] to be checked against, and is
@@ -119,5 +127,6 @@ ParamContent parseParams(
     ),
     ParamKind.utility => UtilityContent(UtilityParams.fromJson(json)),
     ParamKind.plan => PlanContent(PlanParams.fromJson(json)),
+    ParamKind.learning => LearningContent(LearningParams.fromJson(json)),
   };
 }

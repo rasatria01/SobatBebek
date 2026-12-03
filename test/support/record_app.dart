@@ -58,6 +58,7 @@ List<ParamFile> caseParams() => [
     (ParamKind.bn, 2),
     (ParamKind.utility, 1),
     (ParamKind.plan, 1),
+    (ParamKind.learning, 1),
   ])
     (
       kind: kind,

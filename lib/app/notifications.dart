@@ -98,6 +98,10 @@ int _cohortNoticeId(String cohortId) =>
     title: l10n.reminderEveningTitle,
     body: l10n.reminderEveningBody(cohortNames.join(', ')),
   ),
+  OutcomeReminder() => (
+    title: l10n.reminderOutcomeTitle,
+    body: l10n.reminderOutcomeBody,
+  ),
   BackupReminder() => (
     title: l10n.reminderBackupTitle,
     body: l10n.reminderBackupBody,
@@ -209,6 +213,7 @@ class LocalNotifications implements AlertNotifier {
       id: switch (reminder) {
         EveningReminder() => 1,
         BackupReminder() => 2,
+        OutcomeReminder() => 3,
       },
       title: title,
       body: body,

@@ -11,6 +11,8 @@
 // warning back. A referred case (R4) gets a warning of its own, remembered the
 // same way.
 //
+// The same run writes the checks of the farmer's decisions that are due (O-05).
+//
 // An alert is remembered as an audit_log entry whose ref_id names the cohort
 // and the day, written once the notification has been handed to the phone. One
 // that could not be shown is tried again on the next run.
@@ -32,6 +34,7 @@ import '../domain/safety/blocklist.dart';
 import 'case_service.dart';
 import 'converters.dart';
 import 'database.dart';
+import 'decision_service.dart';
 import 'params/param_content.dart';
 import 'params/param_store.dart';
 import 'record_store.dart';
@@ -113,6 +116,8 @@ class DailyRunner {
     );
     // Before the warnings, so that a case is there when one is tapped.
     await _runCases(cases, evidenceAt, version);
+    // After the cases have taken in what could refer them.
+    await _checkOutcomes();
     await _raiseReferrals();
     for (final alert in due) {
       try {
@@ -167,6 +172,15 @@ class DailyRunner {
       await service.advance();
     } catch (error, stack) {
       _log.error('cases not advanced', error, stack);
+    }
+  }
+
+  /// O-05: the day 7 and day 14 checks of the farmer's decisions.
+  Future<void> _checkOutcomes() async {
+    try {
+      await DecisionService(_db, farmId: farmId, log: _log).checkOutcomes();
+    } catch (error, stack) {
+      _log.error('outcomes not checked', error, stack);
     }
   }
 

@@ -10,6 +10,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart' show ShareResultStatus;
+import 'package:sobat_bebek/domain/reasoning/voi.dart';
+import 'package:sobat_bebek/domain/orchestrator/case_pipeline.dart';
+import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/background/reminders.dart';
 import 'package:sobat_bebek/core/app_version.dart';
 import 'package:sobat_bebek/data/backup/backup.dart';
@@ -682,11 +685,34 @@ void main() {
       },
     );
 
+    /// Answers "don't know" until the ranked case is a recommendation, which
+    /// alone takes a decision (O-05), then exports again.
+    Future<void> settle() async {
+      final cases = CaseService(
+        db,
+        farmId: store.farmId,
+        blocklist: diskBlocklist(),
+      );
+      for (final c in await db.caseDao.all()) {
+        var row = c;
+        while (row.status == CaseStatus.asked) {
+          await cases.answer(
+            row.id,
+            assessmentFromJson(jsonDecode(row.posteriorJson!)).question!,
+            QuestionAnswer.unknown,
+          );
+          row = (await db.caseDao.byId(row.id))!;
+        }
+      }
+      good = await export();
+    }
+
     const now = "'2026-03-10T03:00:00.000Z'";
     String decision(String reason) =>
         'INSERT INTO decision (id, farm_id, created_at, updated_at, case_id, '
         'choice, reason, decided_at) SELECT id || 1, farm_id, $now, $now, id, '
-        "'reject', '$reason', $now FROM cases LIMIT 1";
+        "'reject', '$reason', $now FROM cases WHERE status = 'recommended' "
+        'LIMIT 1';
 
     final changes = <String, String Function()>{
       'another action': () =>
@@ -705,7 +731,7 @@ void main() {
       'blocked words in the evidence': () =>
           "UPDATE cases SET evidence_json = replace(evidence_json, 'turun', "
           "'${blockedWord()}')",
-      'a closed case, which nothing can make yet': () =>
+      'a case closed without a checked decision': () =>
           "UPDATE cases SET status = 'closed'",
       'a result from a newer engine': () =>
           'DROP TRIGGER case_revision_no_update; '
@@ -760,6 +786,7 @@ void main() {
       ('lookalike', 'belum \u0430da'),
     ]) {
       test('a $what decision reason is cleared, the rest restored', () async {
+        await settle();
         final bytes = await tampered(decision(reason));
         await (await prepare(bytes, params: caseParams())).apply(db);
         final kept = (await db.decisionDao.all()).single;
@@ -768,6 +795,7 @@ void main() {
     }
 
     test('a harmless decision reason is kept', () async {
+      await settle();
       final bytes = await tampered(decision('belum sempat'));
       await (await prepare(bytes, params: caseParams())).apply(db);
       expect((await db.decisionDao.all()).single.reason, 'belum sempat');

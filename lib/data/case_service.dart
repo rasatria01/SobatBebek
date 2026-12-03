@@ -116,6 +116,30 @@ typedef _Params = ({
   String version,
 });
 
+/// "bn:2,actions:1" by kind.
+Map<ParamKind, int> paramVersions(String text) => {
+  for (final part in text.split(','))
+    if (part.split(':') case [final code, final number])
+      ParamKind.values.firstWhere((k) => k.code == code): int.parse(number),
+};
+
+/// Whether stored signs report a red flag (R4). Signs that cannot be read count
+/// as reported.
+bool redFlagReported(String? signsText) {
+  if (signsText == null) return false;
+  try {
+    final s = signsFromJson(jsonDecode(signsText));
+    return [
+      s.nerve,
+      s.bleeding,
+      s.breathing,
+      s.asksForTreatment,
+    ].contains(true);
+  } on FormatException {
+    return true;
+  }
+}
+
 const _date = LocalDateConverter();
 const _day = Duration(days: 1);
 
@@ -262,8 +286,8 @@ class CaseService {
   /// logged and does not stop the others.
   Future<void> advance() async {
     final cache = <String, _Params>{};
+    // A closed case is looked at too: late records can still refer it.
     for (final c in await _db.caseDao.all()) {
-      if (c.status == CaseStatus.closed) continue;
       try {
         // Both read before the write lock, which the other process may be
         // waiting for: a case with nothing new never takes it, and parameters,
@@ -292,12 +316,14 @@ class CaseService {
     try {
       await _db.transaction(() async {
         final row = await _row(caseId);
-        if (row.status == CaseStatus.closed) {
-          throw StateError('case $caseId is closed');
-        }
         await _db.caseDao.edit(
           caseId,
           CasesCompanion(
+            // A case closed after its checks (O-05) opens again: a red flag is
+            // never turned away.
+            status: row.status == CaseStatus.closed
+                ? Value(_stored(row)!.status)
+                : const Value.absent(),
             signsJson: Value(
               jsonEncode(signsJson(mergeSigns(_signs(row), signs))),
             ),
@@ -541,10 +567,36 @@ class CaseService {
     }
     if (referrals.any((r) => !ids.contains(r.caseId))) bad('referral');
     if (revisions.any((r) => !ids.contains(r.caseId))) bad('revision');
+    // O-05: one decision a case, checks of a decision and finite numbers.
+    final decisions = await _db.decisionDao.all();
+    final outcomes = await _db.outcomeDao.all();
+    if (decisions.any(
+          (d) =>
+              !ids.contains(d.caseId) ||
+              d.choice == DecisionChoice.accept && d.actionId == null,
+        ) ||
+        {for (final d in decisions) d.caseId}.length != decisions.length) {
+      bad('decision');
+    }
+    final decided = {for (final d in decisions) d.id};
+    if (outcomes.any(
+      (o) =>
+          !decided.contains(o.decisionId) ||
+          [
+            o.hdp7Before,
+            o.hdp7After,
+            o.residualDelta,
+          ].any((v) => v != null && !v.isFinite),
+    )) {
+      bad('outcome');
+    }
+    if ((await _db.learningCountDao.all()).any(
+      (c) => !c.alpha.isFinite || !c.beta.isFinite,
+    )) {
+      bad('counts');
+    }
     for (final d in await _db.select(_db.decisions).get()) {
-      if (d.reason case final reason?
-          when blocklist!.isBlocked(reason) ||
-              Blocklist.hasForeignCharacter(reason)) {
+      if (d.reason case final reason? when !reasonFits(reason, blocklist!)) {
         await (_db.update(_db.decisions)..where((t) => t.id.equals(d.id)))
             .write(const DecisionsCompanion(reason: Value(null)));
       }
@@ -570,8 +622,6 @@ class CaseService {
       scan(jsonDecode(c.evidenceJson));
       evidenceFromJson(jsonDecode(c.evidenceJson));
       _signs(c);
-      // Nothing closes a case yet; whatever does must revisit this.
-      if (c.status == CaseStatus.closed) bad('status');
       final stored = await _recommendations(c.id);
       final referral = referrals.where((r) => r.caseId == c.id).firstOrNull;
       final history = revisions.where((r) => r.caseId == c.id).toList();
@@ -581,7 +631,8 @@ class CaseService {
             stored.isNotEmpty ||
             referral != null ||
             history.isNotEmpty ||
-            c.status != CaseStatus.open) {
+            c.status != CaseStatus.open ||
+            decisions.any((d) => d.caseId == c.id)) {
           bad('open case');
         }
         continue;
@@ -592,7 +643,7 @@ class CaseService {
       for (final r in history) {
         checkInputs(r.inputsJson);
         assessmentFromJson(jsonDecode(r.posteriorJson));
-        _versions(r.paramVersion);
+        paramVersions(r.paramVersion);
       }
       final latest = history.lastOrNull;
       if ((
@@ -605,7 +656,34 @@ class CaseService {
         bad('history');
       }
       final a = _stored(c)!;
-      if (c.status != a.status) bad('status');
+      // O-05: only a ranked recommendation takes a decision. A referral may
+      // have come after it.
+      if (decisions.any((d) => d.caseId == c.id)) {
+        bool ranked(CaseAssessment r) =>
+            r.status == CaseStatus.recommended && r.notRanked == null;
+        if (!ranked(a) &&
+            !(a.status == CaseStatus.referred &&
+                history.any(
+                  (r) =>
+                      ranked(assessmentFromJson(jsonDecode(r.posteriorJson))),
+                ))) {
+          bad('decision');
+        }
+      }
+      if (c.status == CaseStatus.closed) {
+        // Only the last check of a decision (O-05) closes a case, never a
+        // referred one.
+        final lastDay = (await _storedParams(c)).plan.checkDayLast;
+        final decision = decisions.where((d) => d.caseId == c.id).firstOrNull;
+        if (a.status != CaseStatus.recommended ||
+            !outcomes.any(
+              (o) => o.decisionId == decision?.id && o.checkDay == lastDay,
+            )) {
+          bad('status');
+        }
+      } else if (c.status != a.status) {
+        bad('status');
+      }
       if (referral?.ruleIds !=
           (a.referral.referred
               ? jsonEncode(ruleCodes(a.referral.fired))
@@ -646,8 +724,8 @@ class CaseService {
   ///
   /// An [automatic] run writes a first result, a changed referral, newly saved
   /// signs and, while the case is recent, a change in what could not be ruled
-  /// out or ranked. A result of an older engine it only replaces to add a
-  /// referral rule.
+  /// out or ranked. A result of an older engine, and a closed case, it only
+  /// replaces to add a referral rule.
   Future<void> _evaluate(
     String caseId, {
     FollowUp? answer,
@@ -655,11 +733,10 @@ class CaseService {
     Map<String, _Params>? cache,
   }) => _db.transaction(() async {
     final row = await _row(caseId);
-    if (row.status == CaseStatus.closed) {
-      if (automatic) return;
-      throw StateError('case $caseId is closed');
-    }
+    final closed = row.status == CaseStatus.closed;
+    if (closed && !automatic) throw StateError('case $caseId is closed');
     final before = _stored(row);
+    if (closed && before == null) return;
     _Params? params;
     CaseInputs inputs;
     var late = false;
@@ -691,6 +768,7 @@ class CaseService {
         return;
       }
       if (automatic && result.referral.fired.length == fired.length) {
+        if (closed) return;
         final changed =
             signsNew ||
             !late &&
@@ -987,7 +1065,7 @@ class CaseService {
   });
 
   Future<_Params> _storedParams(CaseRecord row) =>
-      _loading(() => _load(_versions(row.paramVersion)));
+      _loading(() => _load(paramVersions(row.paramVersion)));
 
   Future<_Params> _load(Map<ParamKind, int> versions) async {
     final bn = await _content<BnContent>(ParamKind.bn, versions);
@@ -1015,13 +1093,6 @@ class CaseService {
     if (found == null) throw StateError('no ${kind.code} params');
     return (found.content as T, '${kind.code}:$number');
   }
-
-  /// "bn:2,actions:1" by kind.
-  Map<ParamKind, int> _versions(String text) => {
-    for (final part in text.split(','))
-      if (part.split(':') case [final code, final number])
-        ParamKind.values.firstWhere((k) => k.code == code): int.parse(number),
-  };
 
   Future<CaseRecord> _row(String id) async =>
       await _db.caseDao.byId(id) ?? (throw StateError('no case $id'));
