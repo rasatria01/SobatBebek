@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../case/case_tile.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
@@ -130,12 +131,14 @@ class _CohortListState extends ConsumerState<_CohortList> {
               ),
             for (final s in open) _OpenCohort(s),
             if (closed.isNotEmpty) ListTile(title: Text(l10n.cohortsClosed)),
-            for (final s in closed)
+            for (final s in closed) ...[
               ListTile(
                 leading: const Icon(Icons.history),
                 title: Text(s.cohort.name),
                 onTap: () => context.push('/cohorts/${s.cohort.id}'),
               ),
+              CohortCases(s.cohort.id, show: ShownCases.vet),
+            ],
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
@@ -157,26 +160,33 @@ class _OpenCohort extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final (:cohort, :live, :ageWk, :recordedToday) = summary;
+    final entry = ListTile(
+      leading: Icon(
+        recordedToday ? Icons.check_circle : Icons.radio_button_unchecked,
+      ),
+      title: Text(cohort.name),
+      subtitle: Text(
+        [
+          l10n.liveBirds(live),
+          if (ageWk != null) l10n.ageWeeks(ageWk),
+          recordedToday ? l10n.recordedToday : l10n.notRecordedToday,
+        ].join('\n'),
+      ),
+      trailing: IconButton(
+        tooltip: l10n.cohortDetails,
+        icon: const Icon(Icons.more_horiz),
+        onPressed: () => context.push('/cohorts/${cohort.id}'),
+      ),
+      onTap: () => context.push('/cohorts/${cohort.id}/day'),
+    );
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: ListTile(
-        leading: Icon(
-          recordedToday ? Icons.check_circle : Icons.radio_button_unchecked,
-        ),
-        title: Text(cohort.name),
-        subtitle: Text(
-          [
-            l10n.liveBirds(live),
-            if (ageWk != null) l10n.ageWeeks(ageWk),
-            recordedToday ? l10n.recordedToday : l10n.notRecordedToday,
-          ].join('\n'),
-        ),
-        trailing: IconButton(
-          tooltip: l10n.cohortDetails,
-          icon: const Icon(Icons.more_horiz),
-          onPressed: () => context.push('/cohorts/${cohort.id}'),
-        ),
-        onTap: () => context.push('/cohorts/${cohort.id}/day'),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          entry,
+          CohortCases(cohort.id, show: ShownCases.leading),
+        ],
       ),
     );
   }

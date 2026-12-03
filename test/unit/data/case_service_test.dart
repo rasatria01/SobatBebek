@@ -328,6 +328,7 @@ void main() {
       expect(action.plan, isNot(contains(blockedWord())));
     }
     expect(v.actions.map((x) => x.plan).join(), contains('kelompok ini'));
+    expect(shown.single.cohortName, isNull);
     await service().verify();
   });
 

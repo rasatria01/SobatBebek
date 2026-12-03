@@ -12,10 +12,10 @@ import '../support/record_app.dart';
 
 class _FakeNotifications implements AlertNotifier {
   final shown = <AlertNotice>[];
-  late void Function(String cohortId) tap;
+  late void Function(String payload) tap;
 
   @override
-  Future<void> start(void Function(String cohortId) open) async => tap = open;
+  Future<void> start(void Function(String payload) open) async => tap = open;
 
   @override
   Future<bool> show(AlertNotice notice) async {
@@ -61,7 +61,7 @@ void main() {
     expect((await db.indicatorDao.forDay(a, today))!.hdp, 50);
   });
 
-  testWidgets('O-01 O-03 saving a bad day warns; the tap opens its charts', (
+  testWidgets('O-01 O-03 saving a bad day warns; the tap opens its case', (
     tester,
   ) async {
     usePhone(tester);
@@ -94,6 +94,22 @@ void main() {
     expect(phone.shown.single.cohortName, 'Kandang A');
     expect(find.text(l10n.chartTitle('Kandang A')), findsNothing);
     phone.tap(phone.shown.single.cohortId);
+    await tester.pumpAndSettle();
+    // These files cannot judge a case: it says so, and leads to the charts.
+    expect(find.text(l10n.caseNotJudged), findsOneWidget);
+    await tapText(tester, l10n.dashboardOpen);
+    expect(find.text(l10n.chartTitle('Kandang A')), findsOneWidget);
+  });
+
+  testWidgets('O-01 O-03 a warning of a cohort without a case opens its '
+      'charts', (tester) async {
+    usePhone(tester);
+    final db = AppDatabase(NativeDatabase.memory(), clock: const FixedClock());
+    addTearDown(db.close);
+    final a = await newCohort(await newFarm(db, diskParams()));
+    final phone = _FakeNotifications();
+    await pumpRecordApp(tester, db, params: diskParams(), notifications: phone);
+    phone.tap(a);
     await tester.pumpAndSettle();
     expect(find.text(l10n.chartTitle('Kandang A')), findsOneWidget);
   });

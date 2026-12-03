@@ -50,6 +50,10 @@ const caseAdviceKind = 'case_advice';
 /// "/same_day" for one that also asks for the same-day contact.
 const referralNoticeKind = 'referral_notice';
 
+/// Reported signs or an answer could not be taken in, so the farmer is sent to
+/// a vet; ref_id is the case.
+const caseUnjudgedKind = 'case_unjudged';
+
 /// A case could not be judged: parameters are missing or do not load, it cannot
 /// be ranked, or newer code would drop a referral it has. The screen must then
 /// send the farmer to a vet or Puskeswan, never show nothing. [cause] is for
@@ -93,6 +97,8 @@ typedef CaseView = ({
   /// rules that could not be ruled out.
   CaseAssessment? assessment,
   List<CaseAction> actions, // by rank; not a ranking if assessment.notRanked
+  /// The days the feed change question asks about; null if unassessed.
+  int? feedChangeDays,
 });
 
 typedef _Params = ({
@@ -273,35 +279,69 @@ class CaseService {
   /// Red-flag signs, or a request for treatment, from a pick list (and from
   /// extraction later). They are saved first, then go through the referral
   /// gate. Throws [CaseNotJudged] if the case cannot be judged now; the signs
-  /// stay and are judged by a later run.
+  /// stay and are judged by a later run. Any other error means they were not
+  /// saved.
   Future<void> reportSigns(String caseId, ReportedSigns signs) async {
-    await _db.transaction(() async {
-      final row = await _row(caseId);
-      if (row.status == CaseStatus.closed) {
-        throw StateError('case $caseId is closed');
-      }
-      await _db.caseDao.edit(
-        caseId,
-        CasesCompanion(
-          signsJson: Value(
-            jsonEncode(signsJson(mergeSigns(_signs(row), signs))),
+    try {
+      await _db.transaction(() async {
+        final row = await _row(caseId);
+        if (row.status == CaseStatus.closed) {
+          throw StateError('case $caseId is closed');
+        }
+        await _db.caseDao.edit(
+          caseId,
+          CasesCompanion(
+            signsJson: Value(
+              jsonEncode(signsJson(mergeSigns(_signs(row), signs))),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      });
+    } catch (_) {
+      await _logUnjudged(caseId, {'unsaved_signs': signsJson(signs)});
+      rethrow;
+    }
     try {
       await _evaluate(caseId);
-    } on CaseNotJudged {
-      rethrow;
     } catch (error, stack) {
-      _log.error('reported signs not judged', error, stack);
-      Error.throwWithStackTrace(CaseNotJudged(error), stack);
+      await _notJudged(caseId, error, stack);
+    }
+  }
+
+  /// Logs that the farmer is sent to a vet and throws [CaseNotJudged].
+  Future<Never> _notJudged(
+    String caseId,
+    Object error,
+    StackTrace stack,
+  ) async {
+    _log.error('case not judged', error, stack);
+    await _logUnjudged(caseId, const {});
+    Error.throwWithStackTrace(
+      error is CaseNotJudged ? error : CaseNotJudged(error),
+      stack,
+    );
+  }
+
+  /// A failure here must not keep the farmer from being sent to the vet.
+  Future<void> _logUnjudged(String caseId, Map<String, Object?> what) async {
+    try {
+      final row = await _row(caseId);
+      await AuditLogWriter(_db).appendOnce(
+        farmId: farmId,
+        kind: caseUnjudgedKind,
+        refId: caseId,
+        paramVersion: row.paramVersion,
+        payload: jsonEncode({'signs': row.signsJson, ...what}),
+      );
+    } catch (error, stack) {
+      _log.error('unjudged report not logged', error, stack);
     }
   }
 
   /// Answers the pending question from its pick list; the whole case, the
   /// referral gate included, is judged again. [question] is the one the farmer
-  /// was shown: StateError if the case asks another by now, or none.
+  /// was shown: StateError if the case asks another by now, or none. Throws
+  /// [CaseNotJudged] if the answer cannot be judged.
   // A count of cracked eggs (E3) is never asked of an alert case: its day has
   // an egg count, which needs the cracked ones. A case opened by a question
   // (T3-08) will need it.
@@ -309,20 +349,35 @@ class CaseService {
     String caseId,
     EvidenceId question,
     QuestionAnswer answer,
-  ) => _db.transaction(() async {
-    final row = await _row(caseId);
-    if (row.status != CaseStatus.asked || _stored(row)?.question != question) {
-      throw StateError('case $caseId does not ask ${question.code}');
+  ) async {
+    var judging = false;
+    try {
+      await _db.transaction(() async {
+        final row = await _row(caseId);
+        if (row.status != CaseStatus.asked ||
+            _stored(row)?.question != question) {
+          throw StateError('case $caseId does not ask ${question.code}');
+        }
+        final choices = questionAnswers[question];
+        if (choices == null || !choices.containsKey(answer)) {
+          throw ArgumentError.value(answer, 'answer', 'not for this question');
+        }
+        judging = true;
+        await _evaluate(
+          caseId,
+          answer: (
+            evidence: question,
+            answer: answer,
+            abnormal: choices[answer],
+          ),
+        );
+      });
+    } catch (error, stack) {
+      if (!judging) rethrow;
+      // Outside the transaction, which has rolled back.
+      await _notJudged(caseId, error, stack);
     }
-    final choices = questionAnswers[question];
-    if (choices == null || !choices.containsKey(answer)) {
-      throw ArgumentError.value(answer, 'answer', 'not for this question');
-    }
-    await _evaluate(
-      caseId,
-      answer: (evidence: question, answer: answer, abnormal: choices[answer]),
-    );
-  });
+  }
 
   /// Live cases, newest first; of one cohort if [cohortId] is given.
   Future<List<CaseRecord>> cases({String? cohortId}) async => [
@@ -356,9 +411,11 @@ class CaseService {
             evidence: evidence,
             assessment: null,
             actions: const <CaseAction>[],
+            feedChangeDays: null,
           );
         }
-        final catalog = (await _storedParams(row)).catalog;
+        final params = await _storedParams(row);
+        final catalog = params.catalog;
         final actions = <CaseAction>[];
         for (final r in await _recommendations(caseId)) {
           if (assessment.referral.referred && !_withReferral(r.actionId)) {
@@ -386,6 +443,7 @@ class CaseService {
           evidence: evidence,
           assessment: assessment,
           actions: actions,
+          feedChangeDays: params.bn.evidence.feedChangeWindowDays,
         );
       });
 

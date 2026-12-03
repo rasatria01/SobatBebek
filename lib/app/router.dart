@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/backup/backup_screen.dart';
+import '../features/case/case_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/import/import_screen.dart';
@@ -10,6 +11,7 @@ import '../features/record/day_screen.dart';
 import '../features/record/event_screen.dart';
 import '../features/record/home_screen.dart';
 import '../features/record/new_cohort_screen.dart';
+import '../features/referral/signs_screen.dart';
 import '../features/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -30,6 +32,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'dashboard',
             builder: (context, state) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: 'cases/:id',
+            builder: (context, state) =>
+                CaseScreen(state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'signs',
+                builder: (context, state) =>
+                    SignsScreen(state.pathParameters['id']!),
+              ),
+            ],
           ),
           GoRoute(
             path: 'new-cohort',

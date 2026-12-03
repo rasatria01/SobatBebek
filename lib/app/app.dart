@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logger.dart';
+import '../features/case/providers.dart';
 import '../features/record/providers.dart';
 import '../l10n/app_localizations.dart';
 import 'notifications.dart';
@@ -40,16 +41,42 @@ class _SobatBebekAppState extends ConsumerState<SobatBebekApp> {
   void _recompute() =>
       unawaited(ref.read(recordControllerProvider).recompute());
 
-  /// A tapped early warning (O-01) opens its cohort's charts (O-03).
   Future<void> _listenForAlerts() async {
-    final router = ref.read(routerProvider);
     try {
       await ref
           .read(alertNotifierProvider)
-          .start((cohortId) => router.push('/cohorts/$cohortId/dashboard'));
+          .start((payload) => unawaited(_openWarning(payload)));
     } catch (error, stack) {
       Logger().error('notifications unavailable', error, stack);
     }
+  }
+
+  /// A tapped referral warning (R4) opens its case. An early warning (O-01)
+  /// opens the cohort's case that sends to the vet, else its newest one, else
+  /// its charts (O-03). If the cases cannot be read, the cohort says so.
+  Future<void> _openWarning(String payload) async {
+    String location;
+    if (payload.startsWith(casePayload)) {
+      location = '/cases/${payload.substring(casePayload.length)}';
+    } else {
+      try {
+        final service = await ref.read(caseServiceProvider.future);
+        final cases = await service.cases(cohortId: payload);
+        if (!mounted) return;
+        final first = vetFirst(
+          cases,
+          ref.read(unjudgedCasesProvider),
+        ).firstOrNull;
+        location = first == null
+            ? '/cohorts/$payload/dashboard'
+            : '/cases/${first.id}';
+      } catch (error, stack) {
+        Logger().error('cases not read', error, stack);
+        location = '/cohorts/$payload';
+      }
+    }
+    if (!mounted) return;
+    unawaited(ref.read(routerProvider).push(location));
   }
 
   @override
