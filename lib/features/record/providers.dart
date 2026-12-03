@@ -108,6 +108,16 @@ final reminderMinuteProvider = FutureProvider.autoDispose<int>((ref) async {
   return reminderMinute(db, farm!.id);
 });
 
+/// The prices as entered in Settings; null is not set.
+typedef Prices = ({int? eggRp, int? feedPerKgRp});
+
+final pricesProvider = FutureProvider.autoDispose<Prices>((ref) async {
+  final db = ref.watch(databaseProvider);
+  await ref.watch(farmProvider.future);
+  final farm = (await db.farmDao.current())!;
+  return (eggRp: farm.eggPriceRp, feedPerKgRp: farm.feedPriceRp);
+});
+
 final recordControllerProvider = Provider<RecordController>(
   RecordController.new,
 );
@@ -173,6 +183,22 @@ class RecordController {
         .edit(farm.id, FarmsCompanion(reminderMinute: Value(minute)));
     _ref.invalidate(reminderMinuteProvider);
     await scheduleDailyJob(replace: true);
+  }
+
+  /// A price of one egg; null or 0 is not set.
+  Future<void> setEggPrice(int? rp) =>
+      _setPrice(FarmsCompanion(eggPriceRp: Value(rp == 0 ? null : rp)));
+
+  /// A price of one kg of feed; null or 0 is not set.
+  Future<void> setFeedPrice(int? rp) =>
+      _setPrice(FarmsCompanion(feedPriceRp: Value(rp == 0 ? null : rp)));
+
+  /// The daily run then ranks the cases that waited for the price (R3).
+  Future<void> _setPrice(FarmsCompanion change) async {
+    final farm = (await _ref.read(farmProvider.future))!;
+    await _ref.read(databaseProvider).farmDao.edit(farm.id, change);
+    _ref.invalidate(pricesProvider);
+    unawaited(recompute());
   }
 
   /// The daily run (O-01), once there is a farm; throws if it fails.

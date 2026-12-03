@@ -267,8 +267,36 @@ void main() {
     });
   });
 
+  test('K-02 no question without a feed price the parameters need', () {
+    QuestionChoice fed(int? feedPriceRp) => chooseQuestion(
+      bn: bn,
+      catalog: catalog,
+      params: UtilityParams.fromJson({
+        ...utilityJson(
+          deltaH: {
+            'a1': {'c1': val(10)},
+            'a3': {'c2': val(20)},
+          },
+        ),
+        'extra_feed_g': {'a1': val(15)},
+      }),
+      observed: const {},
+      ageWk: 30,
+      liveBirds: 100,
+      eggPriceRp: 1000,
+      feedPriceRp: feedPriceRp,
+      referred: false,
+      feedDaysUnrecorded: 3,
+      crackCountDecidesE3: true,
+    );
+    expect(fed(null).ask, isNull);
+    expect(fed(null).voiRp, isEmpty);
+    expect(fed(0).voiRp, isEmpty);
+    expect(fed(1000).voiRp, isNotEmpty);
+  });
+
   group('R2 shipped parameters', () {
-    // Version 2 of the network and version 1 of utility.
+    // The versions the scenario suite names.
     ({Ranking ranking, QuestionChoice question}) run(Observations observed) {
       final bnShipped = BnParams.fromJson(readJson(bnPath));
       final utility = UtilityParams.fromJson(readJson(utilityPath));
@@ -285,6 +313,7 @@ void main() {
           causes,
           liveBirds: 200,
           eggPriceRp: 2000,
+          feedPriceRp: 8000, // a test input, not a farm's price
         ),
         question: chooseQuestion(
           bn: bnShipped,
@@ -294,6 +323,7 @@ void main() {
           ageWk: 50,
           liveBirds: 200,
           eggPriceRp: 2000,
+          feedPriceRp: 8000,
           referred: false,
           feedDaysUnrecorded: 3,
           crackCountDecidesE3: true,

@@ -62,7 +62,7 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final decisionDao = RecordDao(this, decisions);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -105,6 +105,15 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
               variables: [Variable(entity.entityName)],
             ).get();
             if (there.isEmpty) await m.create(entity);
+          }
+        },
+        from3To4: (m, schema) async {
+          final added = await customSelect(
+            "SELECT 1 FROM pragma_table_info('farm') "
+            "WHERE name = 'feed_price_rp'",
+          ).get();
+          if (added.isEmpty) {
+            await m.addColumn(schema.farm, schema.farm.feedPriceRp);
           }
         },
       )(m, from, to),

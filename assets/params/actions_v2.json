@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "note": "R1, K3, R4. Titles and main causes are from the system design; every plan text is a PLACEHOLDER draft awaiting review. Numbers appear only as placeholders. Version 2 changes only the end-of-cycle age and marks both limits confirmed.",
+  "actions": [
+    {
+      "id": "a1",
+      "causes": ["c1"],
+      "title": "Perbaiki pakan bertahap",
+      "plan": "Di {{cohort}} ({{n:live}} ekor), mulai {{start_date}}: perbaiki jumlah atau mutu pakan sedikit demi sedikit, jangan diubah sekaligus. Catat pakan dan telur setiap hari, lalu cek hasilnya pada hari ke-{{n:check_day_first}} dan ke-{{n:check_day_last}}.",
+      "source": "title: system design; plan: PLACEHOLDER draft by Claude, awaiting review; the design gives no amount or length of the change"
+    },
+    {
+      "id": "a2",
+      "causes": ["c3"],
+      "title": "Kurangi stres: peneduh, air minum, ventilasi",
+      "plan": "Di {{cohort}} ({{n:live}} ekor), mulai {{start_date}}: pasang atau perbaiki peneduh, pastikan air minum bersih selalu tersedia, dan pastikan udara di kandang mengalir lancar. Catat telur setiap hari, lalu cek hasilnya pada hari ke-{{n:check_day_first}} dan ke-{{n:check_day_last}}.",
+      "source": "title: system design; plan: PLACEHOLDER draft by Claude, awaiting review"
+    },
+    {
+      "id": "a3",
+      "causes": ["c2"],
+      "title": "Kembali ke pakan lama secara bertahap",
+      "plan": "Di {{cohort}} ({{n:live}} ekor), mulai {{start_date}}: pakai lagi pakan lama sedikit demi sedikit, jangan langsung diganti semuanya. Catat pakan dan telur setiap hari, lalu cek hasilnya pada hari ke-{{n:check_day_first}} dan ke-{{n:check_day_last}}.",
+      "source": "title: system design; plan: PLACEHOLDER draft by Claude, awaiting review; the design gives no length of the change back"
+    },
+    {
+      "id": "a4",
+      "causes": ["c4"],
+      "title": "Pisahkan itik sakit, panggil dokter hewan/Puskeswan",
+      "plan": "Di {{cohort}}: pisahkan itik yang tampak sakit dari yang lain dan segera panggil dokter hewan atau petugas Puskeswan. Setiap hari, catat jumlah itik yang mati, dan tulis jumlah yang sakit di kolom Catatan.",
+      "source": "title: reworded from the system design in review; plan: PLACEHOLDER draft by Claude, awaiting review"
+    },
+    {
+      "id": "a5",
+      "causes": ["c5"],
+      "title": "Rencana afkir dan peremajaan",
+      "plan": "Untuk {{cohort}} ({{n:live}} ekor): susun rencana kapan itik tua diafkir dan kapan itik pengganti didatangkan.",
+      "source": "title: system design; plan: PLACEHOLDER draft by Claude, awaiting review"
+    },
+    {
+      "id": "a6",
+      "causes": ["c1", "c2", "c3", "c4", "c5"],
+      "title": "Pantau {{n:check_day_first}} hari tanpa perubahan",
+      "plan": "Di {{cohort}}, mulai {{start_date}}: jangan ubah pakan atau cara pemeliharaan dulu. Catat telur, pakan, dan itik mati setiap hari, lalu cek lagi pada hari ke-{{n:check_day_first}}.",
+      "source": "title: system design; plan: PLACEHOLDER draft by Claude, awaiting review"
+    }
+  ],
+  "rules": {
+    "end_of_cycle_age_wk": {
+      "weeks": 110,
+      "source": "confirmed by the farmer (OD-01)"
+    }
+  },
+  "referral": {
+    "sudden_deaths_at_least": {
+      "n": 3,
+      "source": "confirmed by the farmer (OD-04): deaths in one cohort in one day"
+    },
+    "illness_p_at_least": {
+      "p": 0.5,
+      "source": "system design"
+    }
+  }
+}

@@ -161,6 +161,25 @@ void main() {
     });
   });
 
+  test('R1 version 2 changes only the two limits the farmer confirmed', () {
+    final v1 = readJson('assets/params/actions_v1.json');
+    final v2 = readJson('assets/params/actions_v2.json');
+    final catalog = ActionCatalog.fromJson(v2, diskBlocklist());
+    expect(catalog.endOfCycleAgeWk, 110);
+    expect(catalog.referral.suddenDeathsAtLeast, 3);
+    expect(v2['actions'], v1['actions']);
+    expect((v2['referral'] as Map)['illness_p_at_least'], {
+      'p': 0.5,
+      'source': 'system design',
+    });
+    for (final (section, key) in [
+      ('rules', 'end_of_cycle_age_wk'),
+      ('referral', 'sudden_deaths_at_least'),
+    ]) {
+      expect((v2[section] as Map)[key]['source'], startsWith('confirmed'));
+    }
+  });
+
   group('K3 rules', () {
     final catalog = _load();
     final end = catalog.endOfCycleAgeWk;

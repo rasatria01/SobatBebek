@@ -61,6 +61,7 @@ void main() {
   test('K-03 the shipped files are found; the blocklist is not one', () {
     expect(shipped.map((f) => (f.kind, f.version)).toSet(), {
       (ParamKind.actions, 1),
+      (ParamKind.actions, 2),
       (ParamKind.alerts, 1),
       (ParamKind.bn, 1),
       (ParamKind.bn, 2),
@@ -69,6 +70,7 @@ void main() {
       (ParamKind.reminders, 1),
       (ParamKind.thresholds, 1),
       (ParamKind.utility, 1),
+      (ParamKind.utility, 2),
       (ParamKind.plan, 1),
     });
   });
@@ -93,14 +95,14 @@ void main() {
     expect(
       await activations(),
       unorderedEquals([
-        'actions:1',
+        'actions:2',
         'alerts:1',
         'bn:2',
         'curves:2',
         'plan:1',
         'reminders:1',
         'thresholds:1',
-        'utility:1',
+        'utility:2',
       ]),
     );
 
@@ -108,7 +110,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(10));
+    expect(await db.paramSetDao.all(), hasLength(12));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {
@@ -247,10 +249,10 @@ void main() {
       // A later version is refused too, and the good one stays active.
       await store.sync(shipped);
       await expectLater(
-        store.sync([...shipped, blockedActions(2)]),
+        store.sync([...shipped, blockedActions(3)]),
         throwsFormatException,
       );
-      expect((await store.active(ParamKind.actions))!.row.version, 1);
+      expect((await store.active(ParamKind.actions))!.row.version, 2);
     },
   );
 
@@ -260,17 +262,17 @@ void main() {
       ParamSetsCompanion(
         farmId: Value(farmId),
         kind: const Value(ParamKind.actions),
-        version: const Value(2),
-        json: Value(blockedActions(2).text),
+        version: const Value(3),
+        json: Value(blockedActions(3).text),
         changedBy: const Value('farmer'),
       ),
     );
     await expectLater(
-      store.activate(ParamKind.actions, 2),
+      store.activate(ParamKind.actions, 3),
       throwsFormatException,
     );
     await expectLater(
-      store.version(ParamKind.actions, 2),
+      store.version(ParamKind.actions, 3),
       throwsFormatException,
     );
   });

@@ -4,10 +4,14 @@
 //
 //   EU(a)  = sum_i P(C_i | e) [g(a,i) - pen(a,i)] - cost(a)
 //   g(a,i) = dh(a,i) / 100 * n * H * p_egg
+//   cost(a) = fixed(a) + extra(a) / 1000 * n * H * p_feed
 //
-// n (live birds) and p_egg (egg price, from Settings) come from the farm's own
-// data. With either one unknown (a price of 0 is not set) nothing is valued: no
-// default stands in for it.
+// n (live birds), p_egg (egg price) and p_feed (feed price per kg, both from
+// Settings) come from the farm's own data; extra(a) is grams of extra feed per
+// bird per day. With one of them unknown (a price of 0 is not set) nothing is
+// valued: no default stands in for it. p_feed is needed only if the parameters
+// name extra feed. Without it that action's cost is unknown, so no order of the
+// actions can be told, as without p_egg.
 // A referred case is not ranked either; the order is then fixed, A4 first.
 
 import 'dart:math';
@@ -34,6 +38,7 @@ enum Confidence implements Coded {
 enum NotRanked implements Coded {
   referred('referred'),
   noEggPrice('no_egg_price'),
+  noFeedPrice('no_feed_price'),
   noLiveBirds('no_live_birds');
 
   const NotRanked(this.code);
@@ -69,17 +74,26 @@ Confidence confidenceOf(UtilityParams params, Map<Cause, double> causes) {
       : Confidence.rendah;
 }
 
-/// EU in rupiah of [action] for a cohort of [liveBirds].
+/// EU in rupiah of [action] for a cohort of [liveBirds]. Throws ArgumentError
+/// if the action's extra feed has no [feedPriceRp].
 double expectedUtility(
   UtilityParams params,
   ActionId action,
   Map<Cause, double> causes, {
   required int liveBirds,
   required int eggPriceRp,
+  int? feedPriceRp,
 }) {
   if (liveBirds < 0) throw ArgumentError.value(liveBirds, 'liveBirds');
   if (eggPriceRp < 0) throw ArgumentError.value(eggPriceRp, 'eggPriceRp');
   var eu = -params.costRp[action]!;
+  final extraG = params.extraFeedG[action] ?? 0;
+  if (extraG > 0) {
+    if (feedPriceRp == null || feedPriceRp <= 0) {
+      throw ArgumentError.value(feedPriceRp, 'feedPriceRp');
+    }
+    eu -= extraG * liveBirds * params.horizonDays * feedPriceRp / 1000;
+  }
   for (final cause in Cause.values) {
     final gain =
         (params.deltaH[action]?[cause] ?? 0) /
@@ -102,12 +116,15 @@ Ranking rankActions(
   Map<Cause, double> causes, {
   required int? liveBirds,
   required int? eggPriceRp,
+  int? feedPriceRp,
 }) {
   final confidence = confidenceOf(params, causes);
   final notRanked = ruled.blocked.containsValue(ActionRule.referralOnly)
       ? NotRanked.referred
       : eggPriceRp == null || eggPriceRp == 0
       ? NotRanked.noEggPrice
+      : params.needsFeedPrice && (feedPriceRp == null || feedPriceRp == 0)
+      ? NotRanked.noFeedPrice
       : liveBirds == null
       ? NotRanked.noLiveBirds
       : null;
@@ -129,6 +146,7 @@ Ranking rankActions(
           causes,
           liveBirds: liveBirds!,
           eggPriceRp: eggPriceRp!,
+          feedPriceRp: feedPriceRp,
         ),
       ),
   ];
@@ -153,6 +171,7 @@ const _maxQuestionsPerCase = 2;
 // billion rupiah, and an action is judged within weeks.
 const _maxRp = 1e9;
 const _maxHorizonDays = 90;
+const _maxExtraFeedG = 100.0; // per bird per day, over a duck's whole ration
 
 /// utility_v*.json: the numbers of R2 and of the follow-up question (K-02).
 class UtilityParams {
@@ -161,6 +180,7 @@ class UtilityParams {
     required this.deltaH,
     required this.penaltyRp,
     required this.costRp,
+    required this.extraFeedG,
     required this.tinggiAtLeast,
     required this.sedangAtLeast,
     required this.askTopBelow,
@@ -188,6 +208,7 @@ class UtilityParams {
         'delta_h',
         'penalty_rp',
         'cost_rp',
+        'extra_feed_g',
         'confidence',
         'ask',
       ], 'file');
@@ -210,6 +231,16 @@ class UtilityParams {
       if (sedang >= tinggi) {
         throw const FormatException('utility: sedang must be below tinggi');
       }
+      // Optional: version 1 has no extra feed.
+      final extra = json.containsKey('extra_feed_g')
+          ? json['extra_feed_g']
+          : const <String, dynamic>{};
+      if (extra is! Map<String, dynamic>) {
+        throw const FormatException('utility: extra_feed_g is not an object');
+      }
+      _onlyKeys(extra, [
+        for (final a in ActionId.values) a.code,
+      ], 'extra_feed_g');
       return UtilityParams._(
         horizonDays: _whole(
           horizon,
@@ -222,6 +253,15 @@ class UtilityParams {
         costRp: {
           for (final a in ActionId.values)
             a: _number(cost[a.code], 'cost_rp.${a.code}', max: _maxRp),
+        },
+        extraFeedG: {
+          for (final a in ActionId.values)
+            if (extra.containsKey(a.code))
+              a: _number(
+                extra[a.code],
+                'extra_feed_g.${a.code}',
+                max: _maxExtraFeedG,
+              ),
         },
         tinggiAtLeast: tinggi,
         sedangAtLeast: sedang,
@@ -252,8 +292,14 @@ class UtilityParams {
   /// pen(a,i); a pair not listed has none.
   final Map<ActionId, Map<Cause, double>> penaltyRp;
 
-  /// cost(a), every action.
+  /// The fixed part of cost(a), every action.
   final Map<ActionId, double> costRp;
+
+  /// extra(a): grams per bird per day over H; an action not listed needs none.
+  final Map<ActionId, double> extraFeedG;
+
+  /// Whether valuing the actions takes the farm's feed price.
+  bool get needsFeedPrice => extraFeedG.values.any((g) => g > 0);
 
   final double tinggiAtLeast;
   final double sedangAtLeast;

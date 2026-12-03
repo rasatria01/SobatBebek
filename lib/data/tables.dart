@@ -50,6 +50,9 @@ class Farms extends Table with RecordColumns {
   IntColumn get reminderMinute => integer().nullable().customConstraint(
     'NULL CHECK (reminder_minute BETWEEN 0 AND 1439)',
   )();
+  // R2 (schema v4): rupiah per kg, as last entered; null is not set.
+  IntColumn get feedPriceRp =>
+      integer().nullable().customConstraint('NULL CHECK (feed_price_rp > 0)')();
 
   @override
   List<String> get customConstraints => [

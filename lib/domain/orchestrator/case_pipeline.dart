@@ -17,6 +17,9 @@ import '../record_types.dart';
 /// The version of the way a case is judged and stored. Raise it with any change
 /// that could judge the same inputs differently: a stored result of an older one
 /// is read as it is, not replayed.
+///
+/// Extra feed in the utility parameters (feed price input) left it at 1: no
+/// stored result can name parameters that have it.
 const caseEngineVersion = 1;
 
 /// Recommendations kept per case when the actions are ranked.
@@ -87,6 +90,7 @@ class CaseInputs {
     required this.ageWk,
     required this.liveBirds,
     required this.eggPriceRp,
+    this.feedPriceRp,
     required this.deathsFrom,
     required this.dailyDeaths,
     required this.feedDaysUnrecorded,
@@ -107,12 +111,18 @@ class CaseInputs {
       'signs': final Map<String, dynamic> signs,
       'answers': final List<dynamic> answers,
     }) {
+      // Absent in cases stored before there was a feed price.
+      final feedPrice = json['feed_price_rp'];
+      if (feedPrice is! int?) {
+        throw const FormatException('case: bad stored inputs');
+      }
       return CaseInputs(
         startDate: DateTime.parse('${start}T00:00:00Z'),
         cohortName: cohort,
         ageWk: age,
         liveBirds: live,
         eggPriceRp: price,
+        feedPriceRp: feedPrice,
         deathsFrom: DateTime.parse('${from}T00:00:00Z'),
         dailyDeaths: deaths.cast<int?>().toList(),
         feedDaysUnrecorded: feedDays,
@@ -130,6 +140,9 @@ class CaseInputs {
   final int? liveBirds;
   final int? eggPriceRp;
 
+  /// Rupiah per kg.
+  final int? feedPriceRp;
+
   /// Deaths of each day the gate reads, one a day from [deathsFrom] on; null
   /// for a day without the figure, a day still to come included.
   final DateTime deathsFrom;
@@ -140,6 +153,7 @@ class CaseInputs {
 
   CaseInputs copyWith({
     int? eggPriceRp,
+    int? feedPriceRp,
     List<int?>? dailyDeaths,
     ReportedSigns? signs,
     List<FollowUp>? answers,
@@ -149,6 +163,7 @@ class CaseInputs {
     ageWk: ageWk,
     liveBirds: liveBirds,
     eggPriceRp: eggPriceRp ?? this.eggPriceRp,
+    feedPriceRp: feedPriceRp ?? this.feedPriceRp,
     deathsFrom: deathsFrom,
     dailyDeaths: dailyDeaths ?? this.dailyDeaths,
     feedDaysUnrecorded: feedDaysUnrecorded,
@@ -162,6 +177,8 @@ class CaseInputs {
     'age_wk': ageWk,
     'live_birds': liveBirds,
     'egg_price_rp': eggPriceRp,
+    // Left out when unknown, so that an older case is written back unchanged.
+    'feed_price_rp': ?feedPriceRp,
     'deaths_from': deathsFrom.toIso8601String().substring(0, 10),
     'daily_deaths': dailyDeaths,
     'feed_days_unrecorded': feedDaysUnrecorded,
@@ -297,6 +314,7 @@ CaseAssessment? assessCase({
           posterior.causes,
           liveBirds: inputs.liveBirds,
           eggPriceRp: inputs.eggPriceRp,
+          feedPriceRp: inputs.feedPriceRp,
         );
   final choice = utility == null
       ? null
@@ -308,6 +326,7 @@ CaseAssessment? assessCase({
           ageWk: inputs.ageWk,
           liveBirds: inputs.liveBirds,
           eggPriceRp: inputs.eggPriceRp,
+          feedPriceRp: inputs.feedPriceRp,
           referred: referral.referred,
           feedDaysUnrecorded: inputs.feedDaysUnrecorded,
           crackCountDecidesE3: false, // see CaseService.answer

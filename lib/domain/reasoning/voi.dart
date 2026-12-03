@@ -102,8 +102,9 @@ bool isUnclear(UtilityParams params, Map<Cause, double> causes) {
 /// unrecorded for [feedDaysUnrecorded] days up to today, and E3 that today's
 /// cracked count would decide it ([crackCountWouldDecideE3] in P1).
 ///
-/// No question for a referred case, and none without an egg price (0 is not
-/// set) and a live count: its value in rupiah cannot be told.
+/// No question for a referred case, and none without an egg price, the feed
+/// price if the parameters need it (0 is not set) and a live count: its value
+/// in rupiah cannot be told.
 QuestionChoice chooseQuestion({
   required BnParams bn,
   required ActionCatalog catalog,
@@ -112,12 +113,17 @@ QuestionChoice chooseQuestion({
   required int? ageWk,
   required int? liveBirds,
   required int? eggPriceRp,
+  int? feedPriceRp,
   required bool referred,
   required int feedDaysUnrecorded,
   required bool crackCountDecidesE3,
   Set<EvidenceId> asked = const {},
 }) {
-  if (referred || liveBirds == null || eggPriceRp == null || eggPriceRp == 0) {
+  if (referred ||
+      liveBirds == null ||
+      eggPriceRp == null ||
+      eggPriceRp == 0 ||
+      params.needsFeedPrice && (feedPriceRp == null || feedPriceRp == 0)) {
     return _noQuestion;
   }
   if (asked.length >= params.maxQuestionsPerCase) return _noQuestion;
@@ -142,6 +148,7 @@ QuestionChoice chooseQuestion({
             causes,
             liveBirds: liveBirds,
             eggPriceRp: eggPriceRp,
+            feedPriceRp: feedPriceRp,
           ),
         )
         .reduce(max);

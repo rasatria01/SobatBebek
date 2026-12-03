@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "note": "R2, K-02. dh is HDP points recovered within the horizon if the cause is real and the action is taken; a pair not listed means none (dh) or no penalty. Money is rupiah per cohort. Egg and feed prices are not here: they come from the farm's settings. extra_feed_g is the extra feed of an action, grams per live bird per day over the horizon, paid at the farm's feed price; cost_rp is any fixed money on top. Every dh, penalty and kappa is a PLACEHOLDER until Satria supplies it (OD-05).",
+  "horizon_days": { "v": 14, "source": "system design" },
+  "delta_h": {
+    "a1": {
+      "c1": { "v": 8, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a2": {
+      "c3": { "v": 6, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a3": {
+      "c2": { "v": 8, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a4": {
+      "c4": { "v": 6, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a5": {
+      "c5": { "v": 3, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a6": {
+      "c2": { "v": 2, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+      "c3": { "v": 2, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    }
+  },
+  "penalty_rp": {
+    "a1": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a2": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a3": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a5": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    },
+    "a6": {
+      "c4": { "v": 300000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" }
+    }
+  },
+  "extra_feed_g": {
+    "a1": { "v": 15, "source": "farmer: 10 to 20 g more per duck per day; 15 is the midpoint of that range" }
+  },
+  "cost_rp": {
+    "a1": { "v": 0, "source": "farmer: no money beyond the extra feed" },
+    "a2": { "v": 0, "source": "farmer: costs only the farmer's time" },
+    "a3": { "v": 0, "source": "farmer: costs only the farmer's time" },
+    "a4": { "v": 0, "source": "farmer: costs only the farmer's time" },
+    "a5": { "v": 0, "source": "farmer: costs only the farmer's time" },
+    "a6": { "v": 0, "source": "farmer: costs only the farmer's time" }
+  },
+  "confidence": {
+    "tinggi_at_least": { "v": 0.7, "source": "system design" },
+    "sedang_at_least": { "v": 0.4, "source": "system design" }
+  },
+  "ask": {
+    "top_below": { "v": 0.6, "source": "system design" },
+    "gap_at_most": { "v": 0.15, "source": "system design" },
+    "kappa_rp": { "v": 5000, "source": "PLACEHOLDER (OD-05): not supplied, not from literature" },
+    "max_per_case": { "v": 2, "source": "system design" },
+    "feed_unrecorded_days": { "v": 3, "source": "system design" }
+  }
+}
