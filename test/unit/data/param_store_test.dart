@@ -30,7 +30,8 @@ void main() {
 
   tearDown(() => db.close());
 
-  ParamFile file(ParamKind kind) => shipped.singleWhere((f) => f.kind == kind);
+  ParamFile file(ParamKind kind) =>
+      shipped.singleWhere((f) => f.kind == kind && f.version == 1);
 
   /// thresholds_v1 as version [version], with another waspada limit.
   ParamFile thresholds(int version, {num waspada = 4}) {
@@ -59,6 +60,7 @@ void main() {
     expect(shipped.map((f) => (f.kind, f.version)).toSet(), {
       (ParamKind.alerts, 1),
       (ParamKind.bn, 1),
+      (ParamKind.bn, 2),
       (ParamKind.curves, 1),
       (ParamKind.curves, 2),
       (ParamKind.reminders, 1),
@@ -80,7 +82,7 @@ void main() {
       await activations(),
       unorderedEquals([
         'alerts:1',
-        'bn:1',
+        'bn:2',
         'curves:2',
         'reminders:1',
         'thresholds:1',
@@ -91,7 +93,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(6));
+    expect(await db.paramSetDao.all(), hasLength(7));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {
@@ -162,8 +164,8 @@ void main() {
       'a value out of range': thresholds(2, waspada: -1),
       'a missing section': (
         kind: ParamKind.bn,
-        version: 2,
-        text: '{"version":2}',
+        version: 3,
+        text: '{"version":3}',
       ),
       'two files for one version': file(kind),
       'generic kind without a version': (

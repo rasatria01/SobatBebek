@@ -10,6 +10,7 @@ import '../../domain/evidence/params.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
 import '../../domain/orchestrator/daily_pipeline.dart';
+import '../../domain/reasoning/bn.dart';
 import '../../domain/record_types.dart';
 
 sealed class ParamContent {
@@ -17,9 +18,12 @@ sealed class ParamContent {
 }
 
 final class BnContent extends ParamContent {
-  const BnContent(this.evidence);
+  const BnContent(this.evidence, this.network);
 
   final EvidenceParams evidence;
+
+  /// K1; null only in version 1, which predates the network.
+  final BnParams? network;
 }
 
 final class ThresholdsContent extends ParamContent {
@@ -69,7 +73,12 @@ ParamContent parseParams(ParamKind kind, int version, String text) {
     );
   }
   return switch (kind) {
-    ParamKind.bn => BnContent(EvidenceParams.fromJson(json)),
+    ParamKind.bn => BnContent(
+      EvidenceParams.fromJson(json),
+      version == 1 && !json.containsKey('network')
+          ? null
+          : BnParams.fromJson(json),
+    ),
     ParamKind.thresholds => ThresholdsContent(
       IndicatorParams.fromJson(json),
       EntryParams.fromJson(json),

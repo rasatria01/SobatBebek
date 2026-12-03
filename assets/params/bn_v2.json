@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "note": "K1. Every number in network is a PLACEHOLDER until elicited; only which cause links to which evidence comes from the system design. The evidence section is unchanged from version 1: STARTING VALUES, tuned in OD-02.",
+  "network": {
+    "note": "c1 feed too little or unsuitable, c2 sudden feed change, c3 environmental stress, c4 illness, c5 natural decline with age. A link p is the chance the sign shows when only that cause is present; a leak is the chance it shows with none of them.",
+    "age_bands": {
+      "mid_from_week": 40,
+      "old_from_week": 80,
+      "source": "PLACEHOLDER: the design names age bands but gives no limits"
+    },
+    "priors": {
+      "c1": { "p": 0.2, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "c2": { "p": 0.1, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "c3": { "p": 0.2, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "c4": { "p": 0.1, "source": "PLACEHOLDER: not elicited, not from literature" }
+    },
+    "c5_prior_by_age": {
+      "young": { "p": 0.05, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "mid": { "p": 0.15, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "old": { "p": 0.4, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "unknown": { "p": 0.15, "source": "PLACEHOLDER: not elicited, not from literature" }
+    },
+    "leaks": {
+      "e1": { "p": 0.1, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e2": { "p": 0.15, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e3": { "p": 0.1, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e4": { "p": 0.1, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e5": { "p": 0.05, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e6": { "p": 0.2, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e7": { "p": 0.05, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e8": { "p": 0.05, "source": "PLACEHOLDER: not elicited, not from literature" },
+      "e9": { "p": 0.05, "source": "PLACEHOLDER: not elicited, not from literature" }
+    },
+    "links": {
+      "c1": {
+        "e1": { "p": 0.5, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e2": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e3": { "p": 0.5, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e4": { "p": 0.7, "source": "PLACEHOLDER: not elicited, not from literature" }
+      },
+      "c2": {
+        "e1": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e2": { "p": 0.3, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e4": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e9": { "p": 0.9, "source": "PLACEHOLDER: not elicited, not from literature" }
+      },
+      "c3": {
+        "e1": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e2": { "p": 0.4, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e4": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e6": { "p": 0.8, "source": "PLACEHOLDER: not elicited, not from literature" }
+      },
+      "c4": {
+        "e1": { "p": 0.7, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e2": { "p": 0.5, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e4": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e5": { "p": 0.6, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e7": { "p": 0.8, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e8": { "p": 0.5, "source": "PLACEHOLDER: not elicited, not from literature" }
+      },
+      "c5": {
+        "e1": { "p": 0.2, "source": "PLACEHOLDER: not elicited, not from literature" },
+        "e3": { "p": 0.4, "source": "PLACEHOLDER: not elicited, not from literature" }
+      }
+    }
+  },
+  "evidence": {
+    "e1_sudden_drop": {
+      "source": "starting value: system design",
+      "d_hdp7_at_most": -3
+    },
+    "e2_below_target": {
+      "source": "starting value: system design; min_days chosen in T1-06",
+      "window_days": 14,
+      "min_days": 10,
+      "mean_gap_at_most": -5
+    },
+    "e3_high_cracks": {
+      "source": "starting value: system design; min_baseline_days chosen in T1-06",
+      "baseline_days": 56,
+      "min_baseline_days": 28,
+      "points_above_median": 2
+    },
+    "e4_feed_off": {
+      "source": "starting value: system design; min_baseline_days chosen in T1-06",
+      "baseline_days": 28,
+      "min_baseline_days": 14,
+      "fraction_from_median_above": 0.1
+    },
+    "e5_mortality_up": {
+      "source": "starting value: system design; min_baseline_weeks and min_deaths chosen in T1-06",
+      "baseline_weeks": 8,
+      "min_baseline_weeks": 4,
+      "times_farm_rate": 2,
+      "min_deaths": 2
+    },
+    "e6_weather_stress": {
+      "source": "starting value: system design",
+      "heat_t_max_c": 33,
+      "heat_days": 2,
+      "heat_window_days": 5,
+      "rain_window_days": 3,
+      "heavy_rain_mm": 50,
+      "heavy_rain_mm_source": "PLACEHOLDER: the design only says heavy rain; confirm the daily rainfall that counts"
+    },
+    "e9_feed_changed": {
+      "source": "starting value: system design",
+      "window_days": 14
+    }
+  }
+}
