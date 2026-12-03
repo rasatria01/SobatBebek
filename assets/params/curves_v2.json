@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "note": "PROVISIONAL typical laying-duck shape until farm data exists (OD-01, T1-14). Not a published curve.",
+  "profiles": [
+    {
+      "id": "umum",
+      "name": "Itik petelur umum (kurva perkiraan)",
+      "placeholder": false,
+      "source": "ESTIMATE. Anchored on two Mojosari figures (first egg about 25 weeks of age; about 61% average over the first year of lay) from https://agrikan.id/itik-parent-stock-mojosari/ . The same page cites a research peak of 87.14% near week 16 of lay; the peak here is placed there but lowered to 80% so the year averages about 61%. All other points are estimates, not from literature or any farm.",
+      "points": [
+        { "age_wk": 22, "hdp": 0 },
+        { "age_wk": 25, "hdp": 5 },
+        { "age_wk": 28, "hdp": 30 },
+        { "age_wk": 32, "hdp": 58 },
+        { "age_wk": 36, "hdp": 72 },
+        { "age_wk": 41, "hdp": 80 },
+        { "age_wk": 48, "hdp": 76 },
+        { "age_wk": 60, "hdp": 64 },
+        { "age_wk": 70, "hdp": 54 },
+        { "age_wk": 77, "hdp": 46 },
+        { "age_wk": 90, "hdp": 36 },
+        { "age_wk": 104, "hdp": 30 }
+      ]
+    }
+  ]
+}
