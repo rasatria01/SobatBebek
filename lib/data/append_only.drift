@@ -1,0 +1,64 @@
+import 'tables.dart';
+
+-- INSERT OR REPLACE and UPDATE OR REPLACE remove the conflicting row without
+-- firing delete triggers, so every such conflict is refused up front.
+
+-- audit_log rows are written once.
+CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log
+WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR rowid = NEW.rowid)
+BEGIN
+  SELECT RAISE(ABORT, 'audit_log is append-only');
+END;
+
+CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
+BEGIN
+  SELECT RAISE(ABORT, 'audit_log is append-only');
+END;
+
+CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
+BEGIN
+  SELECT RAISE(ABORT, 'audit_log is append-only');
+END;
+
+-- A parameter change is a new version, never an edit or removal.
+CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set
+WHEN EXISTS (
+  SELECT 1 FROM param_set
+  WHERE id = NEW.id
+    OR rowid = NEW.rowid
+    OR (farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)
+    OR (NEW.active = 1 AND NEW.deleted_at IS NULL
+      AND active = 1 AND deleted_at IS NULL
+      AND farm_id = NEW.farm_id AND kind = NEW.kind)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');
+END;
+
+CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set
+WHEN NEW.rowid IS NOT OLD.rowid
+  OR NEW.id IS NOT OLD.id
+  OR NEW.farm_id IS NOT OLD.farm_id
+  OR NEW.kind IS NOT OLD.kind
+  OR NEW.version IS NOT OLD.version
+  OR NEW.json IS NOT OLD.json
+BEGIN
+  SELECT RAISE(ABORT, 'param_set content is immutable; add a version');
+END;
+
+-- Activating over the live active version must deactivate it first.
+CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at
+ON param_set
+WHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (
+  SELECT 1 FROM param_set
+  WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL
+    AND farm_id = NEW.farm_id AND kind = NEW.kind
+)
+BEGIN
+  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');
+END;
+
+CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set
+BEGIN
+  SELECT RAISE(ABORT, 'param_set rows are never deleted');
+END;
