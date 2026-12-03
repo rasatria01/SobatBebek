@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "note": "The evidence section holds STARTING VALUES, tuned in OD-02. Entries marked placeholder still need confirmation.",
+  "evidence": {
+    "e1_sudden_drop": {
+      "source": "starting value: system design",
+      "d_hdp7_at_most": -3
+    },
+    "e2_below_target": {
+      "source": "starting value: system design; min_days chosen in T1-06",
+      "window_days": 14,
+      "min_days": 10,
+      "mean_gap_at_most": -5
+    },
+    "e3_high_cracks": {
+      "source": "starting value: system design; min_baseline_days chosen in T1-06",
+      "baseline_days": 56,
+      "min_baseline_days": 28,
+      "points_above_median": 2
+    },
+    "e4_feed_off": {
+      "source": "starting value: system design; min_baseline_days chosen in T1-06",
+      "baseline_days": 28,
+      "min_baseline_days": 14,
+      "fraction_from_median_above": 0.1
+    },
+    "e5_mortality_up": {
+      "source": "starting value: system design; min_baseline_weeks and min_deaths chosen in T1-06",
+      "baseline_weeks": 8,
+      "min_baseline_weeks": 4,
+      "times_farm_rate": 2,
+      "min_deaths": 2
+    },
+    "e6_weather_stress": {
+      "source": "starting value: system design",
+      "heat_t_max_c": 33,
+      "heat_days": 2,
+      "heat_window_days": 5,
+      "rain_window_days": 3,
+      "heavy_rain_mm": 50,
+      "heavy_rain_mm_source": "PLACEHOLDER: the design only says heavy rain; confirm the daily rainfall that counts"
+    },
+    "e9_feed_changed": {
+      "source": "starting value: system design",
+      "window_days": 14
+    }
+  }
+}
