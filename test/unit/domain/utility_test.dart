@@ -43,7 +43,7 @@ void main() {
   RuledActions ruled({bool referred = false}) => applyRules(
     catalog,
     suddenFeedChange: true,
-    ageWk: 100,
+    ageWk: 111,
     referred: referred,
   );
 
@@ -156,39 +156,134 @@ void main() {
     });
   });
 
-  group('R2 parameters', () {
-    test('R2 every shipped number is from the design or a placeholder', () {
-      final json = readJson(utilityPath);
-      UtilityParams.fromJson(json);
-      final design = <String>[];
-      var placeholders = 0;
-      void walk(Object? node, String path) {
-        if (node is! Map) return;
-        if (node.containsKey('v')) {
-          final source = node['source'] as String;
-          if (source.startsWith('PLACEHOLDER')) {
-            placeholders++;
-          } else {
-            expect(source, 'system design', reason: path);
-            design.add(path);
-          }
-        }
-        node.forEach((k, v) => walk(v, '$path.$k'));
-      }
-
-      walk(json, '');
-      expect(design, [
-        '.horizon_days',
-        '.confidence.tinggi_at_least',
-        '.confidence.sedang_at_least',
-        '.ask.top_below',
-        '.ask.gap_at_most',
-        '.ask.max_per_case',
-        '.ask.feed_unrecorded_days',
-      ]);
-      // 7 dh, 5 penalties, 6 costs, kappa.
-      expect(placeholders, 19);
+  group('R2 extra feed cost', () {
+    final fed = UtilityParams.fromJson({
+      ...utilityJson(
+        deltaH: {
+          'a1': {'c1': val(10)}, // g = 280000
+        },
+        cost: {'a2': 1000},
+      ),
+      'extra_feed_g': {'a1': val(15)},
     });
+    // 15 g * 100 birds * 14 days = 21000 g = 21 kg; at Rp8000: Rp168000.
+    // a1 = .5 * 280000 - 168000 = -28000.
+    double eu(ActionId a, {int birds = 100, int? feed = 8000}) =>
+        expectedUtility(
+          fed,
+          a,
+          _causes,
+          liveBirds: birds,
+          eggPriceRp: 2000,
+          feedPriceRp: feed,
+        );
+    Ranking ranked(int? feed, {int? egg = 2000, bool referred = false}) =>
+        rankActions(
+          fed,
+          ruled(referred: referred),
+          _causes,
+          liveBirds: 100,
+          eggPriceRp: egg,
+          feedPriceRp: feed,
+        );
+
+    test('R2 extra grams times birds, days and feed price', () {
+      expect(eu(ActionId.a1), closeTo(140000 - 168000, 1e-6));
+      // Twice the birds: gain and feed both double.
+      expect(eu(ActionId.a1, birds: 200), closeTo(-56000, 1e-6));
+      // 21 kg at Rp10000 = 210000.
+      expect(eu(ActionId.a1, feed: 10000), closeTo(-70000, 1e-6));
+      // No extra feed: only the fixed cost, with or without a feed price.
+      expect(eu(ActionId.a2, feed: null), -1000);
+      expect(eu(ActionId.a6, feed: null), 0);
+      expect(ids(ranked(8000)).last, ActionId.a1);
+    });
+
+    test('R2 without a feed price nothing is valued, never 0 or a guess', () {
+      for (final feed in [null, 0]) {
+        final r = ranked(feed);
+        expect(r.notRanked, NotRanked.noFeedPrice);
+        expect(ids(r), ActionId.values);
+        expect(r.actions.every((a) => a.eu == null), isTrue);
+        expect(() => eu(ActionId.a1, feed: feed), throwsArgumentError);
+      }
+      expect(ranked(null, egg: null).notRanked, NotRanked.noEggPrice);
+      // A referral never depends on a price.
+      final referred = ranked(null, egg: null, referred: true);
+      expect(referred.notRanked, NotRanked.referred);
+      expect(ids(referred), [ActionId.a4, ActionId.a6]);
+    });
+
+    test('R2 the shipped version 2 charges only A1, for 15 g of feed', () {
+      final v2 = UtilityParams.fromJson(
+        readJson('assets/params/utility_v2.json'),
+      );
+      expect(v2.extraFeedG, {ActionId.a1: 15});
+      expect(v2.costRp.values, everyElement(0));
+      final v1 = UtilityParams.fromJson(
+        readJson('assets/params/utility_v1.json'),
+      );
+      expect(v1.needsFeedPrice, isFalse);
+      expect(
+        (v2.deltaH, v2.penaltyRp, v2.kappaRp).toString(),
+        (v1.deltaH, v1.penaltyRp, v1.kappaRp).toString(),
+      );
+    });
+
+    test('R2 rejects a malformed extra feed', () {
+      for (final bad in <Object?>[
+        null,
+        15,
+        {'a7': val(15)},
+        {'a1': 15},
+        {'a1': val(-1)},
+        {'a1': val(101)},
+      ]) {
+        expect(
+          () => UtilityParams.fromJson({...utilityJson(), 'extra_feed_g': bad}),
+          throwsFormatException,
+          reason: '$bad',
+        );
+      }
+    });
+  });
+
+  group('R2 parameters', () {
+    test(
+      'R2 every number of version 1 is from the design or a placeholder',
+      () {
+        final json = readJson('assets/params/utility_v1.json');
+        UtilityParams.fromJson(json);
+        final design = <String>[];
+        var placeholders = 0;
+        void walk(Object? node, String path) {
+          if (node is! Map) return;
+          if (node.containsKey('v')) {
+            final source = node['source'] as String;
+            if (source.startsWith('PLACEHOLDER')) {
+              placeholders++;
+            } else {
+              expect(source, 'system design', reason: path);
+              design.add(path);
+            }
+          }
+          node.forEach((k, v) => walk(v, '$path.$k'));
+        }
+
+        walk(json, '');
+        expect(design, [
+          '.horizon_days',
+          '.confidence.tinggi_at_least',
+          '.confidence.sedang_at_least',
+          '.ask.top_below',
+          '.ask.gap_at_most',
+          '.ask.max_per_case',
+          '.ask.feed_unrecorded_days',
+        ]);
+        // 7 dh, 5 penalties, 6 costs, kappa.
+        expect(placeholders, 19);
+      },
+    );
 
     test('R2 rejects a malformed file', () {
       final bad = <String, void Function(dynamic)>{

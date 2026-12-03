@@ -12,27 +12,30 @@ import 'generated/schema.dart';
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
 
-  test('a fresh install creates exactly the committed v3 snapshot', () async {
+  test('a fresh install creates exactly the committed v4 snapshot', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     // Fails if the tables changed without a new schema version and snapshot.
-    expect(db.schemaVersion, 3);
-    await verifier.migrateAndValidate(db, 3);
+    expect(db.schemaVersion, 4);
+    await verifier.migrateAndValidate(db, 4);
   });
 
   const farm =
       "INSERT INTO farm (id, farm_id, created_at, updated_at, name) VALUES "
       "('f', 'f', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'Uji')";
 
-  test('D-07 R3 v1 to v3 keeps the farm and adds an unset reminder', () async {
+  test('D-07 R3 v1 to v4 keeps the farm and adds an unset reminder', () async {
     final old = await verifier.schemaAt(1);
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
 
     final row = (await db.farmDao.current())!;
-    expect((row.name, row.reminderMinute), ('Uji', null));
+    expect(
+      (row.name, row.reminderMinute, row.feedPriceRp),
+      ('Uji', null, null),
+    );
     // The check came with the added column.
     await expectLater(
       db.customStatement('UPDATE farm SET reminder_minute = 1440'),
@@ -45,16 +48,16 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 1');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
   });
 
-  test('R3 v2 to v3 keeps the data and adds the empty case tables', () async {
+  test('R3 v2 to v4 keeps the data and adds the empty case tables', () async {
     final old = await verifier.schemaAt(2);
     old.rawDatabase.execute(farm);
     old.rawDatabase.execute('UPDATE farm SET reminder_minute = 600');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
 
     expect((await db.farmDao.current())!.reminderMinute, 600);
     for (final table in <TableInfo<Table, Object?>>[
@@ -74,6 +77,32 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 2');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
+  });
+
+  test('R2 v3 to v4 keeps the data and adds an unset feed price', () async {
+    final old = await verifier.schemaAt(3);
+    old.rawDatabase.execute(farm);
+    old.rawDatabase.execute('UPDATE farm SET egg_price_rp = 2000');
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 4);
+
+    final row = (await db.farmDao.current())!;
+    expect((row.eggPriceRp, row.feedPriceRp), (2000, null));
+    // The check came with the added column: 0 is not a price.
+    await expectLater(
+      db.customStatement('UPDATE farm SET feed_price_rp = 0'),
+      throwsA(anything),
+    );
+    await db.customStatement('UPDATE farm SET feed_price_rp = 8000');
+  });
+
+  test('R2 a v4 step another connection already ran is skipped', () async {
+    final old = await verifier.schemaAt(4);
+    old.rawDatabase.execute('PRAGMA user_version = 3');
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 4);
   });
 }

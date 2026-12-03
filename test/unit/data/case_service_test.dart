@@ -515,6 +515,137 @@ void main() {
     await newer.verify();
   });
 
+  group('R2 R3 feed price', () {
+    Future<void> setPrices({int? egg, int? feed}) => db.farmDao.edit(
+      store.farmId,
+      FarmsCompanion(eggPriceRp: Value(egg), feedPriceRp: Value(feed)),
+    );
+
+    test('R2 R3 A1 pays for its feed, from the price the case keeps', () async {
+      await start(params: fedCaseParams(), price: null);
+      await setPrices(egg: 2000, feed: 8000);
+      await runner().run();
+      final row = await only();
+      expect(row.paramVersion, 'bn:2,actions:2,utility:2,plan:1');
+      final read = await inputs();
+      expect((read.eggPriceRp, read.feedPriceRp), (2000, 8000));
+      final a = (await view()).assessment!;
+      expect(a.notRanked, isNull);
+      // 15 g * birds * 14 days at Rp8000 a kg = Rp1680 a bird. dh(a1, c1) = 8:
+      // gain 8/100 * 14 * 2000 = Rp2240 a bird. No penalty but for c4.
+      final birds = read.liveBirds!;
+      final a1 = a.ranking.singleWhere((r) => r.action == ActionId.a1);
+      expect(
+        a1.eu,
+        closeTo(
+          a.causes[Cause.c1]! * 2240.0 * birds -
+              a.causes[Cause.c4]! * 300000 -
+              1680.0 * birds,
+          1e-6,
+        ),
+      );
+
+      // A later price does not change what was judged.
+      await setPrices(egg: 2300, feed: 9999);
+      await runner().run();
+      expect((await only()).inputsJson, row.inputsJson);
+      expect(
+        jsonEncode(assessmentJson((await service().replay(row.id))!)),
+        row.posteriorJson,
+      );
+      await service().verify();
+    });
+
+    test('R2 R3 ranked only once both prices are set', () async {
+      await start(params: fedCaseParams(), price: null);
+      await runner().run();
+      var a = (await view()).assessment!;
+      expect(a.notRanked, NotRanked.noEggPrice);
+      expect((await inputs()).feedPriceRp, isNull);
+      expect((await only()).inputsJson, isNot(contains('feed_price_rp')));
+
+      // The feed price alone says nothing new yet.
+      await setPrices(feed: 8000);
+      await runner().run();
+      expect(await audit(caseAdviceKind), hasLength(1));
+
+      await setPrices(egg: 2000, feed: 8000);
+      await runner().run();
+      expect((await view()).assessment!.notRanked, isNull);
+      expect((await inputs()).feedPriceRp, 8000);
+      await service().verify();
+    });
+
+    test('R2 R3 without a feed price nothing is ranked or asked', () async {
+      await start(params: fedCaseParams());
+      await runner().run();
+      var a = (await view()).assessment!;
+      expect(a.notRanked, NotRanked.noFeedPrice);
+      expect(a.question, isNull);
+      expect(a.ranking.every((r) => r.eu == null), isTrue);
+      expect(
+        (await view()).actions.map((x) => x.action),
+        contains(ActionId.a1),
+      );
+      await service().verify();
+
+      await setPrices(egg: 2000, feed: 8000);
+      await runner().run();
+      a = (await view()).assessment!;
+      expect(a.notRanked, isNull);
+      expect((await view()).actions.first.eu, isNotNull);
+      await service().verify();
+    });
+
+    test('R2 R3 a price set after the watched days ranks nothing', () async {
+      await start(params: fedCaseParams());
+      await runner().run();
+      final before = (await only()).inputsJson;
+      goTo(40);
+      await setPrices(egg: 2000, feed: 8000);
+      await runner().run();
+      expect((await only()).inputsJson, before);
+      expect((await view()).assessment!.notRanked, NotRanked.noFeedPrice);
+    });
+
+    test('R3 R4 a referral needs no price', () async {
+      await start(params: fedCaseParams(), price: null, deaths: 3);
+      await runner().run();
+      final v = await view();
+      expect(v.row.status, CaseStatus.referred);
+      expect(v.assessment!.notRanked, NotRanked.referred);
+      await service().verify();
+    });
+
+    test('R2 R3 a case of utility version 1 replays as it was', () async {
+      await start();
+      await runner().run();
+      final row = await only();
+      expect(row.paramVersion, 'bn:2,actions:1,utility:1,plan:1');
+      // As stored before there was a feed price.
+      expect(row.inputsJson, isNot(contains('feed_price_rp')));
+      expect(
+        jsonEncode(CaseInputs.fromJson(jsonDecode(row.inputsJson!)).toJson()),
+        row.inputsJson,
+      );
+
+      await ParamStore(
+        db,
+        farmId: store.farmId,
+        blocklist: diskBlocklist(),
+      ).sync(fedCaseParams());
+      await setPrices(egg: 2000, feed: 8000);
+      await runner().run();
+      expect((await only()).inputsJson, row.inputsJson);
+      expect(await audit(caseAdviceKind), hasLength(1));
+      expect(
+        jsonEncode(assessmentJson((await service().replay(row.id))!)),
+        row.posteriorJson,
+      );
+      await service().verify();
+    });
+  });
+
   group('R3 O-01 params that are missing or invalid', () {
     List<ParamFile> without(ParamKind kind) => [
       for (final f in caseParams())

@@ -7,8 +7,8 @@ import 'package:sobat_bebek/domain/reasoning/scenarios.dart';
 
 const scenarioDir = 'test/scenarios';
 const bnPath = 'assets/params/bn_v2.json';
-const actionsPath = 'assets/params/actions_v1.json';
-const utilityPath = 'assets/params/utility_v1.json';
+const actionsPath = 'assets/params/actions_v2.json';
+const utilityPath = 'assets/params/utility_v2.json';
 
 Map<String, dynamic> readJson(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;

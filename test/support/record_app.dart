@@ -67,6 +67,18 @@ List<ParamFile> caseParams() => [
     ),
 ];
 
+/// [caseParams] with the later shipped versions: end of lay at 110 weeks and
+/// A1 paying for its extra feed.
+List<ParamFile> fedCaseParams() => [
+  ...caseParams(),
+  for (final kind in [ParamKind.actions, ParamKind.utility])
+    (
+      kind: kind,
+      version: 2,
+      text: File('assets/params/${kind.code}_v2.json').readAsStringSync(),
+    ),
+];
+
 Blocklist diskBlocklist() => loadBlocklist('.');
 
 /// A word the shipped blocklist rejects, read from the list so that no test

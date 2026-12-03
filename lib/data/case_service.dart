@@ -244,8 +244,8 @@ class CaseService {
   }
 
   /// Assesses the cases still waiting for it, and checks the others against the
-  /// records: new deaths can refer a case whenever they are saved, and an egg
-  /// price set while the case is recent can rank it. A failure of one case is
+  /// records: new deaths can refer a case whenever they are saved, and prices
+  /// set while the case is recent can rank it. A failure of one case is
   /// logged and does not stop the others.
   Future<void> advance() async {
     final cache = <String, _Params>{};
@@ -577,7 +577,8 @@ class CaseService {
   ) async {
     // What the case reads is known from what it stored: nothing is loaded.
     final old = CaseInputs.fromJson(jsonDecode(row.inputsJson!));
-    final referred = _stored(row)!.referral.referred;
+    final stored = _stored(row)!;
+    final referred = stored.referral.referred;
     final days = old.dailyDeaths.length;
     final late = _db.clock.today().isAfter(
       old.deathsFrom.add(_day * (days - 1)),
@@ -591,14 +592,26 @@ class CaseService {
       ];
     }
     final signs = mergeSigns(old.signs, _signs(row));
-    final price = old.eggPriceRp;
+    // Late, advice is no longer refreshed; the referral gate still is.
+    final farm = !late && !referred ? await _db.farmDao.current() : null;
+    // A price is only filled in, never replaced. A null here keeps what was.
+    bool unset(int? price) => price == null || price == 0;
+    final waitsForPrice =
+        stored.notRanked == NotRanked.noEggPrice ||
+        stored.notRanked == NotRanked.noFeedPrice;
+    final egg = unset(old.eggPriceRp) ? farm?.eggPriceRp : null;
     final inputs = old.copyWith(
       dailyDeaths: deaths,
       signs: signs,
-      // Late, advice is no longer refreshed; the referral gate still is.
-      eggPriceRp: !late && !referred && (price == null || price == 0)
-          ? (await _db.farmDao.current())?.eggPriceRp
-          : price,
+      eggPriceRp: egg,
+      // Only for a case waiting for a price: a ranked one did not use it, and
+      // without an egg price it would change nothing yet.
+      feedPriceRp:
+          waitsForPrice &&
+              unset(old.feedPriceRp) &&
+              !(unset(egg) && unset(old.eggPriceRp))
+          ? farm?.feedPriceRp
+          : null,
     );
     return (inputs: inputs, late: late, signsNew: signs != old.signs);
   }
@@ -783,13 +796,15 @@ class CaseService {
     var from = date.subtract(Duration(days: window - 1));
     if (from.isBefore(cohort.arrivalDate)) from = cohort.arrivalDate;
     final length = date.add(Duration(days: window)).difference(from).inDays;
+    final farm = await _db.farmDao.current();
     return CaseInputs(
       startDate: _db.clock.today(),
       // A name that could read as advice is not stored: plans use the fallback.
       cohortName: cohortNameFits(cohort.name) ? cohort.name : '',
       ageWk: days.where((d) => d.date == date).firstOrNull?.ageWk,
       liveBirds: days.lastOrNull?.liveStart,
-      eggPriceRp: (await _db.farmDao.current())?.eggPriceRp,
+      eggPriceRp: farm?.eggPriceRp,
+      feedPriceRp: farm?.feedPriceRp,
       deathsFrom: from,
       dailyDeaths: await _deaths(cohort.id, from, length),
       feedDaysUnrecorded: unrecorded,

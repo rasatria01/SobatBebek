@@ -106,7 +106,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 3,
+    int schema = 4,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -155,7 +155,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 3,
+      'schema_version': 4,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -264,9 +264,12 @@ void main() {
     await prepared.apply(db);
 
     final farm = (await db.farmDao.current())!;
-    expect((farm.name, farm.reminderMinute), ('Lama', null));
+    expect(
+      (farm.name, farm.reminderMinute, farm.feedPriceRp),
+      ('Lama', null, null),
+    );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 3);
+    expect(version.data.values.single, 4);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -343,7 +346,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 4)}),
+        () => with_({manifestEntry: manifest(schema: 5)}),
         BackupProblem.newer,
       ),
       'a newer format': (
@@ -663,6 +666,21 @@ void main() {
       await (await prepare(good, params: caseParams())).apply(db);
       expect(await rows(db), before);
     });
+
+    test(
+      'R2 a v3 backup with cases still restores beside new params',
+      () async {
+        final before = (await db.caseDao.all()).map((c) => c.posteriorJson);
+        final expected = before.toList();
+        final bytes = await tampered(
+          'ALTER TABLE farm DROP COLUMN feed_price_rp; PRAGMA user_version = 3',
+        );
+        final old = zip({...unzip(bytes), manifestEntry: manifest(schema: 3)});
+        await (await prepare(old, params: fedCaseParams())).apply(db);
+        expect((await db.farmDao.current())!.feedPriceRp, isNull);
+        expect((await db.caseDao.all()).map((c) => c.posteriorJson), expected);
+      },
+    );
 
     const now = "'2026-03-10T03:00:00.000Z'";
     String decision(String reason) =>

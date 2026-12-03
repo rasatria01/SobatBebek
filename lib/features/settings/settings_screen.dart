@@ -1,5 +1,5 @@
-// D-07 settings: the evening reminder time and the notification permission, and
-// the way to the backup screen (T1-13).
+// D-07 settings: the evening reminder time and the notification permission, the
+// egg and feed prices R2 ranks with, and the way to the backup screen (T1-13).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,14 +17,47 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => whenReady(
     context,
     ref.watch(reminderMinuteProvider),
-    (minute) => _Settings(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
+    (minute) => whenReady(
+      context,
+      ref.watch(pricesProvider),
+      (prices) =>
+          _Settings(TimeOfDay(hour: minute ~/ 60, minute: minute % 60), prices),
+    ),
   );
 }
 
 class _Settings extends ConsumerWidget {
-  const _Settings(this.time);
+  const _Settings(this.time, this.prices);
 
   final TimeOfDay time;
+  final Prices prices;
+
+  Widget _price(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required int? price,
+    required Future<void> Function(int? rp) save,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      subtitle: Text(
+        price == null || price == 0
+            ? l10n.settingsPriceUnset
+            : l10n.settingsPriceValue(price),
+      ),
+      onTap: () async {
+        final entered = await showDialog<({int? rp})>(
+          context: context,
+          builder: (_) => _PriceDialog(label, price),
+        );
+        if (entered == null || !context.mounted) return;
+        await trySave(context, () => save(entered.rp));
+      },
+    );
+  }
 
   Future<void> _pickTime(BuildContext context, WidgetRef ref) async {
     final controller = ref.read(recordControllerProvider);
@@ -74,6 +107,20 @@ class _Settings extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         children: [
+          _price(
+            context,
+            icon: Icons.egg,
+            label: l10n.settingsEggPrice,
+            price: prices.eggRp,
+            save: ref.read(recordControllerProvider).setEggPrice,
+          ),
+          _price(
+            context,
+            icon: Icons.grass,
+            label: l10n.settingsFeedPrice,
+            price: prices.feedPerKgRp,
+            save: ref.read(recordControllerProvider).setFeedPrice,
+          ),
           ListTile(
             leading: const Icon(Icons.alarm),
             title: Text(l10n.settingsReminderTime),
@@ -92,6 +139,58 @@ class _Settings extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Pops what was entered, an empty field as a null price; nothing on cancel.
+class _PriceDialog extends StatefulWidget {
+  const _PriceDialog(this.label, this.price);
+
+  final String label;
+  final int? price;
+
+  @override
+  State<_PriceDialog> createState() => _PriceDialogState();
+}
+
+class _PriceDialogState extends State<_PriceDialog> {
+  late final _text = TextEditingController(text: widget.price?.toString());
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(widget.label),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CountField(
+            controller: _text,
+            label: l10n.settingsPriceField,
+            autofocus: true,
+          ),
+          Text(l10n.settingsPriceHelp),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (rp: parseCount(_text.text))),
+          child: Text(l10n.settingsPriceSave),
+        ),
+      ],
     );
   }
 }
