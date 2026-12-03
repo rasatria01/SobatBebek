@@ -1,12 +1,42 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'home_screen.dart';
+import '../features/record/cohort_screen.dart';
+import '../features/record/day_screen.dart';
+import '../features/record/event_screen.dart';
+import '../features/record/home_screen.dart';
+import '../features/record/new_cohort_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const HomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'new-cohort',
+            builder: (context, state) => const NewCohortScreen(),
+          ),
+          GoRoute(
+            path: 'cohorts/:id',
+            builder: (context, state) =>
+                CohortScreen(state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'day',
+                builder: (context, state) =>
+                    DayScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'event',
+                builder: (context, state) =>
+                    EventScreen(state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);

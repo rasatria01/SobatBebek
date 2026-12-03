@@ -1,0 +1,100 @@
+// P1 record entry (D-01, D-02, D-03): Riverpod providers and the write
+// controller.
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database.dart';
+import '../../data/open.dart';
+import '../../data/params/param_assets.dart';
+import '../../data/params/param_store.dart';
+import '../../data/record_store.dart';
+import '../../domain/indicators/entry_checks.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = openAppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final paramFilesProvider = FutureProvider<List<ParamFile>>(
+  (ref) => loadParamAssets(rootBundle),
+);
+
+/// The farm, or null before first-run setup. Shipped parameters are synced
+/// before anything else reads the farm.
+final farmProvider = FutureProvider<Farm?>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final files = ref.watch(paramFilesProvider.future);
+  final farm = await db.farmDao.current();
+  if (farm != null) {
+    await ParamStore(db, farmId: farm.id).sync(await files);
+  }
+  return farm;
+});
+
+final recordStoreProvider = FutureProvider<RecordStore>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final farm = await ref.watch(farmProvider.future);
+  return RecordStore(db, farmId: farm!.id);
+});
+
+final cohortsProvider = FutureProvider.autoDispose<List<CohortSummary>>(
+  (ref) async => (await ref.watch(recordStoreProvider.future)).summaries(),
+);
+
+final breedsProvider = FutureProvider.autoDispose<Map<String, String>>(
+  (ref) async => (await ref.watch(recordStoreProvider.future)).breeds(),
+);
+
+typedef DayKey = ({String cohortId, DateTime date});
+
+typedef DayForm = ({DayData day, EntryParams params, RecordStore store});
+
+/// What the day form starts from.
+final dayProvider = FutureProvider.autoDispose.family<DayForm, DayKey>((
+  ref,
+  key,
+) async {
+  final store = await ref.watch(recordStoreProvider.future);
+  return (
+    day: await store.day(key.cohortId, key.date),
+    params: (await store.thresholds()).entry,
+    store: store,
+  );
+});
+
+final eventsProvider = FutureProvider.autoDispose
+    .family<List<FarmEvent>, String>(
+      (ref, cohortId) async =>
+          (await ref.watch(recordStoreProvider.future)).events(cohortId),
+    );
+
+final recordControllerProvider = Provider<RecordController>(
+  RecordController.new,
+);
+
+class RecordController {
+  RecordController(this._ref);
+
+  final Ref _ref;
+
+  /// First run: the one farm row, then its parameters (through [farmProvider]).
+  Future<void> createFarm(String name) async {
+    await _ref
+        .read(databaseProvider)
+        .farmDao
+        .add(FarmsCompanion(name: Value(name.trim())));
+    _ref.invalidate(farmProvider);
+    await _ref.read(farmProvider.future);
+  }
+
+  /// Runs one write and refreshes everything read from the records.
+  Future<void> write(Future<void> Function(RecordStore store) action) async {
+    await action(await _ref.read(recordStoreProvider.future));
+    _ref
+      ..invalidate(cohortsProvider)
+      ..invalidate(dayProvider)
+      ..invalidate(eventsProvider);
+  }
+}

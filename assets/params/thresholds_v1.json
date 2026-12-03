@@ -4,6 +4,11 @@
   "indicators": {
     "min_observed_days": 5
   },
+  "entry": {
+    "source": "PLACEHOLDER: the design only says a sane band; confirm the feed per bird per day to warn outside (P-01)",
+    "feed_g_min": 80,
+    "feed_g_max": 250
+  },
   "curve": {
     "ewma_lambda": 0.3,
     "ewma_initial": 0,

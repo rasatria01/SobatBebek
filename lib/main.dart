@@ -15,5 +15,6 @@ void main() {
     log.error('uncaught', error, stack);
     return true;
   };
-  runApp(const ProviderScope(child: SobatBebekApp()));
+  // A failed load stays on screen instead of being retried behind it.
+  runApp(ProviderScope(retry: (_, _) => null, child: const SobatBebekApp()));
 }

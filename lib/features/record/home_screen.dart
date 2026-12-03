@@ -1,0 +1,163 @@
+// P1 record entry (D-01, D-02): first-run farm setup and the cohort list.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/record_store.dart';
+import '../../l10n/app_localizations.dart';
+import 'providers.dart';
+import 'widgets.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => whenReady(
+    context,
+    ref.watch(farmProvider),
+    (farm) => farm == null ? const _FarmSetup() : const _CohortList(),
+  );
+}
+
+class _FarmSetup extends ConsumerStatefulWidget {
+  const _FarmSetup();
+
+  @override
+  ConsumerState<_FarmSetup> createState() => _FarmSetupState();
+}
+
+class _FarmSetupState extends ConsumerState<_FarmSetup> {
+  final _name = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final controller = ref.read(recordControllerProvider);
+    await trySave(context, () => controller.createFarm(_name.text));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FormScaffold(
+      title: l10n.appTitle,
+      buttonLabel: l10n.farmStart,
+      onPressed: _busy || _name.text.trim().isEmpty ? null : _save,
+      children: [
+        Text(l10n.farmIntro),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: l10n.farmName,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CohortList extends ConsumerStatefulWidget {
+  const _CohortList();
+
+  @override
+  ConsumerState<_CohortList> createState() => _CohortListState();
+}
+
+class _CohortListState extends ConsumerState<_CohortList> {
+  // The app may come back on another day: "recorded today" is read again.
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(cohortsProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // starts listening
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return whenReady(context, ref.watch(cohortsProvider), (all) {
+      final open = all.where((s) => s.cohort.closedAt == null);
+      final closed = all.where((s) => s.cohort.closedAt != null);
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.appTitle)),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 88),
+          children: [
+            if (open.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(l10n.cohortsEmpty, textAlign: TextAlign.center),
+              ),
+            for (final s in open) _OpenCohort(s),
+            if (closed.isNotEmpty) ListTile(title: Text(l10n.cohortsClosed)),
+            for (final s in closed)
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(s.cohort.name),
+                onTap: () => context.push('/cohorts/${s.cohort.id}'),
+              ),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/new-cohort'),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.cohortNew),
+        ),
+      );
+    });
+  }
+}
+
+class _OpenCohort extends StatelessWidget {
+  const _OpenCohort(this.summary);
+
+  final CohortSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final (:cohort, :live, :ageWk, :recordedToday) = summary;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: ListTile(
+        leading: Icon(
+          recordedToday ? Icons.check_circle : Icons.radio_button_unchecked,
+        ),
+        title: Text(cohort.name),
+        subtitle: Text(
+          [
+            l10n.liveBirds(live),
+            if (ageWk != null) l10n.ageWeeks(ageWk),
+            recordedToday ? l10n.recordedToday : l10n.notRecordedToday,
+          ].join('\n'),
+        ),
+        trailing: IconButton(
+          tooltip: l10n.cohortDetails,
+          icon: const Icon(Icons.more_horiz),
+          onPressed: () => context.push('/cohorts/${cohort.id}'),
+        ),
+        onTap: () => context.push('/cohorts/${cohort.id}/day'),
+      ),
+    );
+  }
+}
