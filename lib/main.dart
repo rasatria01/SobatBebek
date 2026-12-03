@@ -1,0 +1,19 @@
+import 'dart:ui';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app/app.dart';
+import 'core/logger.dart';
+
+void main() {
+  // Uncaught errors can carry request URLs or headers, so they are redacted too.
+  final log = Logger();
+  FlutterError.onError = (details) =>
+      log.error(details.exceptionAsString(), null, details.stack);
+  PlatformDispatcher.instance.onError = (error, stack) {
+    log.error('uncaught', error, stack);
+    return true;
+  };
+  runApp(const ProviderScope(child: SobatBebekApp()));
+}
