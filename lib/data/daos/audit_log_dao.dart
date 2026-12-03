@@ -10,6 +10,10 @@ class AuditLogDao extends DatabaseAccessor<AppDatabase> {
   Future<void> insert(AuditEntriesCompanion entry) =>
       into(attachedDatabase.auditEntries).insert(entry);
 
+  Future<List<AuditEntry>> ofKind(String kind) => (select(
+    attachedDatabase.auditEntries,
+  )..where((t) => t.kind.equals(kind))).get();
+
   /// Oldest first; [refId] narrows to one referenced object.
   Future<List<AuditEntry>> entries({String? refId}) {
     final query = select(attachedDatabase.auditEntries)

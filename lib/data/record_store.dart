@@ -87,6 +87,17 @@ List<String> confirmedFlags(DailyRecord r) => [
 bool takesDefaults(DailyRecord? r) =>
     r == null || _flags(r).contains(eventOnlyFlag);
 
+/// A stored record as the indicators read it.
+DayInput dayInput(DailyRecord r) => (
+  date: r.date,
+  eggsWhole: r.eggsWhole,
+  eggsCracked: r.eggsCracked,
+  feedKg: r.feedKg,
+  deaths: r.deaths,
+  culls: r.culls,
+  added: r.added,
+);
+
 /// Birds in minus birds out; a null count moves none.
 int _net(int? added, int? deaths, int? culls) =>
     (added ?? 0) - (deaths ?? 0) - (culls ?? 0);
@@ -507,16 +518,7 @@ class RecordStore {
       closedDate: null,
     ),
     records: [
-      for (final r in records)
-        (
-          date: r.date,
-          eggsWhole: r.eggsWhole,
-          eggsCracked: r.eggsCracked,
-          feedKg: r.feedKg,
-          deaths: r.deaths,
-          culls: r.culls,
-          added: r.added,
-        ),
+      for (final r in records) dayInput(r),
       for (final MapEntry(key: date, value: v) in extra.entries)
         (
           date: date,

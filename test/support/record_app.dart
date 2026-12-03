@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/app/app.dart';
+import 'package:sobat_bebek/app/notifications.dart';
 import 'package:sobat_bebek/core/clock.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
@@ -31,7 +32,12 @@ final yesterday = DateTime.utc(2026, 3, 9);
 
 /// The shipped parameter files, read from disk: host tests only.
 List<ParamFile> diskParams() => [
-  for (final kind in [ParamKind.bn, ParamKind.curves, ParamKind.thresholds])
+  for (final kind in [
+    ParamKind.alerts,
+    ParamKind.bn,
+    ParamKind.curves,
+    ParamKind.thresholds,
+  ])
     (
       kind: kind,
       version: 1,
@@ -95,12 +101,14 @@ Future<void> pickDay(WidgetTester tester, String label, int day) async {
   );
 }
 
-/// The app. [params] replaces the asset bundle, [pickCsv] the file picker.
+/// The app. [params] replaces the asset bundle, [pickCsv] the file picker and
+/// [notifications] the phone's.
 Future<void> pumpRecordApp(
   WidgetTester tester,
   AppDatabase db, {
   List<ParamFile>? params,
   Future<PickedCsv?> Function()? pickCsv,
+  AlertNotifier? notifications,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -110,6 +118,8 @@ Future<void> pumpRecordApp(
         if (params != null)
           paramFilesProvider.overrideWith((ref) async => params),
         if (pickCsv != null) csvPickerProvider.overrideWithValue(pickCsv),
+        if (notifications != null)
+          alertNotifierProvider.overrideWithValue(notifications),
       ],
       child: const SobatBebekApp(),
     ),

@@ -1,9 +1,14 @@
 // P1 record entry (D-01, D-02, D-03): Riverpod providers and the write
 // controller.
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/notifications.dart';
+import '../../core/logger.dart';
+import '../../data/daily_runner.dart';
 import '../../data/database.dart';
 import '../../data/open.dart';
 import '../../data/params/param_assets.dart';
@@ -37,6 +42,13 @@ final recordStoreProvider = FutureProvider<RecordStore>((ref) async {
   final db = ref.watch(databaseProvider);
   final farm = await ref.watch(farmProvider.future);
   return RecordStore(db, farmId: farm!.id);
+});
+
+final dailyRunnerProvider = FutureProvider<DailyRunner>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final notifier = ref.watch(alertNotifierProvider);
+  final farm = await ref.watch(farmProvider.future);
+  return DailyRunner(db, farmId: farm!.id, notify: notifier.show);
 });
 
 final cohortsProvider = FutureProvider.autoDispose<List<CohortSummary>>(
@@ -89,12 +101,25 @@ class RecordController {
     await _ref.read(farmProvider.future);
   }
 
-  /// Runs one write and refreshes everything read from the records.
+  /// Runs one write, refreshes everything read from the records and starts the
+  /// daily run (O-01). Every write of records, events or cohorts comes here.
   Future<void> write(Future<void> Function(RecordStore store) action) async {
     await action(await _ref.read(recordStoreProvider.future));
     _ref
       ..invalidate(cohortsProvider)
       ..invalidate(dayProvider)
       ..invalidate(eventsProvider);
+    // Not awaited: the write is done, whatever happens to the run.
+    unawaited(recompute());
+  }
+
+  /// The daily run, once there is a farm; a failure is logged, never thrown.
+  Future<void> recompute() async {
+    try {
+      if (await _ref.read(farmProvider.future) == null) return;
+      await (await _ref.read(dailyRunnerProvider.future)).run();
+    } catch (error, stack) {
+      Logger().error('daily run failed', error, stack);
+    }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Starting values chosen in T1-10; tuned on the backtest (OD-02).",
+  "alert_max_age_days": 2,
+  "drop_max_gap_days": 7,
+  "calibration_min_clean_weeks": 4
+}
