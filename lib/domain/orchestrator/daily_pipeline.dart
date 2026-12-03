@@ -77,6 +77,7 @@ typedef CohortResult = ({
   List<DayIndicators> days,
   List<DayStatus> statuses, // one per entry of days
   DropAlert? alert, // one that is due and not raised yet
+  DropAlert? newCase, // a drop that has no case yet (R3)
 });
 
 typedef PipelineResult = ({
@@ -89,6 +90,10 @@ typedef PipelineResult = ({
 /// k is fitted once per breed, the first time enough clean weeks exist, and is
 /// kept from then on, so that a later decline cannot become the new normal. A
 /// week counts only once the whole clean window after it has passed.
+///
+/// [cased] holds the alert days of the cases of each cohort id. A drop gets one
+/// case, on the same terms as it gets one alert, but counted apart: a case does
+/// not wait for the notification.
 PipelineResult runDailyPipeline({
   required DateTime today,
   required List<PipelineCohort> cohorts,
@@ -96,6 +101,7 @@ PipelineResult runDailyPipeline({
   required CurveParams curve,
   required EvidenceParams evidence,
   required AlertParams alerts,
+  Map<String, Set<DateTime>> cased = const {},
 }) {
   final days = {
     for (final c in cohorts)
@@ -140,6 +146,32 @@ PipelineResult runDailyPipeline({
       ),
   };
 
+  DropAlert? drop(PipelineCohort c, Set<DateTime> done) {
+    // Nothing is left to act on in a closed cohort.
+    if (c.cohort.closedDate != null) return null;
+    final date = dueAlert(
+      days: days[c.id]!,
+      statuses: statuses[c.id]!,
+      alerted: done,
+      notBefore: today.subtract(Duration(days: alerts.maxAgeDays)),
+      maxGapDays: alerts.maxGapDays,
+    );
+    if (date == null) return null;
+    final day = days[c.id]!.firstWhere((d) => d.date == date);
+    return (
+      date: date,
+      sudden: isSuddenDrop(day.dHdp7, curve),
+      evidence: computeEvidence(
+        date: date,
+        days: days[c.id]!,
+        statuses: statuses[c.id]!,
+        farmCohorts: days.values,
+        events: c.events,
+        params: evidence,
+      ),
+    );
+  }
+
   return (
     cohorts: [
       for (final c in cohorts)
@@ -147,31 +179,8 @@ PipelineResult runDailyPipeline({
           id: c.id,
           days: days[c.id]!,
           statuses: statuses[c.id]!,
-          alert: () {
-            // Nothing is left to act on in a closed cohort.
-            if (c.cohort.closedDate != null) return null;
-            final date = dueAlert(
-              days: days[c.id]!,
-              statuses: statuses[c.id]!,
-              alerted: c.alerted,
-              notBefore: today.subtract(Duration(days: alerts.maxAgeDays)),
-              maxGapDays: alerts.maxGapDays,
-            );
-            if (date == null) return null;
-            final day = days[c.id]!.firstWhere((d) => d.date == date);
-            return (
-              date: date,
-              sudden: isSuddenDrop(day.dHdp7, curve),
-              evidence: computeEvidence(
-                date: date,
-                days: days[c.id]!,
-                statuses: statuses[c.id]!,
-                farmCohorts: days.values,
-                events: c.events,
-                params: evidence,
-              ),
-            );
-          }(),
+          alert: drop(c, c.alerted),
+          newCase: drop(c, cased[c.id] ?? const {}),
         ),
     ],
     fitted: fitted,

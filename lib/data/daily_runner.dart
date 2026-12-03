@@ -6,6 +6,11 @@
 // a failure here cannot lose a record. The next run starts again from the raw
 // records and catches up.
 //
+// Each drop, and each day of sudden deaths, also opens a case (R3). That is kept
+// apart from the warning: a case that cannot be opened or assessed never holds a
+// warning back. A referred case (R4) gets a warning of its own, remembered the
+// same way.
+//
 // An alert is remembered as an audit_log entry whose ref_id names the cohort
 // and the day, written once the notification has been handed to the phone. One
 // that could not be shown is tried again on the next run.
@@ -18,8 +23,13 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../domain/curve/curve.dart';
 import '../domain/evidence/evidence.dart';
+import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
+import '../domain/orchestrator/planner.dart';
+import '../domain/reasoning/referral.dart';
 import '../domain/record_types.dart';
+import '../domain/safety/blocklist.dart';
+import 'case_service.dart';
 import 'converters.dart';
 import 'database.dart';
 import 'params/param_content.dart';
@@ -40,7 +50,23 @@ typedef AlertNotice = ({
   double? drop, // points of HDP7 lost in a week, when the drop rule holds
 });
 
+/// What a referral warning (R4) says is made from this. It carries no advice
+/// but to reach a vet.
+typedef ReferralNotice = ({
+  String caseId,
+  String cohortId,
+  String? cohortName, // null for a name that may not be shown
+  bool sameDay, // also contact Puskeswan or Dinas Peternakan today
+});
+
 typedef _Due = ({AlertNotice notice, String payload});
+
+typedef _Run = ({
+  List<_Due> due,
+  List<NewCase> cases,
+  EvidenceSet Function(String cohortId, DateTime date) evidenceAt,
+  String version,
+});
 
 const _date = LocalDateConverter();
 
@@ -49,14 +75,22 @@ class DailyRunner {
     this._db, {
     required this.farmId,
     required this._notify,
+    this.blocklist,
+    this.refer,
     Logger? log,
   }) : _log = log ?? Logger();
+
+  /// For the action catalog of the cases (R3). Without it they stay unassessed.
+  final Blocklist? blocklist;
 
   final AppDatabase _db;
   final String farmId;
 
   /// False if the notification could not be shown.
   final Future<bool> Function(AlertNotice) _notify;
+
+  /// As for a drop warning, for a referral; null raises none.
+  final Future<bool> Function(ReferralNotice)? refer;
   final Logger _log;
 
   Future<void> _last = Future.value();
@@ -74,7 +108,12 @@ class DailyRunner {
   }
 
   Future<void> _run() async {
-    final (due, version) = await _db.transaction(_recompute);
+    final (:due, :cases, :evidenceAt, :version) = await _db.transaction(
+      _recompute,
+    );
+    // Before the warnings, so that a case is there when one is tapped.
+    await _runCases(cases, evidenceAt, version);
+    await _raiseReferrals();
     for (final alert in due) {
       try {
         final refId =
@@ -94,7 +133,87 @@ class DailyRunner {
     }
   }
 
-  Future<(List<_Due>, String)> _recompute() async {
+  Future<void> _runCases(
+    List<NewCase> found,
+    EvidenceSet Function(String cohortId, DateTime date) evidenceAt,
+    String version,
+  ) async {
+    final service = CaseService(
+      _db,
+      farmId: farmId,
+      blocklist: blocklist,
+      log: _log,
+    );
+    for (final one in found) {
+      try {
+        await service.openFromAlert(one);
+      } catch (error, stack) {
+        _log.error('case not opened', error, stack);
+      }
+    }
+    try {
+      for (final (:cohortId, :date) in await service.uncoveredDeaths()) {
+        await service.openFromDeaths(
+          cohortId: cohortId,
+          date: date,
+          evidence: evidenceAt(cohortId, date),
+          paramVersion: version,
+        );
+      }
+    } catch (error, stack) {
+      _log.error('sudden deaths not checked', error, stack);
+    }
+    try {
+      await service.advance();
+    } catch (error, stack) {
+      _log.error('cases not advanced', error, stack);
+    }
+  }
+
+  /// Warns of every referral not warned of yet, and once more when it comes to
+  /// need the same-day contact. One that cannot be shown is tried again.
+  Future<void> _raiseReferrals() async {
+    final send = refer;
+    if (send == null) return;
+    try {
+      for (final referral in await _db.referralDao.all()) {
+        try {
+          final row = await _db.caseDao.byId(referral.caseId);
+          if (row == null || row.status == CaseStatus.closed) continue;
+          final rules = (jsonDecode(referral.ruleIds) as List).cast<String>();
+          final sameDay = rules.contains(ReferralRule.suddenDeaths.code);
+          final refId = sameDay ? '${row.id}/same_day' : row.id;
+          if (await _db.auditLogDao.has(referralNoticeKind, refId)) continue;
+          final name = (await _db.cohortDao.byId(row.cohortId))?.name;
+          final shown = await send((
+            caseId: row.id,
+            cohortId: row.cohortId,
+            cohortName:
+                name != null &&
+                    cohortNameFits(name) &&
+                    blocklist?.isBlocked(name) == false
+                ? name
+                : null,
+            sameDay: sameDay,
+          ));
+          if (!shown) continue;
+          await AuditLogWriter(_db).appendOnce(
+            farmId: farmId,
+            kind: referralNoticeKind,
+            refId: refId,
+            paramVersion: row.paramVersion,
+            payload: jsonEncode({'case_id': row.id, 'rules': rules}),
+          );
+        } catch (error, stack) {
+          _log.error('referral warning not raised', error, stack);
+        }
+      }
+    } catch (error, stack) {
+      _log.error('referrals not read', error, stack);
+    }
+  }
+
+  Future<_Run> _recompute() async {
     final store = ParamStore(_db, farmId: farmId);
     final versions = <String>[];
     Future<T> params<T extends ParamContent>(ParamKind kind) async {
@@ -144,13 +263,20 @@ class DailyRunner {
       ));
     }
 
+    final cased = <String, Set<DateTime>>{};
+    for (final c in await _db.caseDao.all()) {
+      if (c.alertDate case final date?) (cased[c.cohortId] ??= {}).add(date);
+    }
+
+    final today = _db.clock.today();
     final result = runDailyPipeline(
-      today: _db.clock.today(),
+      today: today,
       cohorts: inputs,
       indicators: thresholds.indicators,
       curve: thresholds.curve,
       evidence: bn.evidence,
       alerts: alerts.alerts,
+      cased: cased,
     );
 
     for (final MapEntry(key: breedId, value: k) in result.fitted.entries) {
@@ -168,8 +294,21 @@ class DailyRunner {
     }
 
     final due = <_Due>[];
+    final found = <NewCase>[];
     for (final c in result.cohorts) {
       await _writeIndicators(c);
+      if (c.newCase case final drop?) {
+        found.add((
+          cohortId: c.id,
+          date: drop.date,
+          evidence: drop.evidence,
+          days: c.days,
+          statuses: c.statuses,
+          notBefore: today.subtract(Duration(days: alerts.alerts.maxAgeDays)),
+          maxGapDays: alerts.alerts.maxGapDays,
+          paramVersion: version,
+        ));
+      }
       final alert = c.alert;
       if (alert == null) continue;
       final i = c.days.indexWhere((d) => d.date == alert.date);
@@ -189,11 +328,23 @@ class DailyRunner {
           'expected': status.expected,
           'ewma': status.ewma,
           'status': status.status?.code,
-          'evidence': _evidenceJson(alert.evidence),
+          'evidence': evidenceJson(alert.evidence),
         }),
       ));
     }
-    return (due, version);
+    EvidenceSet evidenceAt(String cohortId, DateTime date) {
+      final c = result.cohorts.firstWhere((c) => c.id == cohortId);
+      return computeEvidence(
+        date: date,
+        days: c.days,
+        statuses: c.statuses,
+        farmCohorts: [for (final c in result.cohorts) c.days],
+        events: inputs.firstWhere((i) => i.id == cohortId).events,
+        params: bn.evidence,
+      );
+    }
+
+    return (due: due, cases: found, evidenceAt: evidenceAt, version: version);
   }
 
   /// Writes the days that differ from the cache, so the rows before the
@@ -259,18 +410,3 @@ class DailyRunner {
     }
   }
 }
-
-Map<String, Object?> _evidenceJson(EvidenceSet e) => {
-  for (final (name, value) in [
-    ('e1', e.e1),
-    ('e2', e.e2),
-    ('e3', e.e3),
-    ('e4', e.e4),
-    ('e5', e.e5),
-    ('e6', e.e6),
-    ('e7', e.e7),
-    ('e8', e.e8),
-    ('e9', e.e9),
-  ])
-    name: {'abnormal': value.abnormal, 'inputs': value.inputs},
-};

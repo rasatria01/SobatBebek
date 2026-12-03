@@ -1,7 +1,10 @@
-// Schema v1 (T1-03). Raw records are the source of truth; indicator_daily is a
+// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases). Raw records are the source of truth; indicator_daily is a
 // recomputable cache. NULL means unobserved, never 0.
 import 'package:drift/drift.dart';
 
+import '../domain/reasoning/bn.dart';
+import '../domain/reasoning/catalog.dart';
+import '../domain/reasoning/utility.dart';
 import '../domain/record_types.dart';
 import 'converters.dart';
 
@@ -228,4 +231,153 @@ class AuditEntries extends Table with RecordColumns {
   TextColumn get payloadHash => text()();
   TextColumn get model => text().nullable()(); // null when no LLM was used
   TextColumn get paramVersion => text().nullable()();
+}
+
+/// R3 (schema v3): one diagnosis of one cohort. evidence_json is written at
+/// opening; inputs_json and posterior_json once assessed, and together with
+/// the versions in param_version they reproduce the ranking.
+// The system design calls the table "case"; that is a Dart and SQL keyword the
+// drift migration tooling cannot generate code for, hence "cases".
+// One case per cohort and alert day, whoever opens it: the app or the job.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX case_alert_day ON cases (cohort_id, alert_date) '
+  'WHERE deleted_at IS NULL',
+)
+@DataClassName('CaseRecord')
+class Cases extends Table with RecordColumns {
+  @override
+  String get tableName => 'cases';
+
+  TextColumn get cohortId => text().references(Cohorts, #id)();
+  DateTimeColumn get openedAt => dateTime().map(const UtcConverter())();
+  TextColumn get trigger =>
+      text().map(const CodedConverter(CaseTrigger.values))();
+  // Null for a case that no alert opened.
+  TextColumn get alertDate =>
+      text().map(const LocalDateConverter()).nullable()();
+  TextColumn get status =>
+      text().map(const CodedConverter(CaseStatus.values))();
+  TextColumn get evidenceJson => text()();
+  TextColumn get inputsJson => text().nullable()();
+  TextColumn get posteriorJson => text().nullable()();
+  TextColumn get paramVersion => text()();
+  // What the farmer reported, kept even while the case cannot be judged.
+  TextColumn get signsJson => text().nullable()();
+  // The version of the reasoning code that made the result; null until judged.
+  IntColumn get engineVersion => integer().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (alert_date IS date(alert_date))',
+  ];
+}
+
+/// R3: every result a case has had. Append-only (see append_only.drift).
+@DataClassName('CaseRevision')
+class CaseRevisions extends Table with RecordColumns {
+  @override
+  String get tableName => 'case_revision';
+
+  TextColumn get caseId => text().references(Cases, #id)();
+  TextColumn get inputsJson => text()();
+  TextColumn get posteriorJson => text()();
+  TextColumn get paramVersion => text()();
+  IntColumn get engineVersion => integer()();
+}
+
+/// R2, R3: the actions offered for a case. plan_json holds only the values of
+/// the template's placeholders; the text is filled and scanned when read.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX recommendation_rank ON recommendation (case_id, rank) '
+  'WHERE deleted_at IS NULL',
+)
+@DataClassName('Recommendation')
+class Recommendations extends Table with RecordColumns {
+  @override
+  String get tableName => 'recommendation';
+
+  TextColumn get caseId => text().references(Cases, #id)();
+  IntColumn get rank => integer()();
+  TextColumn get actionId =>
+      text().map(const CodedConverter(ActionId.values))();
+  RealColumn get eu => real().nullable()(); // null when not ranked
+  TextColumn get confidence =>
+      text().map(const CodedConverter(Confidence.values)).nullable()();
+  TextColumn get planJson => text()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (rank > 0)'];
+}
+
+/// R4: which rules fired is always kept.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX referral_case ON referral (case_id) '
+  'WHERE deleted_at IS NULL',
+)
+@DataClassName('ReferralRow')
+class Referrals extends Table with RecordColumns {
+  @override
+  String get tableName => 'referral';
+
+  TextColumn get caseId => text().references(Cases, #id)();
+  TextColumn get ruleIds => text()(); // JSON list of rule codes
+  TextColumn get pdfPath => text().nullable()();
+  DateTimeColumn get sharedAt =>
+      dateTime().map(const UtcConverter()).nullable()();
+}
+
+/// O-05.
+@DataClassName('Decision')
+class Decisions extends Table with RecordColumns {
+  @override
+  String get tableName => 'decision';
+
+  TextColumn get caseId => text().references(Cases, #id)();
+  TextColumn get choice =>
+      text().map(const CodedConverter(DecisionChoice.values))();
+  TextColumn get actionId =>
+      text().map(const CodedConverter(ActionId.values)).nullable()();
+  TextColumn get reason => text().nullable()(); // the farmer's own words
+  DateTimeColumn get decidedAt => dateTime().map(const UtcConverter())();
+}
+
+/// O-05: one check of a decision. Null is unknown, as when records are missing.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX outcome_check ON outcome (decision_id, check_day) '
+  'WHERE deleted_at IS NULL',
+)
+@DataClassName('Outcome')
+class Outcomes extends Table with RecordColumns {
+  @override
+  String get tableName => 'outcome';
+
+  TextColumn get decisionId => text().references(Decisions, #id)();
+  IntColumn get checkDay => integer()();
+  RealColumn get hdp7Before => real().named('hdp7_before').nullable()();
+  RealColumn get hdp7After => real().named('hdp7_after').nullable()();
+  RealColumn get residualDelta => real().nullable()();
+  BoolColumn get recovered => boolean().nullable()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (check_day > 0)'];
+}
+
+/// K4 Beta counts per action and cause.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX learning_count_pair ON learning_count '
+  '(farm_id, action_id, cause_id) WHERE deleted_at IS NULL',
+)
+@DataClassName('LearningCount')
+class LearningCounts extends Table with RecordColumns {
+  @override
+  String get tableName => 'learning_count';
+
+  TextColumn get actionId =>
+      text().map(const CodedConverter(ActionId.values))();
+  TextColumn get causeId => text().map(const CodedConverter(Cause.values))();
+  RealColumn get alpha => real()();
+  RealColumn get beta => real()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (alpha >= 0 AND beta >= 0)'];
 }

@@ -1,0 +1,864 @@
+// R3 case service, data side: opens a case from a drop alert (O-01), runs
+// K1, K3, R4 and R2 over it, takes the follow-up answer (K-02) and what the
+// farmer reports, and reads cases back for the screens. Offline, no LLM.
+//
+// Sudden deaths open a case too, with or without a drop.
+//
+// A case stores its evidence when opened, and its inputs, result, parameter
+// versions and engine version once assessed, with every such result kept in
+// case_revision. Later changes are judged under the parameter versions it was
+// first assessed with. Results are read as stored. A referral is never taken
+// back.
+//
+// A case that cannot be assessed (parameters missing or invalid) stays open and
+// is tried again on every run. That is "not judged", never "all clear".
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show setEquals;
+
+import '../core/audit_log.dart';
+import '../core/clock.dart';
+import '../core/logger.dart';
+import '../domain/curve/status.dart';
+import '../domain/evidence/evidence.dart';
+import '../domain/indicators/indicators.dart';
+import '../domain/orchestrator/case_pipeline.dart';
+import '../domain/orchestrator/daily_pipeline.dart';
+import '../domain/orchestrator/planner.dart';
+import '../domain/reasoning/bn.dart';
+import '../domain/reasoning/catalog.dart';
+import '../domain/reasoning/referral.dart';
+import '../domain/reasoning/utility.dart';
+import '../domain/reasoning/voi.dart';
+import '../domain/record_types.dart';
+import '../domain/safety/blocklist.dart';
+import 'converters.dart';
+import 'database.dart';
+import 'params/param_content.dart';
+import 'params/param_store.dart';
+import 'record_store.dart';
+
+/// A case was opened; ref_id is the case.
+const caseOpenKind = 'case_open';
+
+/// Advice or a referral was given or changed; ref_id is the case and the hash
+/// covers its evidence, inputs, posterior and recommendations.
+const caseAdviceKind = 'case_advice';
+
+/// A referral warning was given to the phone; ref_id is the case, with
+/// "/same_day" for one that also asks for the same-day contact.
+const referralNoticeKind = 'referral_notice';
+
+/// A case could not be judged: parameters are missing or do not load, it cannot
+/// be ranked, or newer code would drop a referral it has. The screen must then
+/// send the farmer to a vet or Puskeswan, never show nothing. [cause] is for
+/// the log.
+class CaseNotJudged implements Exception {
+  const CaseNotJudged(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'CaseNotJudged: $cause';
+}
+
+/// A drop that needs a case, as the daily run found it.
+typedef NewCase = ({
+  String cohortId,
+  DateTime date,
+  EvidenceSet evidence,
+  List<DayIndicators> days,
+  List<DayStatus> statuses,
+  DateTime notBefore,
+  int maxGapDays,
+  String paramVersion, // of the evidence
+});
+
+/// One offered action with its test plan, filled in.
+typedef CaseAction = ({
+  int rank,
+  ActionId action,
+  String title,
+  String plan,
+  PlanValues values,
+  double? eu,
+  Confidence? confidence,
+});
+
+typedef CaseView = ({
+  CaseRecord row,
+  Map<EvidenceId, Evidence> evidence, // as it was when the case opened
+  /// Null while the case could not be judged. Its referral.unchecked lists the
+  /// rules that could not be ruled out.
+  CaseAssessment? assessment,
+  List<CaseAction> actions, // by rank; not a ranking if assessment.notRanked
+});
+
+typedef _Params = ({
+  BnContent bn,
+  ActionCatalog catalog,
+  UtilityParams? utility,
+  PlanParams plan,
+  String version,
+});
+
+const _date = LocalDateConverter();
+const _day = Duration(days: 1);
+
+bool _withReferral(ActionId a) => a == ActionId.a4 || a == ActionId.a6;
+
+/// The higher of two death counts; null only if neither is known.
+int? _higher(int? a, int? b) => a == null || (b != null && b > a) ? b : a;
+
+class CaseService {
+  CaseService(
+    this._db, {
+    required this.farmId,
+    this.blocklist,
+    this.engineVersion = caseEngineVersion,
+    Logger? log,
+  }) : _log = log ?? Logger();
+
+  /// [caseEngineVersion]; a test passes a later one.
+  final int engineVersion;
+
+  final AppDatabase _db;
+  final String farmId;
+
+  /// Needed for the action catalog.
+  final Blocklist? blocklist;
+  final Logger _log;
+
+  late final _store = ParamStore(_db, farmId: farmId, blocklist: blocklist);
+  late final _records = RecordStore(_db, farmId: farmId);
+
+  /// Opens the case of a drop, with its evidence; null if the drop has one.
+  Future<String?> openFromAlert(NewCase found) => _db.transaction(() async {
+    // Asked again under the write lock: the app and the job (D-07) both run.
+    final cased = {
+      for (final c in await _db.caseDao.all())
+        if (c.cohortId == found.cohortId) ?c.alertDate,
+    };
+    final due = dueAlert(
+      days: found.days,
+      statuses: found.statuses,
+      alerted: cased,
+      notBefore: found.notBefore,
+      maxGapDays: found.maxGapDays,
+    );
+    return due == null
+        ? null
+        : _open(found.cohortId, found.date, found.evidence, found.paramVersion);
+  });
+
+  /// The days with sudden deaths (R4) that no case reads yet, at most one per
+  /// cohort: the latest, among those recent enough for one case to read them
+  /// all. Throws [CaseNotJudged] if the limit cannot be loaded.
+  Future<List<({String cohortId, DateTime date})>> uncoveredDeaths() async {
+    final params = await _activeParams();
+    final limit = params.catalog.referral.suddenDeathsAtLeast;
+    final window = params.plan.deathsWindowDays;
+    final today = _db.clock.today();
+    final since = today.subtract(Duration(days: window - 1));
+    final found = <({String cohortId, DateTime date})>[];
+    for (final cohort in await _db.cohortDao.all()) {
+      DateTime? latest;
+      for (final r in await _db.dailyRecordDao.forCohort(cohort.id)) {
+        if ((r.deaths ?? 0) >= limit &&
+            !r.date.isBefore(since) &&
+            !r.date.isAfter(today) &&
+            !await _covered(cohort.id, r.date, window)) {
+          latest = r.date;
+        }
+      }
+      if (latest != null) found.add((cohortId: cohort.id, date: latest));
+    }
+    return found;
+  }
+
+  /// Opens the case of a day of sudden deaths; null if a case reads that day.
+  Future<String?> openFromDeaths({
+    required String cohortId,
+    required DateTime date,
+    required EvidenceSet evidence,
+    required String paramVersion,
+  }) => _db.transaction(() async {
+    final window = (await _activeParams()).plan.deathsWindowDays;
+    return await _covered(cohortId, date, window)
+        ? null
+        : _open(cohortId, date, evidence, paramVersion);
+  });
+
+  /// Whether a case of the cohort reads the deaths of [date]; [window] stands in
+  /// for one not judged yet.
+  Future<bool> _covered(String cohortId, DateTime date, int window) async {
+    for (final c in await _db.caseDao.all()) {
+      if (c.cohortId != cohortId || c.status == CaseStatus.closed) continue;
+      final inputs = c.inputsJson;
+      if (inputs == null) {
+        if (date.difference(_dateOf(c)).inDays.abs() < window) return true;
+        continue;
+      }
+      final read = CaseInputs.fromJson(jsonDecode(inputs));
+      final i = date.difference(read.deathsFrom).inDays;
+      if (i >= 0 && i < read.dailyDeaths.length) return true;
+    }
+    return false;
+  }
+
+  Future<String> _open(
+    String cohortId,
+    DateTime date,
+    EvidenceSet found,
+    String paramVersion,
+  ) async {
+    final evidence = evidenceJson(found);
+    final id = await _db.caseDao.add(
+      CasesCompanion(
+        farmId: Value(farmId),
+        cohortId: Value(cohortId),
+        openedAt: Value(_db.clock.nowUtc()),
+        trigger: const Value(CaseTrigger.alert),
+        alertDate: Value(date),
+        status: const Value(CaseStatus.open),
+        evidenceJson: Value(jsonEncode(evidence)),
+        paramVersion: Value(paramVersion),
+      ),
+    );
+    await AuditLogWriter(_db).append(
+      farmId: farmId,
+      kind: caseOpenKind,
+      refId: id,
+      paramVersion: paramVersion,
+      payload: jsonEncode({
+        'cohort_id': cohortId,
+        'date': _date.toSql(date),
+        'evidence': evidence,
+      }),
+    );
+    return id;
+  }
+
+  /// Assesses the cases still waiting for it, and checks the others against the
+  /// records: new deaths can refer a case whenever they are saved, and an egg
+  /// price set while the case is recent can rank it. A failure of one case is
+  /// logged and does not stop the others.
+  Future<void> advance() async {
+    final cache = <String, _Params>{};
+    for (final c in await _db.caseDao.all()) {
+      if (c.status == CaseStatus.closed) continue;
+      try {
+        await _evaluate(c.id, automatic: true, cache: cache);
+      } catch (error, stack) {
+        _log.error('case not assessed', error, stack);
+      }
+    }
+  }
+
+  /// Red-flag signs, or a request for treatment, from a pick list (and from
+  /// extraction later). They are saved first, then go through the referral
+  /// gate. Throws [CaseNotJudged] if the case cannot be judged now; the signs
+  /// stay and are judged by a later run.
+  Future<void> reportSigns(String caseId, ReportedSigns signs) async {
+    await _db.transaction(() async {
+      final row = await _row(caseId);
+      if (row.status == CaseStatus.closed) {
+        throw StateError('case $caseId is closed');
+      }
+      await _db.caseDao.edit(
+        caseId,
+        CasesCompanion(
+          signsJson: Value(
+            jsonEncode(signsJson(mergeSigns(_signs(row), signs))),
+          ),
+        ),
+      );
+    });
+    try {
+      await _evaluate(caseId);
+    } on CaseNotJudged {
+      rethrow;
+    } catch (error, stack) {
+      _log.error('reported signs not judged', error, stack);
+      Error.throwWithStackTrace(CaseNotJudged(error), stack);
+    }
+  }
+
+  /// Answers the pending question from its pick list; the whole case, the
+  /// referral gate included, is judged again. [question] is the one the farmer
+  /// was shown: StateError if the case asks another by now, or none.
+  // A count of cracked eggs (E3) is never asked of an alert case: its day has
+  // an egg count, which needs the cracked ones. A case opened by a question
+  // (T3-08) will need it.
+  Future<void> answer(
+    String caseId,
+    EvidenceId question,
+    QuestionAnswer answer,
+  ) => _db.transaction(() async {
+    final row = await _row(caseId);
+    if (row.status != CaseStatus.asked || _stored(row)?.question != question) {
+      throw StateError('case $caseId does not ask ${question.code}');
+    }
+    final choices = questionAnswers[question];
+    if (choices == null || !choices.containsKey(answer)) {
+      throw ArgumentError.value(answer, 'answer', 'not for this question');
+    }
+    await _evaluate(
+      caseId,
+      answer: (evidence: question, answer: answer, abnormal: choices[answer]),
+    );
+  });
+
+  /// Live cases, newest first; of one cohort if [cohortId] is given.
+  Future<List<CaseRecord>> cases({String? cohortId}) async => [
+    for (final c in (await _db.caseDao.all()).reversed)
+      if (cohortId == null || c.cohortId == cohortId) c,
+  ];
+
+  /// The result of a stored case, computed again from what it stored, under the
+  /// parameter versions it names. Null if it was never assessed. Only a case of
+  /// this [engineVersion] is certain to give what it stored.
+  Future<CaseAssessment?> replay(String caseId) async {
+    final row = await _row(caseId);
+    if (row.posteriorJson == null) return null;
+    return _assess(
+      await _storedParams(row),
+      evidenceFromJson(jsonDecode(row.evidenceJson)),
+      CaseInputs.fromJson(jsonDecode(row.inputsJson!)),
+    );
+  }
+
+  /// A case with its plans filled in. [cohortFallback] stands in for a cohort
+  /// name the plan text may not carry.
+  Future<CaseView> view(String caseId, {required String cohortFallback}) =>
+      _db.transaction(() async {
+        final row = await _row(caseId);
+        final evidence = evidenceFromJson(jsonDecode(row.evidenceJson));
+        final assessment = _stored(row);
+        if (assessment == null) {
+          return (
+            row: row,
+            evidence: evidence,
+            assessment: null,
+            actions: const <CaseAction>[],
+          );
+        }
+        final catalog = (await _storedParams(row)).catalog;
+        final actions = <CaseAction>[];
+        for (final r in await _recommendations(caseId)) {
+          if (assessment.referral.referred && !_withReferral(r.actionId)) {
+            continue;
+          }
+          final values = planValuesFromJson(jsonDecode(r.planJson));
+          final text = fillPlan(
+            catalog.actions.firstWhere((a) => a.id == r.actionId),
+            values,
+            blocklist: blocklist!,
+            cohortFallback: cohortFallback,
+          );
+          actions.add((
+            rank: r.rank,
+            action: r.actionId,
+            title: text.title,
+            plan: text.plan,
+            values: values,
+            eu: r.eu,
+            confidence: r.confidence,
+          ));
+        }
+        return (
+          row: row,
+          evidence: evidence,
+          assessment: assessment,
+          actions: actions,
+        );
+      });
+
+  /// For a restored database (T1-13), whose rows are not trusted: throws unless
+  /// every case reads back consistently and its plans can be filled, with no
+  /// stored text a screen may show being blocked. A case of this engine must
+  /// also replay to exactly what is stored. A decision reason that may not be
+  /// shown is cleared.
+  Future<void> verify() async {
+    Never bad(String what) => throw FormatException('case: bad stored $what');
+    final cases = await _db.caseDao.all();
+    final ids = {for (final c in cases) c.id};
+    final recommendations = await _db.recommendationDao.all();
+    final referrals = await _db.referralDao.all();
+    final revisions = await _db.caseRevisionDao.all();
+    if (recommendations.any((r) => !ids.contains(r.caseId))) {
+      bad('recommendation');
+    }
+    if (referrals.any((r) => !ids.contains(r.caseId))) bad('referral');
+    if (revisions.any((r) => !ids.contains(r.caseId))) bad('revision');
+    for (final d in await _db.select(_db.decisions).get()) {
+      if (d.reason case final reason?
+          when blocklist!.isBlocked(reason) ||
+              Blocklist.hasForeignCharacter(reason)) {
+        await (_db.update(_db.decisions)..where((t) => t.id.equals(d.id)))
+            .write(const DecisionsCompanion(reason: Value(null)));
+      }
+    }
+    void checkInputs(String text) {
+      final name = CaseInputs.fromJson(jsonDecode(text)).cohortName;
+      if (!cohortNameFits(name)) bad('cohort name');
+    }
+
+    for (final c in cases) {
+      void scan(Object? value) {
+        switch (value) {
+          case final String text when blocklist!.isBlocked(text):
+            bad('evidence');
+          case final Map<String, dynamic> map:
+            map.keys.forEach(scan);
+            map.values.forEach(scan);
+          case final List<dynamic> list:
+            list.forEach(scan);
+        }
+      }
+
+      scan(jsonDecode(c.evidenceJson));
+      evidenceFromJson(jsonDecode(c.evidenceJson));
+      _signs(c);
+      // Nothing closes a case yet; whatever does must revisit this.
+      if (c.status == CaseStatus.closed) bad('status');
+      final stored = await _recommendations(c.id);
+      final referral = referrals.where((r) => r.caseId == c.id).firstOrNull;
+      final history = revisions.where((r) => r.caseId == c.id).toList();
+      if (c.posteriorJson == null) {
+        if (c.inputsJson != null ||
+            c.engineVersion != null ||
+            stored.isNotEmpty ||
+            referral != null ||
+            history.isNotEmpty ||
+            c.status != CaseStatus.open) {
+          bad('open case');
+        }
+        continue;
+      }
+      final engine = c.engineVersion;
+      if (engine == null || engine < 1 || engine > engineVersion) bad('engine');
+      checkInputs(c.inputsJson!);
+      for (final r in history) {
+        checkInputs(r.inputsJson);
+        assessmentFromJson(jsonDecode(r.posteriorJson));
+        _versions(r.paramVersion);
+      }
+      final latest = history.lastOrNull;
+      if ((
+            latest?.inputsJson,
+            latest?.posteriorJson,
+            latest?.paramVersion,
+            latest?.engineVersion,
+          ) !=
+          (c.inputsJson, c.posteriorJson, c.paramVersion, engine)) {
+        bad('history');
+      }
+      final a = _stored(c)!;
+      if (c.status != a.status) bad('status');
+      if (referral?.ruleIds !=
+          (a.referral.referred
+              ? jsonEncode(ruleCodes(a.referral.fired))
+              : null)) {
+        bad('referral');
+      }
+      for (final (i, r) in stored.indexed) {
+        if (r.rank != i + 1 ||
+            a.blocked.containsKey(r.actionId) ||
+            (a.referral.referred &&
+                (!_withReferral(r.actionId) || r.eu != null))) {
+          bad('recommendation');
+        }
+      }
+      if (engine == engineVersion) {
+        final again = (await replay(c.id))!;
+        if (jsonEncode(assessmentJson(again)) != c.posteriorJson) bad('result');
+        final expected = _rows(
+          again,
+          CaseInputs.fromJson(jsonDecode(c.inputsJson!)),
+          (await _storedParams(c)).plan,
+        );
+        if (stored.length != expected.length) bad('recommendation');
+        for (final (i, r) in stored.indexed) {
+          final e = expected[i];
+          if ((r.rank, r.actionId, r.eu, r.confidence, r.planJson) !=
+              (e.rank, e.action, e.eu, e.confidence, e.planJson)) {
+            bad('recommendation');
+          }
+        }
+      }
+      await view(c.id, cohortFallback: '-');
+    }
+  }
+
+  /// Judges a case, for the first time or again with what is new, and stores
+  /// the result with its revision and audit entry. Throws [CaseNotJudged].
+  ///
+  /// An [automatic] run writes a first result, a changed referral, newly saved
+  /// signs and, while the case is recent, a change in what could not be ruled
+  /// out or ranked. A result of an older engine it only replaces to add a
+  /// referral rule.
+  Future<void> _evaluate(
+    String caseId, {
+    FollowUp? answer,
+    bool automatic = false,
+    Map<String, _Params>? cache,
+  }) => _db.transaction(() async {
+    final row = await _row(caseId);
+    if (row.status == CaseStatus.closed) {
+      if (automatic) return;
+      throw StateError('case $caseId is closed');
+    }
+    final before = _stored(row);
+    final referred = before?.referral.referred ?? false;
+    _Params? params;
+    CaseInputs inputs;
+    var late = false;
+    var signsNew = false;
+    if (before == null) {
+      params = cache?[''] ?? await _activeParams();
+      cache?[''] = params;
+      inputs = (await _facts(row, params)).copyWith(signs: _signs(row));
+    } else {
+      // What the case reads is known from what it stored: nothing is loaded for
+      // a case with nothing new.
+      final old = CaseInputs.fromJson(jsonDecode(row.inputsJson!));
+      final days = old.dailyDeaths.length;
+      late = _db.clock.today().isAfter(old.deathsFrom.add(_day * (days - 1)));
+      var deaths = await _deaths(row.cohortId, old.deathsFrom, days);
+      // A referred case keeps what was judged: a corrected record must not take
+      // the referral back, but more deaths still count.
+      if (referred) {
+        deaths = [
+          for (final (i, d) in deaths.indexed) _higher(old.dailyDeaths[i], d),
+        ];
+      }
+      final signs = mergeSigns(old.signs, _signs(row));
+      signsNew = signs != old.signs;
+      final price = old.eggPriceRp;
+      inputs = old.copyWith(
+        dailyDeaths: deaths,
+        signs: signs,
+        // Late, advice is no longer refreshed; the referral gate still is.
+        eggPriceRp: !late && !referred && (price == null || price == 0)
+            ? (await _db.farmDao.current())?.eggPriceRp
+            : price,
+      );
+      if (automatic && jsonEncode(inputs.toJson()) == row.inputsJson) return;
+      params = cache?[row.paramVersion] ?? await _storedParams(row);
+      cache?[row.paramVersion] = params;
+    }
+    if (answer != null) {
+      inputs = inputs.copyWith(answers: [...inputs.answers, answer]);
+    }
+    final result = _assess(
+      params,
+      evidenceFromJson(jsonDecode(row.evidenceJson)),
+      inputs,
+    );
+    if (before != null) {
+      final fired = before.referral.fired;
+      if (!result.referral.fired.containsAll(fired)) {
+        final error = CaseNotJudged('case $caseId would lose a referral rule');
+        if (!automatic) throw error;
+        _log.error('referral kept as stored', error);
+        return;
+      }
+      if (automatic && result.referral.fired.length == fired.length) {
+        final changed =
+            signsNew ||
+            !late &&
+                (result.notRanked != before.notRanked ||
+                    !setEquals(
+                      result.referral.unchecked,
+                      before.referral.unchecked,
+                    ));
+        if (row.engineVersion != engineVersion || !changed) return;
+      }
+    }
+    await _write(row, params, inputs, result);
+  });
+
+  /// The stored result, read without judging anything again.
+  CaseAssessment? _stored(CaseRecord row) => row.posteriorJson == null
+      ? null
+      : assessmentFromJson(jsonDecode(row.posteriorJson!));
+
+  ReportedSigns _signs(CaseRecord row) => row.signsJson == null
+      ? noSigns
+      : signsFromJson(jsonDecode(row.signsJson!));
+
+  CaseAssessment _assess(
+    _Params params,
+    Map<EvidenceId, Evidence> evidence,
+    CaseInputs inputs,
+  ) =>
+      assessCase(
+        bn: params.bn.network!,
+        catalog: params.catalog,
+        utility: params.utility,
+        evidence: evidence,
+        inputs: inputs,
+      ) ??
+      (throw const CaseNotJudged('no utility params to rank the case with'));
+
+  Future<void> _write(
+    CaseRecord row,
+    _Params params,
+    CaseInputs inputs,
+    CaseAssessment result,
+  ) async {
+    final inputsText = jsonEncode(inputs.toJson());
+    final posterior = jsonEncode(assessmentJson(result));
+    await _db.caseDao.edit(
+      row.id,
+      CasesCompanion(
+        status: Value(result.status),
+        inputsJson: Value(inputsText),
+        posteriorJson: Value(posterior),
+        paramVersion: Value(params.version),
+        engineVersion: Value(engineVersion),
+      ),
+    );
+    await _db.caseRevisionDao.add(
+      CaseRevisionsCompanion(
+        farmId: Value(farmId),
+        caseId: Value(row.id),
+        inputsJson: Value(inputsText),
+        posteriorJson: Value(posterior),
+        paramVersion: Value(params.version),
+        engineVersion: Value(engineVersion),
+      ),
+    );
+    for (final old in await _recommendations(row.id)) {
+      await _db.recommendationDao.softDelete(old.id);
+    }
+    final rows = _rows(result, inputs, params.plan);
+    for (final r in rows) {
+      await _db.recommendationDao.add(
+        RecommendationsCompanion(
+          farmId: Value(farmId),
+          caseId: Value(row.id),
+          rank: Value(r.rank),
+          actionId: Value(r.action),
+          eu: Value(r.eu),
+          confidence: Value(r.confidence),
+          planJson: Value(r.planJson),
+        ),
+      );
+    }
+    if (result.referral.fired.isNotEmpty) {
+      final rules = Value(jsonEncode(ruleCodes(result.referral.fired)));
+      final old = (await _db.referralDao.all())
+          .where((r) => r.caseId == row.id)
+          .firstOrNull;
+      if (old == null) {
+        await _db.referralDao.add(
+          ReferralsCompanion(
+            farmId: Value(farmId),
+            caseId: Value(row.id),
+            ruleIds: rules,
+          ),
+        );
+      } else if (old.ruleIds != rules.value) {
+        // A summary made or shared before no longer says why.
+        await _db.referralDao.edit(
+          old.id,
+          ReferralsCompanion(
+            ruleIds: rules,
+            pdfPath: const Value(null),
+            sharedAt: const Value(null),
+          ),
+        );
+      }
+    }
+    await AuditLogWriter(_db).append(
+      farmId: farmId,
+      kind: caseAdviceKind,
+      refId: row.id,
+      paramVersion: params.version,
+      payload: jsonEncode({
+        'evidence': row.evidenceJson,
+        'inputs': inputsText,
+        'posterior': posterior,
+        'recommendations': [
+          for (final r in rows)
+            {'rank': r.rank, 'action': r.action.code, 'plan': r.planJson},
+        ],
+      }),
+    );
+  }
+
+  /// The recommendation rows of a result.
+  List<
+    ({
+      int rank,
+      ActionId action,
+      double? eu,
+      Confidence? confidence,
+      String planJson,
+    })
+  >
+  _rows(CaseAssessment a, CaseInputs inputs, PlanParams plan) {
+    final values = jsonEncode(
+      planValuesJson((
+        cohortName: inputs.cohortName,
+        startDate: inputs.startDate,
+        liveBirds: inputs.liveBirds,
+        checkDayFirst: plan.checkDayFirst,
+        checkDayLast: plan.checkDayLast,
+        successResidualPoints: plan.successResidualPoints,
+      )),
+    );
+    return [
+      for (final (i, o) in offeredActions(a).indexed)
+        (
+          rank: i + 1,
+          action: o.action,
+          eu: o.eu,
+          confidence: a.confidence,
+          planJson: values,
+        ),
+    ];
+  }
+
+  /// What the records and settings say about a case that was never assessed, as
+  /// of its day.
+  Future<CaseInputs> _facts(CaseRecord row, _Params params) async {
+    final cohort = await _records.cohort(row.cohortId);
+    final records = await _db.dailyRecordDao.forCohort(cohort.id);
+    final thresholds = await _records.thresholds();
+    final date = _dateOf(row);
+    // Through the next day: its live count at the start is the count after
+    // every movement of the case's day.
+    final days = computeIndicators(
+      cohort: (
+        arrivalDate: cohort.arrivalDate,
+        ageAtArrivalWk: cohort.ageAtArrivalWk,
+        startCount: cohort.startCount,
+        closedDate: null,
+      ),
+      records: [for (final r in records) dayInput(r)],
+      through: date.add(_day),
+      params: thresholds.indicators,
+    );
+    final feed = {
+      for (final r in records)
+        if (r.feedKg != null) r.date,
+    };
+    var unrecorded = 0;
+    for (
+      var d = date;
+      !d.isBefore(cohort.arrivalDate) && !feed.contains(d);
+      d = d.subtract(_day)
+    ) {
+      unrecorded++;
+    }
+    // The days before the case's day and from it on, some still to come.
+    final window = params.plan.deathsWindowDays;
+    var from = date.subtract(Duration(days: window - 1));
+    if (from.isBefore(cohort.arrivalDate)) from = cohort.arrivalDate;
+    final length = date.add(Duration(days: window)).difference(from).inDays;
+    return CaseInputs(
+      startDate: _db.clock.today(),
+      // A name that could read as advice is not stored: plans use the fallback.
+      cohortName: cohortNameFits(cohort.name) ? cohort.name : '',
+      ageWk: days.where((d) => d.date == date).firstOrNull?.ageWk,
+      liveBirds: days.lastOrNull?.liveStart,
+      eggPriceRp: (await _db.farmDao.current())?.eggPriceRp,
+      deathsFrom: from,
+      dailyDeaths: await _deaths(cohort.id, from, length),
+      feedDaysUnrecorded: unrecorded,
+    );
+  }
+
+  /// Deaths of [days] days from [from]; null for a day without the figure.
+  Future<List<int?>> _deaths(String cohortId, DateTime from, int days) async {
+    final deaths = {
+      for (final r in await _db.dailyRecordDao.forCohort(cohortId))
+        r.date: r.deaths,
+    };
+    return [for (var i = 0; i < days; i++) deaths[from.add(_day * i)]];
+  }
+
+  /// Throws [CaseNotJudged] if the params of a case do not load.
+  Future<_Params> _loading(Future<_Params> Function() load) async {
+    try {
+      return await load();
+    } on CaseNotJudged {
+      rethrow;
+    } catch (error, stack) {
+      Error.throwWithStackTrace(CaseNotJudged(error), stack);
+    }
+  }
+
+  Future<_Params> _activeParams() => _loading(() async {
+    final versions = <ParamKind, int>{};
+    for (final kind in [
+      ParamKind.bn,
+      ParamKind.actions,
+      ParamKind.utility,
+      ParamKind.plan,
+    ]) {
+      try {
+        final active = await _store.active(kind);
+        if (active != null) versions[kind] = active.row.version;
+      } on FormatException catch (error, stack) {
+        // Utility alone can be done without: a referral needs no ranking.
+        if (kind != ParamKind.utility) rethrow;
+        _log.error('utility params unusable', error, stack);
+      }
+    }
+    return _load(versions);
+  });
+
+  Future<_Params> _storedParams(CaseRecord row) =>
+      _loading(() => _load(_versions(row.paramVersion)));
+
+  Future<_Params> _load(Map<ParamKind, int> versions) async {
+    final bn = await _content<BnContent>(ParamKind.bn, versions);
+    if (bn.$1.network == null) throw StateError('bn params without a network');
+    final actions = await _content<ActionsContent>(ParamKind.actions, versions);
+    final plan = await _content<PlanContent>(ParamKind.plan, versions);
+    final utility = versions.containsKey(ParamKind.utility)
+        ? await _content<UtilityContent>(ParamKind.utility, versions)
+        : null;
+    return (
+      bn: bn.$1,
+      catalog: actions.$1.catalog,
+      utility: utility?.$1.utility,
+      plan: plan.$1.plan,
+      version: [bn.$2, actions.$2, ?utility?.$2, plan.$2].join(','),
+    );
+  }
+
+  Future<(T, String)> _content<T extends ParamContent>(
+    ParamKind kind,
+    Map<ParamKind, int> versions,
+  ) async {
+    final number = versions[kind];
+    final found = number == null ? null : await _store.version(kind, number);
+    if (found == null) throw StateError('no ${kind.code} params');
+    return (found.content as T, '${kind.code}:$number');
+  }
+
+  /// "bn:2,actions:1" by kind.
+  Map<ParamKind, int> _versions(String text) => {
+    for (final part in text.split(','))
+      if (part.split(':') case [final code, final number])
+        ParamKind.values.firstWhere((k) => k.code == code): int.parse(number),
+  };
+
+  Future<CaseRecord> _row(String id) async =>
+      await _db.caseDao.byId(id) ?? (throw StateError('no case $id'));
+
+  Future<List<Recommendation>> _recommendations(String caseId) async =>
+      (await (_db.recommendationDao.selectLive()
+            ..where((t) => t.caseId.equals(caseId))
+            ..orderBy([(t) => OrderingTerm(expression: t.rank)]))
+          .get());
+
+  DateTime _dateOf(CaseRecord row) =>
+      row.alertDate ?? jakartaDate(row.openedAt);
+}

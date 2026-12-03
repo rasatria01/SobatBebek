@@ -69,6 +69,7 @@ void main() {
       (ParamKind.reminders, 1),
       (ParamKind.thresholds, 1),
       (ParamKind.utility, 1),
+      (ParamKind.plan, 1),
     });
   });
 
@@ -96,6 +97,7 @@ void main() {
         'alerts:1',
         'bn:2',
         'curves:2',
+        'plan:1',
         'reminders:1',
         'thresholds:1',
         'utility:1',
@@ -106,7 +108,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(9));
+    expect(await db.paramSetDao.all(), hasLength(10));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {

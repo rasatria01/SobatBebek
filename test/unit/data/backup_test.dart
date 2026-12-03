@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,9 +14,11 @@ import 'package:sobat_bebek/background/reminders.dart';
 import 'package:sobat_bebek/core/app_version.dart';
 import 'package:sobat_bebek/data/backup/backup.dart';
 import 'package:sobat_bebek/data/backup/backup_format.dart';
+import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/open.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
+import 'package:sobat_bebek/data/params/param_store.dart';
 import 'package:sobat_bebek/data/record_store.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/features/backup/providers.dart';
@@ -73,7 +76,7 @@ void main() {
     final all = StringBuffer();
     for (final table in on.allTables) {
       final found = await on
-          .customSelect('SELECT * FROM ${table.actualTableName} ORDER BY id')
+          .customSelect('SELECT * FROM "${table.actualTableName}" ORDER BY id')
           .get();
       final kept = [
         for (final row in found)
@@ -103,7 +106,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 2,
+    int schema = 3,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -152,7 +155,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 2,
+      'schema_version': 3,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -263,7 +266,7 @@ void main() {
     final farm = (await db.farmDao.current())!;
     expect((farm.name, farm.reminderMinute), ('Lama', null));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 2);
+    expect(version.data.values.single, 3);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -340,7 +343,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 3)}),
+        () => with_({manifestEntry: manifest(schema: 4)}),
         BackupProblem.newer,
       ),
       'a newer format': (
@@ -606,6 +609,151 @@ void main() {
     expect(await nagged(), 0);
     goTo(17);
     expect(await nagged(), 1);
+  });
+
+  group('R3 T1-13 cases', () {
+    late Uint8List good;
+
+    /// A second cohort whose production drops today, with 5 deaths: a referred
+    /// case, and a first one with a ranked case.
+    setUp(() async {
+      await ParamStore(
+        db,
+        farmId: store.farmId,
+        blocklist: diskBlocklist(),
+      ).sync(caseParams());
+      await db.farmDao.edit(
+        store.farmId,
+        const FarmsCompanion(eggPriceRp: Value(2000)),
+      );
+      for (final deaths in [0, 5]) {
+        final id = await store.createCohort(
+          name: 'Turun $deaths',
+          breedId: 'placeholder',
+          arrivalDate: DateTime.utc(2026, 2, 22),
+          ageAtArrivalWk: 30,
+          startCount: 100,
+        );
+        for (var d = 0; d <= 16; d++) {
+          await store.saveDay(
+            id,
+            DateTime.utc(2026, 2, 22 + d),
+            values(
+              eggsWhole: d < 16 ? 70 : 10,
+              eggsCracked: 0,
+              deaths: d == 16 ? deaths : 0,
+            ),
+          );
+        }
+      }
+      await DailyRunner(
+        db,
+        farmId: store.farmId,
+        blocklist: diskBlocklist(),
+        notify: (_) async => false,
+      ).run();
+      expect(await db.caseDao.all(), hasLength(2));
+      expect(await db.referralDao.all(), hasLength(1));
+      good = await export();
+    });
+
+    test('round trip, with the cases as they were', () async {
+      final before = await rows(db);
+      await moveOn();
+      await (await prepare(good, params: caseParams())).apply(db);
+      expect(await rows(db), before);
+    });
+
+    const now = "'2026-03-10T03:00:00.000Z'";
+    String decision(String reason) =>
+        'INSERT INTO decision (id, farm_id, created_at, updated_at, case_id, '
+        'choice, reason, decided_at) SELECT id || 1, farm_id, $now, $now, id, '
+        "'reject', '$reason', $now FROM cases LIMIT 1";
+
+    final changes = <String, String Function()>{
+      'another action': () =>
+          "UPDATE recommendation SET action_id = 'a5' WHERE rank = 1",
+      'other plan words': () =>
+          "UPDATE recommendation SET plan_json = replace(plan_json, 'Turun', "
+          "'${blockedWord()}')",
+      'a referral removed': () => 'DELETE FROM referral',
+      'a referral turned into advice': () =>
+          "UPDATE cases SET status = 'recommended' WHERE status = 'referred'",
+      'a result that does not replay': () =>
+          "UPDATE cases SET posterior_json = replace(posterior_json, "
+          "'\"c1\":', '\"c1\":1')",
+      'a version that does not exist': () =>
+          "UPDATE cases SET param_version = 'bn:9,actions:1,plan:1'",
+      'blocked words in the evidence': () =>
+          "UPDATE cases SET evidence_json = replace(evidence_json, 'turun', "
+          "'${blockedWord()}')",
+      'a closed case, which nothing can make yet': () =>
+          "UPDATE cases SET status = 'closed'",
+      'a result from a newer engine': () =>
+          'DROP TRIGGER case_revision_no_update; '
+          'UPDATE cases SET engine_version = 2; '
+          'UPDATE case_revision SET engine_version = 2',
+      'a history that differs from the case': () =>
+          'DROP TRIGGER case_revision_no_update; '
+          "UPDATE case_revision SET param_version = 'bn:2,actions:1,plan:1'",
+      'a history removed': () =>
+          'DROP TRIGGER case_revision_no_delete; DELETE FROM case_revision',
+      for (final (what, name) in [
+        ('a sentence', 'Turun. '),
+        ('too long', 'Turun ${'x' * 30} '),
+      ])
+        'a cohort name in the inputs with $what': () =>
+            'DROP TRIGGER case_revision_no_update; '
+            "UPDATE cases SET inputs_json = replace(inputs_json, 'Turun ', "
+            "'$name'); "
+            'UPDATE case_revision SET inputs_json = '
+            "replace(inputs_json, 'Turun ', '$name'); "
+            'UPDATE recommendation SET plan_json = '
+            "replace(plan_json, 'Turun ', '$name')",
+      'advice of a deleted case': () => 'UPDATE cases SET deleted_at = $now',
+    };
+    for (final MapEntry(key: name, value: change) in changes.entries) {
+      test('refused: $name', () async {
+        final bad = await tampered(change());
+        await expectLater(
+          prepare(bad, params: caseParams()),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.damaged,
+            ),
+          ),
+        );
+      });
+    }
+
+    test('a referral file named by the backup is forgotten', () async {
+      final bytes = await tampered(
+        "UPDATE referral SET pdf_path = '../x.pdf', shared_at = $now",
+      );
+      await (await prepare(bytes, params: caseParams())).apply(db);
+      final referral = (await db.referralDao.all()).single;
+      expect((referral.pdfPath, referral.sharedAt), (null, null));
+    });
+
+    for (final (what, reason) in [
+      ('blocked', blockedWord()),
+      ('lookalike', 'belum \u0430da'),
+    ]) {
+      test('a $what decision reason is cleared, the rest restored', () async {
+        final bytes = await tampered(decision(reason));
+        await (await prepare(bytes, params: caseParams())).apply(db);
+        final kept = (await db.decisionDao.all()).single;
+        expect((kept.reason, kept.choice), (null, DecisionChoice.reject));
+      });
+    }
+
+    test('a harmless decision reason is kept', () async {
+      final bytes = await tampered(decision('belum sempat'));
+      await (await prepare(bytes, params: caseParams())).apply(db);
+      expect((await db.decisionDao.all()).single.reason, 'belum sempat');
+    });
   });
 
   test('T1-13 app start clears what was left behind', () async {
