@@ -13,6 +13,12 @@ const scannedDirs = ['assets', 'lib'];
 /// type, which is a log entry and never advice, and a programming term.
 /// Add the narrowest snippet possible; never a bare word or a whole file.
 const allowedSnippets = {
+  // The label of the log-only event type, in the ARB and its generated code.
+  'lib/l10n/app_id.arb': ['"eventVaccination": "Vaksinasi (hanya dicatat)"'],
+  'lib/l10n/app_localizations.dart': ["**'Vaksinasi (hanya dicatat)'**"],
+  'lib/l10n/app_localizations_id.dart': [
+    "String get eventVaccination => 'Vaksinasi (hanya dicatat)';",
+  ],
   'lib/core/clock.dart': ['Injectable time source'],
   'lib/domain/record_types.dart': [
     "vaccination('vaccination'), // a log entry only",

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import '../../domain/curve/curve.dart';
 import '../../domain/evidence/params.dart';
+import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
 import '../../domain/record_types.dart';
 
@@ -20,9 +21,10 @@ final class BnContent extends ParamContent {
 }
 
 final class ThresholdsContent extends ParamContent {
-  const ThresholdsContent(this.indicators, this.curve);
+  const ThresholdsContent(this.indicators, this.entry, this.curve);
 
   final IndicatorParams indicators;
+  final EntryParams entry;
   final CurveParams curve;
 }
 
@@ -56,6 +58,7 @@ ParamContent parseParams(ParamKind kind, int version, String text) {
     ParamKind.bn => BnContent(EvidenceParams.fromJson(json)),
     ParamKind.thresholds => ThresholdsContent(
       IndicatorParams.fromJson(json),
+      EntryParams.fromJson(json),
       CurveParams.fromJson(json),
     ),
     ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
