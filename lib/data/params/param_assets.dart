@@ -1,7 +1,10 @@
 // K-03 groundwork (T1-07): the parameter files shipped in assets/params.
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../../domain/record_types.dart';
+import '../../domain/safety/blocklist.dart';
 
 /// One shipped file, `assets/params/<kind>_v<version>.json`.
 typedef ParamFile = ({ParamKind kind, int version, String text});
@@ -27,3 +30,10 @@ Future<List<ParamFile>> loadParamAssets(AssetBundle bundle) async {
   }
   return files;
 }
+
+/// The shipped R4 blocklist, which action catalogs are checked against.
+Future<Blocklist> loadBlocklistAsset(AssetBundle bundle) async =>
+    Blocklist.fromJson(
+      jsonDecode(await bundle.loadString('assets/params/blocklist_v2.json'))
+          as Map<String, dynamic>,
+    );

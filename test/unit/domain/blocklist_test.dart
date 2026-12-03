@@ -203,6 +203,25 @@ void main() {
       expect(scanTree(root, list), isEmpty);
     });
 
+    test('R1 R4 the scan reads action templates filled in', () {
+      final temp = Directory.systemTemp.createTempSync('blocklist_actions');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      for (final dir in scannedDirs) {
+        Directory('${temp.path}/$dir').createSync();
+      }
+      // A unit that is only blocked next to a number.
+      final bare = unit('after_number').firstWhere((u) => !list.isBlocked(u));
+      final text = 'ok\n{{n:live}} $bare\n';
+      for (final name in ['actions_v9.json', 'other.json']) {
+        File('${temp.path}/assets/params/$name')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(text);
+      }
+      expect(scanTree(temp.path, list), [
+        startsWith('assets/params/actions_v9.json:2:'),
+      ]);
+    });
+
     group('scan', () {
       late Directory temp;
       setUp(() {

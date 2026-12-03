@@ -21,6 +21,7 @@ import '../../background/reminders.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../domain/record_types.dart';
+import '../../domain/safety/blocklist.dart';
 import '../daily_runner.dart';
 import '../database.dart';
 import '../params/param_assets.dart';
@@ -163,12 +164,14 @@ class PreparedRestore {
 
 /// Checks [file] and builds the database it would restore, without touching
 /// [live]. Throws [BackupException] for a file that cannot be restored.
-/// [params] are the shipped parameter files. A file from a newer [appVersion]
+/// [params] are the shipped parameter files and [blocklist] checks the action
+/// catalog among them. A file from a newer [appVersion]
 /// that cannot be read is reported as newer, not damaged.
 Future<PreparedRestore> prepareRestore(
   Uint8List file, {
   required AppDatabase live,
   required List<ParamFile> params,
+  required Blocklist blocklist,
   required String appVersion,
   String? passphrase,
 }) async {
@@ -190,7 +193,7 @@ Future<PreparedRestore> prepareRestore(
     final ({String farmName, int cohorts, int records}) summary;
     try {
       await _copyRows(clean, staged);
-      summary = await _verify(clean, params);
+      summary = await _verify(clean, params, blocklist);
     } finally {
       await clean.close();
     }
@@ -308,6 +311,7 @@ Future<void> _copyRows(AppDatabase clean, File staged) async {
 Future<({String farmName, int cohorts, int records})> _verify(
   AppDatabase clean,
   List<ParamFile> params,
+  Blocklist blocklist,
 ) async {
   for (final table in clean.allTables) {
     await clean.select(table).get();
@@ -336,7 +340,7 @@ Future<({String farmName, int cohorts, int records})> _verify(
       throw const BackupException(BackupProblem.damaged);
     }
   }
-  final store = ParamStore(clean, farmId: farm.id);
+  final store = ParamStore(clean, farmId: farm.id, blocklist: blocklist);
   await store.sync(params);
   for (final kind in ParamKind.values) {
     await store.active(kind);

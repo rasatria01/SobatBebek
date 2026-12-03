@@ -18,6 +18,7 @@ import '../../data/params/param_assets.dart';
 import '../../data/params/param_store.dart';
 import '../../data/record_store.dart';
 import '../../domain/indicators/entry_checks.dart';
+import '../../domain/safety/blocklist.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = openAppDatabase();
@@ -29,14 +30,23 @@ final paramFilesProvider = FutureProvider<List<ParamFile>>(
   (ref) => loadParamAssets(rootBundle),
 );
 
+final blocklistProvider = FutureProvider<Blocklist>(
+  (ref) => loadBlocklistAsset(rootBundle),
+);
+
 /// The farm, or null before first-run setup. Shipped parameters are synced
 /// before anything else reads the farm.
 final farmProvider = FutureProvider<Farm?>((ref) async {
   final db = ref.watch(databaseProvider);
   final files = ref.watch(paramFilesProvider.future);
+  final blocklist = ref.watch(blocklistProvider.future);
   final farm = await db.farmDao.current();
   if (farm != null) {
-    await ParamStore(db, farmId: farm.id).sync(await files);
+    await ParamStore(
+      db,
+      farmId: farm.id,
+      blocklist: await blocklist,
+    ).sync(await files);
   }
   return farm;
 });

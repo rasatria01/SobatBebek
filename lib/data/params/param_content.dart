@@ -11,7 +11,9 @@ import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
 import '../../domain/orchestrator/daily_pipeline.dart';
 import '../../domain/reasoning/bn.dart';
+import '../../domain/reasoning/catalog.dart';
 import '../../domain/record_types.dart';
+import '../../domain/safety/blocklist.dart';
 
 sealed class ParamContent {
   const ParamContent();
@@ -53,8 +55,15 @@ final class RemindersContent extends ParamContent {
   final ReminderParams reminders;
 }
 
-/// Actions and utility: their shape is not defined yet (T2-03, T2-04), so only
-/// the version envelope is checked.
+final class ActionsContent extends ParamContent {
+  const ActionsContent(this.catalog);
+
+  /// R1, with the numbers of K3 and R4.
+  final ActionCatalog catalog;
+}
+
+/// Utility: its shape is not defined yet (T2-04), so only the version envelope
+/// is checked.
 final class RawContent extends ParamContent {
   const RawContent(this.json);
 
@@ -63,7 +72,14 @@ final class RawContent extends ParamContent {
 
 /// Parses the JSON text of version [version] of [kind]. Throws FormatException
 /// if it is not a JSON object, names another version or fails the kind's shape.
-ParamContent parseParams(ParamKind kind, int version, String text) {
+/// An action catalog also needs the [blocklist] to be checked against, and is
+/// rejected without one.
+ParamContent parseParams(
+  ParamKind kind,
+  int version,
+  String text, {
+  Blocklist? blocklist,
+}) {
   final json = jsonDecode(text);
   if (version < 1 ||
       json is! Map<String, dynamic> ||
@@ -87,6 +103,12 @@ ParamContent parseParams(ParamKind kind, int version, String text) {
     ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
     ParamKind.alerts => AlertsContent(AlertParams.fromJson(json)),
     ParamKind.reminders => RemindersContent(reminderParamsFromJson(json)),
-    ParamKind.actions || ParamKind.utility => RawContent(json),
+    ParamKind.actions => ActionsContent(
+      ActionCatalog.fromJson(
+        json,
+        blocklist ?? (throw const FormatException('actions: no blocklist')),
+      ),
+    ),
+    ParamKind.utility => RawContent(json),
   };
 }

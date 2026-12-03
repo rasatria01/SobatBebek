@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/domain/reasoning/bn.dart';
+import 'package:sobat_bebek/domain/reasoning/catalog.dart';
 import 'package:sobat_bebek/domain/reasoning/scenarios.dart';
 
 import '../../tool/check_blocklist.dart';
@@ -52,6 +53,27 @@ void main() {
       expect(top1, greaterThanOrEqualTo(top1Gate), reason: '$report');
       expect(top2, greaterThanOrEqualTo(top2Gate), reason: '$report');
     }
+  });
+
+  // Not behind the gate: these are safety rules, not network accuracy.
+  test('K3 R4 every scenario gets its expected actions and referral', () {
+    final params = BnParams.fromJson(readJson(bnPath));
+    final catalog = ActionCatalog.fromJson(
+      readJson(actionsPath),
+      loadBlocklist(Directory.current.path),
+    );
+    final mismatches = <String>[];
+    for (final s in loadScenarios()) {
+      final (:referred, :allowed) = gateScenario(params, catalog, s);
+      if (referred != s.referral) {
+        mismatches.add('${s.id}: referral $referred, expected ${s.referral}');
+      }
+      final missing = s.actions.where((a) => !allowed.contains(a));
+      if (missing.isNotEmpty) {
+        mismatches.add('${s.id}: missing ${missing.map((a) => a.code)}');
+      }
+    }
+    expect(mismatches, isEmpty);
   });
 
   test('K1 R4 no scenario file holds blocked wording', () {

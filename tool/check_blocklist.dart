@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:sobat_bebek/domain/safety/blocklist.dart';
 
-const blocklistPath = 'assets/params/blocklist_v1.json';
+const blocklistPath = 'assets/params/blocklist_v2.json';
 const scannedDirs = ['assets', 'lib'];
 
 /// Exact snippets that may name a blocked word, by file: the vaccination event
@@ -39,6 +39,8 @@ Blocklist loadBlocklist(String root) => Blocklist.fromJson(
       as Map<String, dynamic>,
 );
 
+final _actionsFile = RegExp(r'^assets/params/actions_v\d+\.json$');
+
 /// One "path:line: category "text"" entry per hit under [root].
 List<String> scanTree(String root, Blocklist blocklist) {
   final hits = <String>[];
@@ -67,10 +69,17 @@ List<String> scanTree(String root, Blocklist blocklist) {
       }
       // A written "\n" in a string literal must not glue onto the next word.
       text = text.replaceAll(RegExp(r'\\[nrt]'), '  ');
-      for (final m in blocklist.find(text)) {
-        final line = '\n'.allMatches(text.substring(0, m.start)).length + 1;
-        hits.add('$path:$line: ${m.category} "${m.text}"');
-      }
+      // Action templates are also read as they will be shown, filled in.
+      final readings = [
+        text,
+        if (_actionsFile.hasMatch(path)) Blocklist.fillPlaceholders(text),
+      ];
+      hits.addAll({
+        for (final reading in readings)
+          for (final m in blocklist.find(reading))
+            '$path:${'\n'.allMatches(reading.substring(0, m.start)).length + 1}: '
+                '${m.category} "${m.text}"',
+      });
     }
   }
   return hits;

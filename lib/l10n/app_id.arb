@@ -84,6 +84,8 @@
   "@warnAlreadyOut": { "placeholders": { "count": { "type": "int" } } },
   "warnAlreadyIn": "Pada tanggal ini sudah tercatat {count} ekor masuk. Angka baru akan ditambahkan, bukan menggantikan.",
   "@warnAlreadyIn": { "placeholders": { "count": { "type": "int" } } },
+  "referralMessage": "Segera panggil dokter hewan atau petugas Puskeswan untuk memeriksa itik Anda. Untuk keadaan seperti ini, SobatBebek tidak memberi saran penanganan.",
+  "referralSameDay": "Banyak itik mati mendadak. Hubungi Puskeswan atau Dinas Peternakan hari ini juga.",
   "alertChannel": "Peringatan produksi telur",
   "alertTitle": "Produksi telur {name} turun",
   "@alertTitle": { "placeholders": { "name": { "type": "String" } } },

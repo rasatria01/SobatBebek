@@ -3,12 +3,12 @@
 // test/scenarios and tool/sensitivity.dart.
 
 import 'bn.dart';
+import 'catalog.dart';
+import 'referral.dart';
+import 'rules.dart';
 
 /// One vignette in the format of the system design, plus "review": "draft"
 /// until the farmer has confirmed it, then "confirmed".
-///
-/// [actions] and [referral] are only checked for shape: the action catalog and
-/// referral gate (T2-03) are not built yet.
 typedef Scenario = ({
   String id,
   bool confirmed,
@@ -16,7 +16,7 @@ typedef Scenario = ({
   Observations observed,
   AgeBand? age,
   Cause expected,
-  List<String> actions,
+  List<ActionId> actions,
   bool referral,
 });
 
@@ -79,9 +79,10 @@ Scenario parseScenario(Object? json) {
       ),
       actions: [
         for (final a in actions)
-          a is String && RegExp(r'^A[1-6]$').hasMatch(a)
-              ? a
-              : bad('expect_actions_include'),
+          ActionId.values.firstWhere(
+            (v) => v.code.toUpperCase() == a,
+            orElse: () => bad('expect_actions_include'),
+          ),
       ],
       referral: referral,
     );
@@ -101,6 +102,31 @@ List<(Cause, double)> rankCauses(BnParams params, Scenario s) {
 int expectedRank(BnParams params, Scenario s) {
   final p = inferCauses(params, s.observed, s.age).causes;
   return p.values.where((v) => v >= p[s.expected]!).length;
+}
+
+/// What the referral gate and the rules make of [s]. A scenario carries no
+/// death counts, red-flag signs or age in weeks, so those stay unknown: only
+/// P(C4) can refer it, and A5 is never allowed.
+({bool referred, Set<ActionId> allowed}) gateScenario(
+  BnParams params,
+  ActionCatalog catalog,
+  Scenario s,
+) {
+  final referred = checkReferral(catalog.referral, (
+    dailyDeaths: const [],
+    pIllness: inferCauses(params, s.observed, s.age).causes[Cause.c4],
+    nerveSigns: null,
+    bleedingSigns: null,
+    breathingSigns: null,
+    asksForTreatment: null,
+  )).referred;
+  final ruled = applyRules(
+    catalog,
+    suddenFeedChange: s.observed[EvidenceId.e9],
+    ageWk: null,
+    referred: referred,
+  );
+  return (referred: referred, allowed: {for (final a in ruled.allowed) a.id});
 }
 
 /// One top cause that changed when links[cause][evidence] moved by [delta].

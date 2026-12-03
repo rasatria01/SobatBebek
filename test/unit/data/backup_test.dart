@@ -17,6 +17,7 @@ import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/open.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/data/record_store.dart';
+import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/features/backup/providers.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
@@ -62,6 +63,7 @@ void main() {
     bytes,
     live: db,
     params: params ?? diskParams(),
+    blocklist: diskBlocklist(),
     appVersion: appVersion,
     passphrase: passphrase,
   );
@@ -193,6 +195,7 @@ void main() {
       bytes,
       live: fresh,
       params: diskParams(),
+      blocklist: diskBlocklist(),
       appVersion: appVersion,
     );
     await prepared.apply(fresh);
@@ -471,6 +474,38 @@ void main() {
       'more data than declared',
       () => refused(() => declaring(100), BackupProblem.damaged),
     );
+    test('R1 R4 an action catalog with blocked wording', () async {
+      // actions_v1 as a version 2 that both the backup and this app carry, so
+      // that only the blocklist can refuse it. The word comes from the list
+      // itself (hard rule 3).
+      final v1 = diskParams().firstWhere((p) => p.kind == ParamKind.actions);
+      Future<void> restoring(String word, {required bool accepted}) async {
+        final text = jsonEncode({
+          ...jsonDecode(v1.text.replaceFirst('peneduh', word))
+              as Map<String, dynamic>,
+          'version': 2,
+        });
+        Future<Uint8List> make() => tampered(
+          'INSERT INTO param_set (id, farm_id, created_at, updated_at, kind, '
+          'version, json, active, changed_by) SELECT id || 8, farm_id, '
+          "created_at, updated_at, kind, 2, '${text.replaceAll("'", "''")}', "
+          "0, changed_by FROM param_set WHERE kind = 'actions'",
+        );
+        final params = [
+          ...diskParams(),
+          (kind: ParamKind.actions, version: 2, text: text),
+        ];
+        if (accepted) {
+          await prepare(await make(), params: params);
+        } else {
+          await refused(make, BackupProblem.damaged, params: params);
+        }
+      }
+
+      await restoring('naungan', accepted: true);
+      await restoring(blockedWord(), accepted: false);
+    });
+
     test(
       'a shipped parameter file that differs',
       () => refused(
@@ -548,6 +583,7 @@ void main() {
       bytes,
       live: phone,
       params: diskParams(),
+      blocklist: diskBlocklist(),
       appVersion: appVersion,
     );
     await prepared.apply(phone);
@@ -631,6 +667,7 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         paramFilesProvider.overrideWith((ref) async => diskParams()),
+        blocklistProvider.overrideWith((ref) async => diskBlocklist()),
         backupShareProvider.overrideWithValue((file) async {
           shared = file;
           sent = file.readAsBytesSync();

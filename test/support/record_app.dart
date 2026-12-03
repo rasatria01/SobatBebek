@@ -13,9 +13,13 @@ import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/data/params/param_store.dart';
 import 'package:sobat_bebek/data/record_store.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
+import 'package:sobat_bebek/domain/safety/blocklist.dart';
 import 'package:sobat_bebek/features/import/import_screen.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sobat_bebek/l10n/app_localizations.dart';
+
+import '../../tool/check_blocklist.dart';
+import '../../tool/scenario_files.dart' show readJson;
 
 final l10n = lookupAppLocalizations(const Locale('id'));
 
@@ -33,6 +37,7 @@ final yesterday = DateTime.utc(2026, 3, 9);
 /// The shipped parameter files, read from disk: host tests only.
 List<ParamFile> diskParams() => [
   for (final kind in [
+    ParamKind.actions,
     ParamKind.alerts,
     ParamKind.bn,
     ParamKind.curves,
@@ -46,9 +51,27 @@ List<ParamFile> diskParams() => [
     ),
 ];
 
+Blocklist diskBlocklist() => loadBlocklist('.');
+
+/// A word the shipped blocklist rejects, read from the list so that no test
+/// names one (hard rule 3).
+String blockedWord() =>
+    (((readJson(blocklistPath)['terms'] as Map<String, dynamic>).values.first
+                as List)
+            .first)
+        as String;
+
+/// A unit of the list that is blocked after a number but not on its own.
+String unitOnlyAfterNumber(Blocklist list) =>
+    ((readJson(blocklistPath)['quantities']
+                as Map<String, dynamic>)['after_number']
+            as List)
+        .cast<String>()
+        .firstWhere((u) => !list.isBlocked(u));
+
 Future<RecordStore> newFarm(AppDatabase db, List<ParamFile> params) async {
   final id = await db.farmDao.add(const FarmsCompanion(name: Value('Uji')));
-  await ParamStore(db, farmId: id).sync(params);
+  await ParamStore(db, farmId: id, blocklist: diskBlocklist()).sync(params);
   return RecordStore(db, farmId: id);
 }
 
@@ -117,8 +140,10 @@ Future<void> pumpRecordApp(
       retry: (_, _) => null,
       overrides: [
         databaseProvider.overrideWithValue(db),
-        if (params != null)
+        if (params != null) ...[
           paramFilesProvider.overrideWith((ref) async => params),
+          blocklistProvider.overrideWith((ref) async => diskBlocklist()),
+        ],
         if (pickCsv != null) csvPickerProvider.overrideWithValue(pickCsv),
         if (notifications != null)
           alertNotifierProvider.overrideWithValue(notifications),
