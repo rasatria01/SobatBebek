@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- D-05: the weather request, once a location is set. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="SobatBebek"
         android:name="${applicationName}"

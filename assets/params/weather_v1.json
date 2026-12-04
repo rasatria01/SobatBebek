@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "D-05 weather fetch (T2-10). A value outside these limits is not believed and stays unobserved.",
+  "retry_after_hours": { "v": 20, "source": "chosen in T2-10: one request a day to each service, also when it failed" },
+  "backfill_days": { "v": 14, "source": "chosen in T2-10: covers the E6 windows of any day that can still raise an alert" },
+  "t_max_lowest_c": { "v": 5, "source": "chosen in T2-10: plausibility limit, not an agronomic threshold" },
+  "t_max_highest_c": { "v": 50, "source": "chosen in T2-10: plausibility limit, not an agronomic threshold" },
+  "rain_highest_mm": { "v": 1000, "source": "chosen in T2-10: plausibility limit, not an agronomic threshold" }
+}

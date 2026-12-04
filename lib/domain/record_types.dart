@@ -48,6 +48,7 @@ enum ParamKind implements Coded {
   thresholds('thresholds'),
   curves('curves'),
   alerts('alerts'),
+  weather('weather'),
   reminders('reminders'),
   plan('plan'),
   learning('learning');

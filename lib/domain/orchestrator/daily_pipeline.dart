@@ -91,6 +91,8 @@ typedef PipelineResult = ({
 /// kept from then on, so that a later decline cannot become the new normal. A
 /// week counts only once the whole clean window after it has passed.
 ///
+/// [weather] is the farm's, one entry per day (D-05).
+///
 /// [cased] holds the alert days of the cases of each cohort id. A drop gets one
 /// case, on the same terms as it gets one alert, but counted apart: a case does
 /// not wait for the notification.
@@ -102,6 +104,7 @@ PipelineResult runDailyPipeline({
   required EvidenceParams evidence,
   required AlertParams alerts,
   Map<String, Set<DateTime>> cased = const {},
+  List<WeatherInput>? weather,
 }) {
   final days = {
     for (final c in cohorts)
@@ -168,6 +171,7 @@ PipelineResult runDailyPipeline({
         farmCohorts: days.values,
         events: c.events,
         params: evidence,
+        weather: weather,
       ),
     );
   }
