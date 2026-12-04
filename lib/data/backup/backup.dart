@@ -20,12 +20,14 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../background/reminders.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
+import '../../domain/reasoning/param_edit.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
 import '../case_service.dart';
 import '../daily_runner.dart';
 import '../database.dart';
 import '../params/param_assets.dart';
+import '../params/param_content.dart';
 import '../params/param_store.dart';
 import '../record_store.dart';
 import 'backup_format.dart';
@@ -333,17 +335,28 @@ Future<({String farmName, int cohorts, int records})> _verify(
   }
   final farm = await clean.farmDao.current();
   if (farm == null) throw const BackupException(BackupProblem.damaged);
-  // Parameters decide what the app says, so only shipped ones come in. Nothing
-  // makes other versions yet; whatever does must revisit this.
+  // Parameters decide what the app says, so only shipped ones come in, and
+  // edits of them (T2-09) that differ in editable numbers only, each within
+  // the range its parser and its limit allow.
   final shipped = {
     for (final p in params) (p.kind, p.version): jsonEncode(jsonDecode(p.text)),
   };
   for (final row in await clean.select(clean.paramSets).get()) {
-    if (row.farmId != farm.id ||
-        row.changedBy != assetAuthor ||
-        shipped[(row.kind, row.version)] != row.json) {
+    // The app never deletes a version, so a deleted one is not its own.
+    if (row.farmId != farm.id || row.deletedAt != null) {
       throw const BackupException(BackupProblem.damaged);
     }
+    if (row.changedBy == assetAuthor &&
+        shipped[(row.kind, row.version)] == row.json) {
+      continue;
+    }
+    final base = shipped[(row.kind, baseVersionOf(row))];
+    if (row.changedBy != userAuthor || base == null) {
+      throw const BackupException(BackupProblem.damaged);
+    }
+    // Both throw FormatException, which refuses the file.
+    checkEdited(row.kind, row.version, row.json, base);
+    parseParams(row.kind, row.version, row.json, blocklist: blocklist);
   }
   // The stored JSON that only screens read.
   for (final record in await clean.dailyRecordDao.all()) {

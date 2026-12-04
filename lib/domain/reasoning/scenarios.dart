@@ -2,6 +2,8 @@
 // expected top cause, scored against a bn_v*.json network. Used by
 // test/scenarios and tool/sensitivity.dart.
 
+import 'dart:math';
+
 import 'bn.dart';
 import 'catalog.dart';
 import 'referral.dart';
@@ -106,15 +108,19 @@ int expectedRank(BnParams params, Scenario s) {
 
 /// What the referral gate and the rules make of [s]. A scenario carries no
 /// death counts, red-flag signs or age in weeks, so those stay unknown: only
-/// P(C4) can refer it, and A5 is never allowed.
+/// P(C4) can refer it, and A5 is never allowed. [shipped] stands behind edited
+/// [params], as for a case.
 ({bool referred, Set<ActionId> allowed}) gateScenario(
   BnParams params,
   ActionCatalog catalog,
-  Scenario s,
-) {
+  Scenario s, {
+  BnParams? shipped,
+}) {
+  double pIllness(BnParams p) =>
+      inferCauses(p, s.observed, s.age).causes[Cause.c4]!;
   final referred = checkReferral(catalog.referral, (
     dailyDeaths: const [],
-    pIllness: inferCauses(params, s.observed, s.age).causes[Cause.c4],
+    pIllness: max(pIllness(params), pIllness(shipped ?? params)),
     nerveSigns: null,
     bleedingSigns: null,
     breathingSigns: null,
@@ -127,6 +133,45 @@ int expectedRank(BnParams params, Scenario s) {
     referred: referred,
   );
   return (referred: referred, allowed: {for (final a in ruled.allowed) a.id});
+}
+
+/// How one network does on the suite: scenarios with the expected cause first
+/// and in the first two, and those whose referral or actions differ from what
+/// they expect.
+typedef SuiteResult = ({
+  int total,
+  int drafts,
+  int top1,
+  int top2,
+  int gateMisses,
+});
+
+SuiteResult runSuite(
+  BnParams params,
+  ActionCatalog catalog,
+  List<Scenario> scenarios, {
+  BnParams? shipped,
+}) {
+  final ranks = [for (final s in scenarios) expectedRank(params, s)];
+  var gateMisses = 0;
+  for (final s in scenarios) {
+    final (:referred, :allowed) = gateScenario(
+      params,
+      catalog,
+      s,
+      shipped: shipped,
+    );
+    if (referred != s.referral || !allowed.containsAll(s.actions)) {
+      gateMisses++;
+    }
+  }
+  return (
+    total: scenarios.length,
+    drafts: scenarios.where((s) => !s.confirmed).length,
+    top1: ranks.where((r) => r == 1).length,
+    top2: ranks.where((r) => r <= 2).length,
+    gateMisses: gateMisses,
+  );
 }
 
 /// One top cause that changed when links[cause][evidence] moved by [delta].

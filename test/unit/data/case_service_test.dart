@@ -302,6 +302,45 @@ void main() {
     expect(after.assessment!.referral.fired, {ReferralRule.illnessLikely});
   });
 
+  test('K-03 R4 a case under an edited network refers as shipped', () async {
+    await start();
+    for (var d = 0; d <= 22; d++) {
+      await eggs(d, d < 21 ? 70 : 40, deaths: d == 20 || d == 21 ? 2 : 0);
+    }
+    final params = ParamStore(
+      db,
+      farmId: store.farmId,
+      blocklist: diskBlocklist(),
+    );
+    const kind = ParamKind.bn;
+    // Symptoms and deaths said to tell next to nothing about illness.
+    await params.saveEdited(kind, {
+      'network.priors.c4': 0.001,
+      'network.links.c4.e5': 0.001,
+      'network.links.c4.e7': 0.001,
+    }, from: (await params.activeRow(kind))!.id);
+
+    await runner().run();
+    expect((await only()).paramVersion, 'bn:1001,actions:1,utility:1,plan:1');
+    expect((await view()).assessment!.question, EvidenceId.e7);
+    await service().answer(
+      (await only()).id,
+      EvidenceId.e7,
+      QuestionAnswer.symptomsPresent,
+    );
+    final after = await view();
+    expect(after.row.status, CaseStatus.referred);
+    expect(after.assessment!.referral.fired, {ReferralRule.illnessLikely});
+    expect(after.assessment!.causes[Cause.c4], lessThan(0.5));
+
+    // Back to the shipped values: the case keeps its versions and replays.
+    await params.activateShipped(kind);
+    final again = (await service().replay(after.row.id))!;
+    expect(jsonEncode(assessmentJson(again)), after.row.posteriorJson);
+    await service().verify();
+    expect(logged, isEmpty);
+  });
+
   test('R3 R2 without an egg price nothing is ranked, until one is', () async {
     await start(price: null);
     await runner().run();

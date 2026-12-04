@@ -10,6 +10,7 @@ import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/data/params/param_content.dart';
 import 'package:sobat_bebek/data/params/param_store.dart';
+import 'package:sobat_bebek/domain/reasoning/param_edit.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 
 import '../../support/record_app.dart' show blockedWord, diskBlocklist;
@@ -289,6 +290,129 @@ void main() {
 
   test('K-03 activating a version that is not stored fails', () async {
     await expectLater(store.activate(ParamKind.bn, 9), throwsStateError);
+  });
+
+  group('K-03 versions edited on the phone', () {
+    const kind = ParamKind.thresholds;
+    const turun = 'curve.turun_points';
+
+    Future<String> activeId() async => (await store.activeRow(kind))!.id;
+
+    Future<int> edit(num value) async =>
+        store.saveEdited(kind, {turun: value}, from: await activeId());
+
+    Future<double> activeTurun() async =>
+        ((await store.active(kind))!.content as ThresholdsContent)
+            .curve
+            .turunPoints;
+
+    /// A later release of the app.
+    Future<void> release() => store.sync([...shipped, thresholds(2)]);
+
+    setUp(() => store.sync(shipped));
+
+    test('editing makes the next version and keeps the old one', () async {
+      final v1 = (await store.activeRow(kind))!;
+      expect(await edit(5), 1001);
+      expect(await activeTurun(), 5);
+      expect(await edit(4.5), 1002);
+
+      expect((await store.version(kind, 1))!.row.json, v1.json);
+      final first = (await store.version(kind, 1001))!;
+      expect((first.content as ThresholdsContent).curve.turunPoints, 5);
+      expect(first.row.changedBy, userAuthor);
+      expect(baseVersionOf((await store.activeRow(kind))!), 1);
+      expect((await store.baseOf(kind, 1002))!.row.version, 1);
+      expect(await store.baseOf(kind, 1), isNull);
+
+      expect(await activations(), contains('thresholds:1001>1002'));
+      final row = (await store.activeRow(kind))!;
+      final entries = await db.auditLogDao.entries(refId: row.id);
+      expect(entries.map((e) => e.kind), [paramAddKind, paramActivateKind]);
+      expect(
+        entries.last.payloadHash,
+        sha256
+            .convert(utf8.encode(paramChangePayload(first.row, row)))
+            .toString(),
+      );
+      expect(
+        [
+          for (final c in await store.changes())
+            (c.old?.version, c.next.version),
+        ],
+        [(1, 1001), (1001, 1002)],
+      );
+    });
+
+    test('a refused edit writes nothing', () async {
+      final entries = await db.auditLogDao.entries();
+      final from = await activeId();
+      for (final values in <Map<String, num>>[
+        {turun: -1},
+        {turun: 2}, // not above the waspada limit
+        {turun: 8}, // later alerts
+        {'curve.waspada_points': 2},
+        {'curve.ewma_lambda': 0.5},
+      ]) {
+        await expectLater(
+          store.saveEdited(kind, values, from: from),
+          throwsFormatException,
+          reason: '$values',
+        );
+      }
+      await expectLater(
+        store.saveEdited(kind, {turun: 5}, from: 'stale'),
+        throwsStateError,
+      );
+      expect(await db.auditLogDao.entries(), entries);
+      expect(await activeId(), from);
+    });
+
+    test('the shipped values can be taken back', () async {
+      await edit(5);
+      await store.activateShipped(kind);
+      expect(await activeTurun(), 6);
+      expect((await activations()).last, 'thresholds:1001>1');
+      // The next edit does not reuse the number.
+      expect(await edit(5), 1002);
+    });
+
+    test('an edit stays while its base is the newest shipped', () async {
+      await edit(5);
+      await store.sync(shipped);
+      expect(await activeTurun(), 5);
+    });
+
+    test('a newer release takes over without a number clash', () async {
+      await edit(5);
+      await release();
+      expect(await activeTurun(), 6);
+      expect((await store.activeRow(kind))!.version, 2);
+      expect((await activations()).last, 'thresholds:1001>2');
+      // Kept for replay, but not to be used again.
+      expect(await store.version(kind, 1001), isNotNull);
+      await expectLater(store.activate(kind, 1001), throwsFormatException);
+      expect(await edit(5), 1002);
+      expect(baseVersionOf((await store.activeRow(kind))!), 2);
+    });
+
+    test('an edit of a deleted base is not used', () async {
+      await edit(5);
+      await db.customStatement('DROP TRIGGER param_set_immutable');
+      await db.customStatement(
+        "UPDATE param_set SET deleted_at = '2026-03-10T00:00:00.000Z' "
+        "WHERE kind = 'thresholds' AND version = 1",
+      );
+      await expectLater(store.baseOf(kind, 1001), throwsStateError);
+    });
+
+    test('no shipped file may take a number of the phone', () async {
+      await expectLater(
+        store.sync([...shipped, thresholds(1001)]),
+        throwsFormatException,
+      );
+      expect(shipped.every((f) => f.version <= userVersionBase), isTrue);
+    });
   });
 
   test('K-03 nothing is written before the farm row exists', () async {

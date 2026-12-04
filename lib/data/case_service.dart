@@ -113,6 +113,7 @@ typedef _Params = ({
   ActionCatalog catalog,
   UtilityParams? utility,
   PlanParams plan,
+  ShippedValues? shipped, // behind versions edited on the phone (K-03)
   String version,
 });
 
@@ -849,6 +850,7 @@ class CaseService {
         utility: params.utility,
         evidence: evidence,
         inputs: inputs,
+        shipped: params.shipped,
       ) ??
       (throw const CaseNotJudged('no utility params to rank the case with'));
 
@@ -1075,7 +1077,22 @@ class CaseService {
     final utility = versions.containsKey(ParamKind.utility)
         ? await _content<UtilityContent>(ParamKind.utility, versions)
         : null;
+    // K-03: an edited version is judged with its shipped base behind it.
+    Future<T?> base<T extends ParamContent>(ParamKind kind) async {
+      final number = versions[kind];
+      if (number == null) return null;
+      return (await _store.baseOf(kind, number))?.content as T?;
+    }
+
+    final bnBase = await base<BnContent>(ParamKind.bn);
+    final utilityBase = await base<UtilityContent>(ParamKind.utility);
     return (
+      shipped: bnBase == null && utilityBase == null
+          ? null
+          : (
+              bn: (bnBase ?? bn.$1).network!,
+              utility: (utilityBase ?? utility?.$1)?.utility,
+            ),
       bn: bn.$1,
       catalog: actions.$1.catalog,
       utility: utility?.$1.utility,

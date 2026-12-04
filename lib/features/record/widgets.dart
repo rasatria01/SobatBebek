@@ -185,6 +185,29 @@ class FormScaffold extends StatelessWidget {
   }
 }
 
+/// Asks before unsaved input is thrown away; true to throw it away.
+Future<bool> confirmDiscard(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.discardTitle),
+      content: Text(l10n.discardBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.discard),
+        ),
+      ],
+    ),
+  );
+  return yes == true && context.mounted;
+}
+
 /// Loading and failure states of an async provider.
 Widget whenReady<T>(
   BuildContext context,
