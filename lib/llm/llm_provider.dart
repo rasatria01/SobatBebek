@@ -1,5 +1,7 @@
 // O-06 (T3-01): what the rest of the app sees of the language model. Request and
 // answer shapes of the service stay inside lib/llm.
+import 'dart:typed_data';
+
 import '../core/result.dart';
 
 /// Why there is no answer. Every call answers [Ok] or [Err] holding one of
@@ -63,6 +65,15 @@ abstract interface class LlmProvider {
     required Map<String, Object?> schema,
     bool fuller = false,
     String? refId,
+  });
+
+  /// [generateJson] on one picture, by the normal model (P-07). The picture
+  /// goes to the service, so the caller asks the farmer first.
+  Future<Result<LlmReply<Map<String, dynamic>>>> readImage({
+    required String instruction,
+    required Uint8List image,
+    required String mimeType,
+    required Map<String, Object?> schema,
   });
 
   /// One vector for each of [texts], at most [maxEmbedTexts] of them. [title]

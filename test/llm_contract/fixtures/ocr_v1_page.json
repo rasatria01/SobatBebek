@@ -1,0 +1,42 @@
+{
+  "page": [
+    "Catatan Kandang Karangan",
+    "Alas kandang dijaga kering setiap hari.",
+    "Sekam diganti pada hari Senin.",
+    "Air minum bersih tersedia pagi dan sore."
+  ],
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"teks\": \"Catatan Kandang Karangan\\n\\nAlas kandang dijaga kering setiap hari.\\n\\nSekam diganti pada hari Senin.\\n\\nAir minum bersih tersedia pagi dan sore.\"\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 1208,
+      "candidatesTokenCount": 52,
+      "totalTokenCount": 1260,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 127
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1081
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "rN4Sa8SpGbTg4t4P1JKo2AQ"
+  }
+}

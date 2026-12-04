@@ -404,7 +404,7 @@ Future<({String farmName, int cohorts, int records})> _verify(
 /// make an old backup unrestorable.
 Future<void> _rescanDocuments(AppDatabase clean, Blocklist blocklist) async {
   bool hit(List<String?> fields) =>
-      fields.any((f) => f != null && blocklist.isBlocked(f));
+      fields.any((f) => f != null && blocklist.refusesImported(f));
   final refused = {
     for (final s in await clean.select(clean.kbUserSources).get())
       if (hit([s.title, s.publisher, s.year])) s.id,
