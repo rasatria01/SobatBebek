@@ -120,7 +120,7 @@ const _quiet = {
 };
 
 final _words = RedFlagWords.fromJson(
-  jsonDecode(File('assets/params/redflags_v1.json').readAsStringSync())
+  jsonDecode(File('assets/params/redflags_v2.json').readAsStringSync())
       as Map<String, dynamic>,
 );
 
@@ -215,7 +215,7 @@ void main() {
         .where((e) => e.kind == extractionKind)
         .single;
     expect(audit.refId, message.id);
-    expect(audit.paramVersion, 'extract:1,redflags:1');
+    expect(audit.paramVersion, 'extract:1,redflags:2');
     expect(audit.model, shippedLlmParams().flashLiteModel);
     expect(await db.caseDao.all(), isEmpty);
   });

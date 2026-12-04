@@ -10,7 +10,7 @@ import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import '../../support/record_app.dart';
 
 Map<String, dynamic> _file() =>
-    jsonDecode(File('assets/params/redflags_v1.json').readAsStringSync())
+    jsonDecode(File('assets/params/redflags_v2.json').readAsStringSync())
         as Map<String, dynamic>;
 
 void main() {
@@ -42,6 +42,8 @@ void main() {
     'akeh sing mati': died,
     'itik sakit harus dikasih apa': asks,
     'bebekku loro, piye iki': asks,
+    'bebekku gering, piye iki': asks,
+    'bebek gering dikasih apa': asks,
     'biar cepat sembuh gimana': asks,
     'KEJAAANG semua': nerve,
     // A "no" before one sign does not reach past a comma or another word.
