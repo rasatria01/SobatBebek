@@ -45,3 +45,9 @@ coverage/
 # Local secrets
 .env*
 *.env.json
+
+# Starter knowledge base (T3-05): licences not confirmed, so never committed.
+/tool/kb_builder/sources/*
+!/tool/kb_builder/sources/README.txt
+/assets/kb/*
+!/assets/kb/.gitkeep

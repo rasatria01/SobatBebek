@@ -55,5 +55,7 @@ flutter:
   generate: true
   assets:
     - assets/params/
+    # The starter knowledge base (T3-05), built locally and not in git.
+    - assets/kb/
     # K1 vignettes, shown against an edited version (T2-09).
     - test/scenarios/
