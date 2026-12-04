@@ -58,6 +58,9 @@ void main() {
       await tapText(tester, label);
       await type(tester, l10n.settingsPriceField, text);
       await tapText(tester, l10n.settingsPriceSave);
+      // The settings are longer than the screen: back to the prices at the top.
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
     }
 
     await tester.tap(find.byTooltip(l10n.settings));

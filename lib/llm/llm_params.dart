@@ -1,5 +1,8 @@
 // O-06 (T3-01): the contents of llm_v*.json: model IDs, the soft daily budgets of
-// the quota guard and the embedding settings. Pure Dart.
+// the quota guard, the embedding settings and the farmer's low-quota switch
+// (T3-02). Pure Dart.
+
+import '../domain/reasoning/param_edit.dart';
 
 class LlmParams {
   const LlmParams({
@@ -11,6 +14,9 @@ class LlmParams {
     required this.documentTemplate,
     required this.flashLiteBudget,
     required this.flashBudget,
+    this.saving = false,
+    this.flashLitePattern,
+    this.flashPattern,
   });
 
   factory LlmParams.fromJson(Map<String, dynamic> json) {
@@ -42,6 +48,13 @@ class LlmParams {
         documentTemplate: document,
         flashLiteBudget: liteBudget,
         flashBudget: flashBudget,
+        flashLitePattern: _pattern(json, flashLitePatternKey),
+        flashPattern: _pattern(json, flashPatternKey),
+        saving: switch (json['saving_mode']) {
+          null => false,
+          {'v': final bool on} => on,
+          _ => throw const FormatException('llm: saving_mode needs true/false'),
+        },
       );
     }
     throw const FormatException(
@@ -49,6 +62,14 @@ class LlmParams {
       '3072, embedding templates holding {text} and daily budgets of at least 0',
     );
   }
+
+  /// Version 1 has none.
+  static String? _pattern(Map<String, dynamic> json, String key) =>
+      switch (json[key]) {
+        null => null,
+        {'v': final String pattern} => pattern,
+        _ => throw FormatException('llm: $key needs a pattern'),
+      };
 
   static const textSlot = '{text}';
   static const titleSlot = '{title}';
@@ -67,6 +88,14 @@ class LlmParams {
   /// Calls per Pacific day the app allows itself, under the free limits.
   final int flashLiteBudget;
   final int flashBudget;
+
+  /// What a model picked for each answer role must be named (T3-02).
+  final String? flashLitePattern;
+  final String? flashPattern;
+
+  /// Low-quota mode switched on by the farmer: the stronger model and the
+  /// embedding model are left alone. Shipped files do not set it.
+  final bool saving;
 }
 
 final _modelId = RegExp(r'^[a-z0-9][a-z0-9._-]{0,79}$');

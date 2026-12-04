@@ -89,16 +89,92 @@ Map<String, dynamic> editedJson(
   return next;
 }
 
-/// Throws FormatException unless [text] is exactly what [editedJson] makes of
-/// [baseText] with the numbers [text] holds. A stored or restored version can
-/// then differ from the shipped one in editable numbers only.
+/// O-06 (T3-02): what the farmer may change of an llm file: the two answer
+/// models and the low-quota switch. Budgets and embedding settings stay shipped.
+typedef LlmChoice = ({String flashLite, String flash, bool saving});
+
+LlmChoice llmChoiceOf(Map<String, dynamic> json) {
+  if (json case {
+    'flash_lite_model': {'v': final String lite},
+    'flash_model': {'v': final String flash},
+  }) {
+    return (
+      flashLite: lite,
+      flash: flash,
+      saving: switch (json['saving_mode']) {
+        {'v': true} => true,
+        _ => false,
+      },
+    );
+  }
+  throw const FormatException('llm: needs both model IDs');
+}
+
+/// The keys of an llm file holding what a model of each role must be named.
+const flashLitePatternKey = 'flash_lite_pattern';
+const flashPatternKey = 'flash_pattern';
+
+/// Whether [pattern], from an llm file, covers the whole of [id]. Nothing may be
+/// picked under a file without one.
+bool matchesModelPattern(String? pattern, String id) =>
+    pattern != null && RegExp('^(?:$pattern)\$').hasMatch(id);
+
+/// [base], a shipped llm file, as edited version [version] holding [choice]. A
+/// model other than the shipped one must match the base's pattern for its role,
+/// so that it stays in the class the role's daily budget is for, else
+/// FormatException. The shape of the IDs is checked by the kind's parser.
+Map<String, dynamic> llmEditedJson(
+  Map<String, dynamic> base,
+  LlmChoice choice,
+  int version,
+) {
+  if (version <= userVersionBase) {
+    throw FormatException('llm: v$version is a shipped number');
+  }
+  final old = llmChoiceOf(base);
+  final next = jsonDecode(jsonEncode(base)) as Map<String, dynamic>;
+  next['version'] = version;
+  void put(String key, Object value) => next[key] = {
+    ...?next[key] as Map<String, dynamic>?,
+    'v': value,
+    'source': editedSource,
+  };
+  void pick(String key, String patternKey, String id) {
+    final pattern = switch (base[patternKey]) {
+      {'v': final String p} => p,
+      _ => null,
+    };
+    if (!matchesModelPattern(pattern, id)) {
+      throw FormatException('llm: this model cannot be picked for $key');
+    }
+    put(key, id);
+  }
+
+  if (choice.flashLite != old.flashLite) {
+    pick('flash_lite_model', flashLitePatternKey, choice.flashLite);
+  }
+  if (choice.flash != old.flash) {
+    pick('flash_model', flashPatternKey, choice.flash);
+  }
+  if (choice.saving != old.saving) put('saving_mode', choice.saving);
+  return next;
+}
+
+/// Throws FormatException unless [text] is exactly what [editedJson], or for an
+/// llm file [llmEditedJson], makes of [baseText] with the values [text] holds. A
+/// stored or restored version can then differ from the shipped one in what may
+/// be edited only.
 void checkEdited(ParamKind kind, int version, String text, String baseText) {
   final json = jsonDecode(text);
   final base = jsonDecode(baseText);
-  if (!editableKinds.contains(kind) ||
+  if (!(editableKinds.contains(kind) || kind == ParamKind.llm) ||
       json is! Map<String, dynamic> ||
       base is! Map<String, dynamic> ||
-      jsonEncode(editedJson(kind, base, editableValues(kind, json), version)) !=
+      jsonEncode(
+            kind == ParamKind.llm
+                ? llmEditedJson(base, llmChoiceOf(json), version)
+                : editedJson(kind, base, editableValues(kind, json), version),
+          ) !=
           text) {
     throw FormatException('${kind.code} v$version: not an edit of its base');
   }

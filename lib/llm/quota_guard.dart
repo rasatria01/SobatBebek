@@ -25,7 +25,12 @@ const _tokenCeiling = 1 << 53;
 typedef LlmMode = ({String? model, bool embeds, bool saving});
 
 class QuotaGuard {
-  QuotaGuard(this._db, {required this.params, required this.paramVersion});
+  QuotaGuard(
+    this._db, {
+    required this.params,
+    required this.paramVersion,
+    this.forcedExhausted = false,
+  });
 
   final AppDatabase _db;
   final LlmParams params;
@@ -33,10 +38,13 @@ class QuotaGuard {
   /// The version of the llm parameters in [params].
   final int paramVersion;
 
+  /// Counts every model as used up, to check the app without one.
+  final bool forcedExhausted;
+
   /// The models to try for an answer, strongest first. Never upwards: the
   /// stronger model's few calls are only spent when asked for.
   List<String> chain({bool fuller = false}) => [
-    if (fuller) params.flashModel,
+    if (fuller && !params.saving) params.flashModel,
     params.flashLiteModel,
   ];
 
@@ -158,6 +166,11 @@ class QuotaGuard {
       _hasLeft(model, await _row(await _farm(), _today(), model));
 
   bool _hasLeft(String model, LlmUsage? row) {
+    if (forcedExhausted ||
+        params.saving &&
+            (model == params.flashModel || model == params.embeddingModel)) {
+      return false;
+    }
     // ponytail: any 429 closes the model until Pacific midnight, so a
     // per-minute limit costs the rest of the day. S0-2 should confirm whether
     // the 429 body tells the two apart.

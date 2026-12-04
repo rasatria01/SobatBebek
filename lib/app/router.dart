@@ -16,6 +16,7 @@ import '../features/record/event_screen.dart';
 import '../features/record/home_screen.dart';
 import '../features/record/new_cohort_screen.dart';
 import '../features/referral/signs_screen.dart';
+import '../features/settings/ai/ai_screen.dart';
 import '../features/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -29,6 +30,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             builder: (context, state) => const SettingsScreen(),
           ),
+          GoRoute(path: 'ai', builder: (context, state) => const AiScreen()),
           GoRoute(
             path: 'expert',
             builder: (context, state) => const ExpertScreen(),
