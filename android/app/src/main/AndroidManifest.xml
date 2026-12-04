@@ -1,7 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- D-05: the weather request, once a location is set. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- O-06 (T3-02): auto backup stays on for the records, but never takes the
+         secure storage that holds the API key (res/xml). -->
     <application
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:label="SobatBebek"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

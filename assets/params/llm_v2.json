@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "note": "O-06 (T3-01, T3-02). The patterns are the models a farmer may pick for each role; each must match a whole model ID. Model IDs and embedding formats as documented on 4 December 2026; none has been called with a key yet (S0-1, S0-2).",
+  "flash_lite_model": { "v": "gemini-3.5-flash-lite", "source": "ai.google.dev model list: stable" },
+  "flash_model": { "v": "gemini-3.8-flash", "source": "ai.google.dev model list: stable" },
+  "flash_lite_pattern": { "v": "gemini-\\d+(\\.\\d+)?-flash-lite(-preview)?", "source": "T3-02: Flash-Lite text models only, as named in the model list of 4 December 2026" },
+  "flash_pattern": { "v": "gemini-\\d+(\\.\\d+)?-flash(-preview)?", "source": "T3-02: Flash text models only, not Flash-Lite" },
+  "embedding_model": { "v": "gemini-embedding-2", "source": "ai.google.dev embeddings guide: current model" },
+  "embedding_dimensions": { "v": 768, "source": "system design, knowledge base build" },
+  "embedding_query_template": { "v": "task: search result | query: {text}", "source": "ai.google.dev embeddings guide: retrieval query" },
+  "embedding_document_template": { "v": "title: {title} | text: {text}", "source": "ai.google.dev embeddings guide: retrieval document" },
+  "flash_lite_daily_budget": { "v": 400, "source": "system design: soft budget under about 500 a day" },
+  "flash_daily_budget": { "v": 15, "source": "system design: soft budget under about 20 a day" }
+}

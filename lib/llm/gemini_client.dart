@@ -123,6 +123,9 @@ class GeminiClient implements LlmProvider {
         },
       },
     };
+    // ponytail: a chosen model that is gone answers 400 or 404 here (rejected)
+    // and is only put back when the model list is next loaded (T3-02). T3-08
+    // should fall back to the shipped model.
     for (final model in _guard.chain(fuller: fuller)) {
       final result = await _call(
         'generate',

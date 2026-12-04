@@ -184,18 +184,41 @@ class ParamStore {
     if (base == null || (await _active(kind))?.id != from) {
       throw StateError('${kind.code} changed while it was edited');
     }
-    final rows = await _rows(kind);
+    return _addEdit(
+      base,
+      (json, version) => editedJson(kind, json, values, version),
+    );
+  });
+
+  /// O-06 (T3-02): activates the newest shipped llm file with [choice] in it,
+  /// the shipped file itself if that is what it holds. FormatException, writing
+  /// nothing, for IDs the parser refuses.
+  Future<void> saveLlmChoice(LlmChoice choice) => _db.transaction(() async {
+    final base = await newestShipped(ParamKind.llm);
+    if (base == null) throw StateError('no shipped llm');
+    final shipped = jsonDecode(base.json) as Map<String, dynamic>;
+    if (choice == llmChoiceOf(shipped)) {
+      return activate(base.kind, base.version);
+    }
+    await _addEdit(
+      base,
+      (json, version) => llmEditedJson(json, choice, version),
+    );
+  });
+
+  /// Stores what [edit] makes of the shipped [base] under the next free edit
+  /// number and activates it.
+  Future<int> _addEdit(
+    ParamSet base,
+    Map<String, dynamic> Function(Map<String, dynamic> json, int version) edit,
+  ) async {
+    final kind = base.kind;
     var version = userVersionBase + 1;
-    for (final r in rows) {
+    for (final r in await _rows(kind)) {
       if (r.version >= version) version = r.version + 1;
     }
     final json = jsonEncode(
-      editedJson(
-        kind,
-        jsonDecode(base.json) as Map<String, dynamic>,
-        values,
-        version,
-      ),
+      edit(jsonDecode(base.json) as Map<String, dynamic>, version),
     );
     parseParams(kind, version, json, blocklist: blocklist);
     await _add(
@@ -207,7 +230,7 @@ class ParamStore {
     );
     await activate(kind, version);
     return version;
-  });
+  }
 
   /// Goes back to the newest shipped values of [kind].
   Future<void> activateShipped(ParamKind kind) => _db.transaction(() async {
