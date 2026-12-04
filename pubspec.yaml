@@ -57,5 +57,7 @@ flutter:
     - assets/params/
     # The starter knowledge base (T3-05), built locally and not in git.
     - assets/kb/
+    # Example history for test builds (SOBATBEBEK_DEMO), local and not in git.
+    - assets/demo/
     # K1 vignettes, shown against an edited version (T2-09).
     - test/scenarios/

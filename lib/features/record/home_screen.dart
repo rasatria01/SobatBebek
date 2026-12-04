@@ -129,6 +129,15 @@ class _CohortListState extends ConsumerState<_CohortList> {
         body: ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [
+            if (ref.watch(demoDataProvider).value ?? false)
+              Card(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.science),
+                  title: Text(l10n.demoBanner),
+                ),
+              ),
             if (open.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
