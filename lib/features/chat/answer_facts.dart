@@ -182,6 +182,8 @@ AdviceAnswer composeAnswer(
   AnswerDraft? draft,
   String? fallback,
   String? model,
+  String? lead,
+  bool fellBack = false,
 }) {
   final a = view.assessment!;
   String slot(String name) => packet.slots[name]!.text;
@@ -194,9 +196,12 @@ AdviceAnswer composeAnswer(
       if (draft == null || draft.cited.contains(s.id)) s,
   ];
   return AdviceAnswer(
-    summary: draft == null
-        ? l10n.answerSummary(slot(cohortKey), lowerFirst(slot(packet.cause)))
-        : packet.fill(draft.summary),
+    summary: [
+      ?lead,
+      draft == null
+          ? l10n.answerSummary(slot(cohortKey), lowerFirst(slot(packet.cause)))
+          : packet.fill(draft.summary),
+    ].join('\n'),
     explanation: draft != null
         ? packet.fill(draft.explanation)
         : packet.signs.isEmpty
@@ -215,6 +220,7 @@ AdviceAnswer composeAnswer(
         (rank: ranked ? x.rank : null, title: x.title, plan: x.plan),
     ],
     notes: [
+      if (fellBack) l10n.chatFullerUnused,
       ?packet.confidence,
       if (a.confidence == Confidence.rendah) l10n.caseCauseUnclear,
       ?switch (a.notRanked) {

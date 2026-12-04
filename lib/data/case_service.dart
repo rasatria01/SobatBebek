@@ -24,12 +24,14 @@ import '../core/ids.dart';
 import '../core/logger.dart';
 import '../domain/curve/status.dart';
 import '../domain/evidence/evidence.dart';
+import '../domain/evidence/extraction.dart';
 import '../domain/indicators/indicators.dart';
 import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
 import '../domain/reasoning/bn.dart';
 import '../domain/reasoning/catalog.dart';
+import '../domain/reasoning/red_flags.dart';
 import '../domain/reasoning/referral.dart';
 import '../domain/reasoning/utility.dart';
 import '../domain/reasoning/voi.dart';
@@ -60,6 +62,49 @@ const caseUnjudgedKind = 'case_unjudged';
 /// A referral summary (O-04) left through the share sheet, or may have; ref_id
 /// is the case and the hash covers the summary's text.
 const referralShareKind = 'referral_share';
+
+/// R4 (O-02): the chat sent the farmer to the vet, or gave such a reply its
+/// cohort; ref_id is the case, if there is one.
+const chatReferralKind = 'chat_referral';
+
+/// R4 (O-02): the farmer saved the signs screen, which lets advice through
+/// again; ref_id is the case.
+const chatHoldReleasedKind = 'chat_hold_released';
+
+/// R4 (O-02): red flags the farmer has yet to deal with on the signs screen.
+/// Until then no advice is shown for [cohortId], or for any cohort while it is
+/// null.
+typedef Hold = ({
+  String id,
+  String? cohortId,
+  String? caseId,
+  Set<RedFlag> flags,
+  DateTime at, // when it was made, UTC
+  /// A sudden death, which no box of the signs screen answers: the cohort
+  /// has no death count, 0 included, dated on or after the hold and saved
+  /// after it was made.
+  bool awaitsDeaths,
+});
+
+/// Whether [hold] holds advice for the cohort. With null, whether it holds
+/// every cohort.
+bool holdCovers(Hold hold, String? cohortId) =>
+    hold.cohortId == null || hold.cohortId == cohortId;
+
+/// The flags of a stored hold; throws FormatException if they do not read back.
+Set<RedFlag> heldFlags(String text) {
+  final json = jsonDecode(text);
+  if (json is List && json.isNotEmpty) {
+    return {
+      for (final code in json)
+        RedFlag.values.firstWhere(
+          (f) => f.code == code,
+          orElse: () => throw const FormatException('message: bad flag'),
+        ),
+    };
+  }
+  throw const FormatException('message: bad flags');
+}
 
 /// A case could not be judged: parameters are missing or do not load, it cannot
 /// be ranked, or newer code would drop a referral it has. The screen must then
@@ -95,6 +140,13 @@ typedef CaseAction = ({
   PlanValues values,
   double? eu,
   Confidence? confidence,
+});
+
+/// What the farmer said of a cohort before (O-02).
+typedef Said = ({
+  Set<Symptom> symptoms,
+  bool? suddenChange,
+  List<FollowUp> answers,
 });
 
 typedef CaseView = ({
@@ -168,6 +220,9 @@ class CaseService {
   final Blocklist? blocklist;
   final Logger _log;
 
+  /// Holds that could not be saved, kept while the app runs.
+  final _unsaved = <Hold>[];
+
   late final _store = ParamStore(_db, farmId: farmId, blocklist: blocklist);
   late final _records = RecordStore(_db, farmId: farmId);
 
@@ -176,7 +231,8 @@ class CaseService {
     // Asked again under the write lock: the app and the job (D-07) both run.
     final cased = {
       for (final c in await _db.caseDao.all())
-        if (c.cohortId == found.cohortId) ?c.alertDate,
+        if (c.cohortId == found.cohortId && c.trigger != CaseTrigger.question)
+          ?c.alertDate,
     };
     final due = dueAlert(
       days: found.days,
@@ -189,6 +245,258 @@ class CaseService {
         ? null
         : _open(found.cohortId, found.date, found.evidence, found.paramVersion);
   });
+
+  /// The case a question about a cohort is answered from (O-02): its newest
+  /// one still within its test plan. Null if there is none, or if the message
+  /// brings [symptoms] or an answer about a sudden feed change that it does not
+  /// hold: a new case is then opened. Throws [CaseNotJudged] if the plan cannot
+  /// be loaded.
+  Future<String?> caseForQuestion(
+    String cohortId, {
+    Set<Symptom> symptoms = const {},
+    bool? saysSuddenChange,
+  }) async {
+    final horizon = (await _activeParams()).plan.checkDayLast;
+    final today = _db.clock.today();
+    for (final row in await cases(cohortId: cohortId)) {
+      if (row.status == CaseStatus.closed ||
+          today.difference(_dateOf(row)).inDays > horizon) {
+        continue;
+      }
+      final a = _stored(row);
+      // Not judged: it stays the one, and sends to the vet.
+      if (a == null) return row.id;
+      final adds =
+          symptoms.isNotEmpty && a.observed[EvidenceId.e7] != true ||
+          switch (saysSuddenChange) {
+            null => false,
+            true => a.observed[EvidenceId.e9] != true,
+            false => a.observed[EvidenceId.e9] == null,
+          };
+      return adds ? null : row.id;
+    }
+    return null;
+  }
+
+  /// Opens the case of a question (O-02), still to be assessed. [date] is the
+  /// day of the data it reads; null leaves it to the day it is opened. It takes
+  /// that day from no alert.
+  Future<String> openFromQuestion({
+    required String cohortId,
+    required DateTime? date,
+    required EvidenceSet evidence,
+    required String paramVersion,
+  }) => _db.transaction(
+    () => _open(cohortId, date, evidence, paramVersion, CaseTrigger.question),
+  );
+
+  /// What the farmer already said or answered in the newest case of the cohort,
+  /// if it is recent enough, so that the case of a new question (O-02) does not
+  /// forget it or ask it again.
+  Future<Said> said(String cohortId) async =>
+      _said(cohortId, (await _activeParams()).plan.checkDayLast);
+
+  /// As [said]; with [before], of the newest case older than that one.
+  Future<Said> _said(String cohortId, int horizon, [String? before]) async {
+    final today = _db.clock.today();
+    final row = (await cases(cohortId: cohortId))
+        .where((c) => before == null || c.id.compareTo(before) < 0)
+        .firstOrNull;
+    if (row == null || today.difference(_dateOf(row)).inDays > horizon) {
+      return (
+        symptoms: const <Symptom>{},
+        suddenChange: null,
+        answers: const <FollowUp>[],
+      );
+    }
+    final evidence = evidenceFromJson(jsonDecode(row.evidenceJson));
+    final codes = evidence[EvidenceId.e7]?.inputs['symptoms'];
+    final sudden = evidence[EvidenceId.e9]?.inputs['farmer_says_sudden'];
+    final inputs = row.inputsJson;
+    return (
+      symptoms: {
+        if (codes is List)
+          for (final s in Symptom.values)
+            if (codes.contains(s.code)) s,
+      },
+      suddenChange: sudden is bool ? sudden : null,
+      answers: inputs == null
+          ? const <FollowUp>[]
+          : CaseInputs.fromJson(jsonDecode(inputs)).answers,
+    );
+  }
+
+  /// Keeps the reply of the chat that sends to the vet (R4), and audits it.
+  /// With [flags] it also holds advice back until the signs screen is saved: it
+  /// then never fails, and a hold that cannot be saved is kept while the app
+  /// runs. Returns its id.
+  Future<String> addVetReply({
+    String? cohortId,
+    String? caseId,
+    Set<RedFlag> flags = const {},
+    required String paramVersion,
+  }) async {
+    final codes = [for (final f in flags) f.code];
+    try {
+      return await _db.transaction(() async {
+        final id = await _db.messageDao.add(
+          MessagesCompanion(
+            farmId: Value(farmId),
+            caseId: Value(caseId),
+            cohortId: Value(cohortId),
+            role: const Value(MessageRole.vet),
+            heldSigns: Value(codes.isEmpty ? null : jsonEncode(codes)),
+          ),
+        );
+        await AuditLogWriter(_db).append(
+          farmId: farmId,
+          kind: chatReferralKind,
+          refId: caseId,
+          paramVersion: paramVersion,
+          payload: jsonEncode({'cohort_id': cohortId, 'flags': codes}),
+        );
+        return id;
+      });
+    } catch (error) {
+      if (flags.isEmpty) rethrow;
+      // The type only: the message of a database fault can quote the row.
+      _log.error('hold not saved: ${error.runtimeType}');
+      final id = _db.ids.next();
+      _unsaved.add((
+        id: id,
+        cohortId: cohortId,
+        caseId: caseId,
+        flags: flags,
+        at: _db.clock.nowUtc(),
+        awaitsDeaths: false, // worked out when read
+      ));
+      return id;
+    }
+  }
+
+  /// The holds still in force (R4), oldest first.
+  Future<List<Hold>> holds() async {
+    final kept = <Hold>[
+      for (final m in await _db.messageDao.all())
+        if (m.role == MessageRole.vet && m.releasedAt == null)
+          if (m.heldSigns case final signs?)
+            (
+              id: m.id,
+              cohortId: m.cohortId,
+              caseId: m.caseId,
+              flags: heldFlags(signs),
+              at: m.createdAt,
+              awaitsDeaths: false,
+            ),
+      ..._unsaved,
+    ];
+    return [
+      for (final h in kept)
+        (
+          id: h.id,
+          cohortId: h.cohortId,
+          caseId: h.caseId,
+          flags: h.flags,
+          at: h.at,
+          awaitsDeaths: await _awaitsDeaths(h),
+        ),
+    ];
+  }
+
+  Future<bool> _awaitsDeaths(Hold hold) async {
+    if (!hold.flags.contains(RedFlag.suddenDeath)) return false;
+    final cohortId = hold.cohortId;
+    if (cohortId == null) return true;
+    final since = jakartaDate(hold.at);
+    return !(await _db.dailyRecordDao.forCohort(cohortId)).any(
+      (r) =>
+          r.deaths != null &&
+          !r.date.isBefore(since) &&
+          r.updatedAt.isAfter(hold.at),
+    );
+  }
+
+  /// Whether advice is held back for the cohort; with null, for every cohort.
+  Future<bool> held(String? cohortId) async =>
+      (await holds()).any((h) => holdCovers(h, cohortId));
+
+  /// Gives a hold its cohort, and the case on which its signs can be saved. One
+  /// that has another cohort keeps it.
+  Future<void> attachHold(
+    String id, {
+    required String cohortId,
+    String? caseId,
+  }) async {
+    final i = _unsaved.indexWhere((h) => h.id == id);
+    if (i >= 0) {
+      final old = _unsaved[i];
+      if (old.cohortId == null || old.cohortId == cohortId) {
+        _unsaved[i] = (
+          id: id,
+          cohortId: cohortId,
+          caseId: caseId ?? old.caseId,
+          flags: old.flags,
+          at: old.at,
+          awaitsDeaths: false,
+        );
+      }
+      return;
+    }
+    await _db.transaction(() async {
+      final row = await _db.messageDao.byId(id);
+      if (row == null ||
+          row.heldSigns == null ||
+          row.releasedAt != null ||
+          row.cohortId != null && row.cohortId != cohortId) {
+        return;
+      }
+      final target = caseId ?? row.caseId;
+      if (row.cohortId == cohortId && row.caseId == target) return;
+      await _db.messageDao.edit(
+        id,
+        MessagesCompanion(cohortId: Value(cohortId), caseId: Value(target)),
+      );
+      await AuditLogWriter(_db).append(
+        farmId: farmId,
+        kind: chatReferralKind,
+        refId: target,
+        paramVersion: 'hold',
+        payload: jsonEncode({'hold': id, 'cohort_id': cohortId}),
+      );
+    });
+  }
+
+  /// The farmer saved the signs screen of a case: the holds of its cohort that
+  /// the screen showed have been dealt with, but for one still awaiting a death
+  /// count. One that has no cohort yet stays. Returns those that ended.
+  Future<Set<String>> _release(
+    CaseRecord row,
+    ReportedSigns signs,
+    Set<String> shown,
+  ) async {
+    final ended = <String>{};
+    for (final h in await holds()) {
+      if (h.cohortId != row.cohortId ||
+          !shown.contains(h.id) ||
+          h.awaitsDeaths) {
+        continue;
+      }
+      ended.add(h.id);
+      if (_unsaved.any((u) => u.id == h.id)) continue;
+      await _db.messageDao.edit(
+        h.id,
+        MessagesCompanion(releasedAt: Value(_db.clock.nowUtc())),
+      );
+      await AuditLogWriter(_db).append(
+        farmId: farmId,
+        kind: chatHoldReleasedKind,
+        refId: row.id,
+        paramVersion: row.paramVersion,
+        payload: jsonEncode({'hold': h.id, 'signs': signsJson(signs)}),
+      );
+    }
+    return ended;
+  }
 
   /// The days with sudden deaths (R4) that no case reads yet, at most one per
   /// cohort: the latest, among those recent enough for one case to read them
@@ -250,17 +558,18 @@ class CaseService {
 
   Future<String> _open(
     String cohortId,
-    DateTime date,
+    DateTime? date,
     EvidenceSet found,
-    String paramVersion,
-  ) async {
+    String paramVersion, [
+    CaseTrigger trigger = CaseTrigger.alert,
+  ]) async {
     final evidence = evidenceJson(found);
     final id = await _db.caseDao.add(
       CasesCompanion(
         farmId: Value(farmId),
         cohortId: Value(cohortId),
         openedAt: Value(_db.clock.nowUtc()),
-        trigger: const Value(CaseTrigger.alert),
+        trigger: Value(trigger),
         alertDate: Value(date),
         status: const Value(CaseStatus.open),
         evidenceJson: Value(jsonEncode(evidence)),
@@ -274,7 +583,7 @@ class CaseService {
       paramVersion: paramVersion,
       payload: jsonEncode({
         'cohort_id': cohortId,
-        'date': _date.toSql(date),
+        'date': date == null ? null : _date.toSql(date),
         'evidence': evidence,
       }),
     );
@@ -310,12 +619,17 @@ class CaseService {
 
   /// Red-flag signs, or a request for treatment, from a pick list (and from
   /// extraction later). They are saved first, then go through the referral
-  /// gate. Throws [CaseNotJudged] if the case cannot be judged now; the signs
+  /// gate; saving them also ends the holds of the cohort that the screen showed
+  /// ([shown], O-02), with nothing reported too. Throws [CaseNotJudged] if the case cannot be judged now; the signs
   /// stay and are judged by a later run. Any other error means they were not
   /// saved.
-  Future<void> reportSigns(String caseId, ReportedSigns signs) async {
+  Future<void> reportSigns(
+    String caseId,
+    ReportedSigns signs, {
+    Set<String> shown = const {},
+  }) async {
     try {
-      await _db.transaction(() async {
+      final ended = await _db.transaction(() async {
         final row = await _row(caseId);
         await _db.caseDao.edit(
           caseId,
@@ -330,7 +644,9 @@ class CaseService {
             ),
           ),
         );
+        return _release(row, signs, shown);
       });
+      _unsaved.removeWhere((h) => ended.contains(h.id));
     } catch (_) {
       await _logUnjudged(caseId, {'unsaved_signs': signsJson(signs)});
       rethrow;
@@ -376,9 +692,9 @@ class CaseService {
   /// referral gate included, is judged again. [question] is the one the farmer
   /// was shown: StateError if the case asks another by now, or none. Throws
   /// [CaseNotJudged] if the answer cannot be judged.
-  // A count of cracked eggs (E3) is never asked of an alert case: its day has
+  // A count of cracked eggs (E3) is never asked: the day of an alert case has
   // an egg count, which needs the cracked ones. A case opened by a question
-  // (T3-08) will need it.
+  // (O-02) on a day without one does not ask it either.
   Future<void> answer(
     String caseId,
     EvidenceId question,
@@ -745,7 +1061,12 @@ class CaseService {
     if (before == null) {
       params = cache?[''] ?? await _activeParams();
       cache?[''] = params;
-      inputs = (await _facts(row, params)).copyWith(signs: _signs(row));
+      inputs = (await _facts(row, params)).copyWith(
+        signs: _signs(row),
+        answers: row.trigger == CaseTrigger.question
+            ? await _carried(row, params.plan.checkDayLast)
+            : null,
+      );
     } else {
       (:inputs, :late, :signsNew) = await _refreshed(row);
       if (automatic && jsonEncode(inputs.toJson()) == row.inputsJson) return;
@@ -783,6 +1104,16 @@ class CaseService {
     }
     await _write(row, params, inputs, result);
   });
+
+  /// The follow-up answers (K-02) an earlier case of the cohort has to signs
+  /// the case of a question (O-02) does not observe itself.
+  Future<List<FollowUp>> _carried(CaseRecord row, int horizon) async {
+    final evidence = evidenceFromJson(jsonDecode(row.evidenceJson));
+    return [
+      for (final a in (await _said(row.cohortId, horizon, row.id)).answers)
+        if (evidence[a.evidence]?.abnormal == null) a,
+    ];
+  }
 
   /// The inputs of a judged case with what the records add to them now. [late]:
   /// the days it watches are over.

@@ -35,10 +35,13 @@ enum LlmFailure {
 
 /// An answer and the model that gave it.
 class LlmReply<T> {
-  const LlmReply(this.value, this.model);
+  const LlmReply(this.value, this.model, {this.fellBack = false});
 
   final T value;
   final String model;
+
+  /// The stronger model was asked for and the normal one answered (T3-08).
+  final bool fellBack;
 }
 
 /// A model the key can use.

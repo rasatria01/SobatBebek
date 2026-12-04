@@ -113,6 +113,35 @@ class _CaseState extends ConsumerState<_Case> {
     );
     final unjudged = ref.watch(unjudgedCasesProvider);
     final cohortCases = ref.watch(casesProvider(row.cohortId));
+    // R4: a red flag of the chat not dealt with yet (O-02).
+    final holds = ref.watch(holdsProvider);
+    final covering = [
+      for (final h in holds.value ?? const <Hold>[])
+        if (holdCovers(h, row.cohortId)) h,
+    ];
+    final mine = covering.where((h) => h.cohortId != null).firstOrNull;
+    final action = mine != null
+        ? (
+            label: l10n.signsReport,
+            onPressed: () =>
+                context.push<void>('/cases/${row.id}/signs', extra: mine.flags),
+          )
+        : covering.isEmpty
+        ? null
+        : (label: l10n.chatTitle, onPressed: () => context.push<void>('/chat'));
+    final heldName =
+        shownCohortName(name, ref.watch(blocklistProvider).value) ??
+        l10n.caseCohortFallback;
+    final heldNote = mine != null
+        ? covering.any((h) => h.cohortId != null && h.awaitsDeaths)
+              ? l10n.chatHeldDeaths(heldName)
+              : l10n.chatHeld(heldName)
+        : covering.isEmpty
+        ? null
+        : [
+            l10n.chatHeldAll,
+            if (covering.any((h) => h.awaitsDeaths)) l10n.chatHeldAllDeaths,
+          ].join(' ');
     final own =
         sendsToVet(row, unjudged) || (assessment?.referral.referred ?? false);
     final vetCases = [
@@ -141,6 +170,7 @@ class _CaseState extends ConsumerState<_Case> {
                 ?.id;
       return ReferralScreen(
         header: header,
+        action: action,
         shareCaseId: shareId,
         sameDay:
             (assessment?.referral.sameDayContact ?? false) ||
@@ -162,11 +192,15 @@ class _CaseState extends ConsumerState<_Case> {
             : () => _resend(unsaved, unjudged[unsaved]!),
       );
     }
-    // Without the cohort's other cases a referral could be missed (R4).
-    if (cohortCases.hasError) {
+    // Without the cohort's other cases and holds a red flag could be missed
+    // (R4).
+    if (cohortCases.hasError || holds.hasError) {
       return ReferralScreen(header: header, note: l10n.casesNotOpened);
     }
-    if (!cohortCases.hasValue) {
+    if (action != null) {
+      return ReferralScreen(header: header, note: heldNote, action: action);
+    }
+    if (!cohortCases.hasValue || !holds.hasValue) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(

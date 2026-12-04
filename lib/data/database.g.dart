@@ -13609,6 +13609,40 @@ class $MessagesTable extends Messages
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cohortIdMeta = const VerificationMeta(
+    'cohortId',
+  );
+  @override
+  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
+    'cohort_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cohort (id)',
+    ),
+  );
+  static const VerificationMeta _heldSignsMeta = const VerificationMeta(
+    'heldSigns',
+  );
+  @override
+  late final GeneratedColumn<String> heldSigns = GeneratedColumn<String>(
+    'held_signs',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, DateTime> releasedAt =
+      GeneratedColumn<DateTime>(
+        'released_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($MessagesTable.$converterreleasedAtn);
   static const VerificationMeta _llmModelMeta = const VerificationMeta(
     'llmModel',
   );
@@ -13652,6 +13686,9 @@ class $MessagesTable extends Messages
     caseId,
     role,
     body,
+    cohortId,
+    heldSigns,
+    releasedAt,
     llmModel,
     tokensIn,
     tokensOut,
@@ -13715,6 +13752,18 @@ class $MessagesTable extends Messages
         body.isAcceptableOrUnknown(data['text']!, _bodyMeta),
       );
     }
+    if (data.containsKey('cohort_id')) {
+      context.handle(
+        _cohortIdMeta,
+        cohortId.isAcceptableOrUnknown(data['cohort_id']!, _cohortIdMeta),
+      );
+    }
+    if (data.containsKey('held_signs')) {
+      context.handle(
+        _heldSignsMeta,
+        heldSigns.isAcceptableOrUnknown(data['held_signs']!, _heldSignsMeta),
+      );
+    }
     if (data.containsKey('llm_model')) {
       context.handle(
         _llmModelMeta,
@@ -13776,6 +13825,20 @@ class $MessagesTable extends Messages
         DriftSqlType.string,
         data['${effectivePrefix}text'],
       ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      ),
+      heldSigns: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}held_signs'],
+      ),
+      releasedAt: $MessagesTable.$converterreleasedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}released_at'],
+        ),
+      ),
       llmModel: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}llm_model'],
@@ -13798,6 +13861,10 @@ class $MessagesTable extends Messages
 
   static TypeConverter<MessageRole, String> $converterrole =
       const CodedConverter(MessageRole.values);
+  static TypeConverter<DateTime, DateTime> $converterreleasedAt =
+      const UtcConverter();
+  static TypeConverter<DateTime?, DateTime?> $converterreleasedAtn =
+      NullAwareTypeConverter.wrap($converterreleasedAt);
 }
 
 class ChatMessage extends DataClass implements Insertable<ChatMessage> {
@@ -13809,6 +13876,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
   final String? caseId;
   final MessageRole role;
   final String? body;
+  final String? cohortId;
+  final String? heldSigns;
+  final DateTime? releasedAt;
   final String? llmModel;
   final int? tokensIn;
   final int? tokensOut;
@@ -13821,6 +13891,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     this.caseId,
     required this.role,
     this.body,
+    this.cohortId,
+    this.heldSigns,
+    this.releasedAt,
     this.llmModel,
     this.tokensIn,
     this.tokensOut,
@@ -13843,6 +13916,17 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     }
     if (!nullToAbsent || body != null) {
       map['text'] = Variable<String>(body);
+    }
+    if (!nullToAbsent || cohortId != null) {
+      map['cohort_id'] = Variable<String>(cohortId);
+    }
+    if (!nullToAbsent || heldSigns != null) {
+      map['held_signs'] = Variable<String>(heldSigns);
+    }
+    if (!nullToAbsent || releasedAt != null) {
+      map['released_at'] = Variable<DateTime>(
+        $MessagesTable.$converterreleasedAtn.toSql(releasedAt),
+      );
     }
     if (!nullToAbsent || llmModel != null) {
       map['llm_model'] = Variable<String>(llmModel);
@@ -13870,6 +13954,15 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           : Value(caseId),
       role: Value(role),
       body: body == null && nullToAbsent ? const Value.absent() : Value(body),
+      cohortId: cohortId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cohortId),
+      heldSigns: heldSigns == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heldSigns),
+      releasedAt: releasedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(releasedAt),
       llmModel: llmModel == null && nullToAbsent
           ? const Value.absent()
           : Value(llmModel),
@@ -13896,6 +13989,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       caseId: serializer.fromJson<String?>(json['caseId']),
       role: serializer.fromJson<MessageRole>(json['role']),
       body: serializer.fromJson<String?>(json['body']),
+      cohortId: serializer.fromJson<String?>(json['cohortId']),
+      heldSigns: serializer.fromJson<String?>(json['heldSigns']),
+      releasedAt: serializer.fromJson<DateTime?>(json['releasedAt']),
       llmModel: serializer.fromJson<String?>(json['llmModel']),
       tokensIn: serializer.fromJson<int?>(json['tokensIn']),
       tokensOut: serializer.fromJson<int?>(json['tokensOut']),
@@ -13913,6 +14009,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       'caseId': serializer.toJson<String?>(caseId),
       'role': serializer.toJson<MessageRole>(role),
       'body': serializer.toJson<String?>(body),
+      'cohortId': serializer.toJson<String?>(cohortId),
+      'heldSigns': serializer.toJson<String?>(heldSigns),
+      'releasedAt': serializer.toJson<DateTime?>(releasedAt),
       'llmModel': serializer.toJson<String?>(llmModel),
       'tokensIn': serializer.toJson<int?>(tokensIn),
       'tokensOut': serializer.toJson<int?>(tokensOut),
@@ -13928,6 +14027,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     Value<String?> caseId = const Value.absent(),
     MessageRole? role,
     Value<String?> body = const Value.absent(),
+    Value<String?> cohortId = const Value.absent(),
+    Value<String?> heldSigns = const Value.absent(),
+    Value<DateTime?> releasedAt = const Value.absent(),
     Value<String?> llmModel = const Value.absent(),
     Value<int?> tokensIn = const Value.absent(),
     Value<int?> tokensOut = const Value.absent(),
@@ -13940,6 +14042,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     caseId: caseId.present ? caseId.value : this.caseId,
     role: role ?? this.role,
     body: body.present ? body.value : this.body,
+    cohortId: cohortId.present ? cohortId.value : this.cohortId,
+    heldSigns: heldSigns.present ? heldSigns.value : this.heldSigns,
+    releasedAt: releasedAt.present ? releasedAt.value : this.releasedAt,
     llmModel: llmModel.present ? llmModel.value : this.llmModel,
     tokensIn: tokensIn.present ? tokensIn.value : this.tokensIn,
     tokensOut: tokensOut.present ? tokensOut.value : this.tokensOut,
@@ -13954,6 +14059,11 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
       caseId: data.caseId.present ? data.caseId.value : this.caseId,
       role: data.role.present ? data.role.value : this.role,
       body: data.body.present ? data.body.value : this.body,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      heldSigns: data.heldSigns.present ? data.heldSigns.value : this.heldSigns,
+      releasedAt: data.releasedAt.present
+          ? data.releasedAt.value
+          : this.releasedAt,
       llmModel: data.llmModel.present ? data.llmModel.value : this.llmModel,
       tokensIn: data.tokensIn.present ? data.tokensIn.value : this.tokensIn,
       tokensOut: data.tokensOut.present ? data.tokensOut.value : this.tokensOut,
@@ -13971,6 +14081,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           ..write('caseId: $caseId, ')
           ..write('role: $role, ')
           ..write('body: $body, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('heldSigns: $heldSigns, ')
+          ..write('releasedAt: $releasedAt, ')
           ..write('llmModel: $llmModel, ')
           ..write('tokensIn: $tokensIn, ')
           ..write('tokensOut: $tokensOut')
@@ -13988,6 +14101,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
     caseId,
     role,
     body,
+    cohortId,
+    heldSigns,
+    releasedAt,
     llmModel,
     tokensIn,
     tokensOut,
@@ -14004,6 +14120,9 @@ class ChatMessage extends DataClass implements Insertable<ChatMessage> {
           other.caseId == this.caseId &&
           other.role == this.role &&
           other.body == this.body &&
+          other.cohortId == this.cohortId &&
+          other.heldSigns == this.heldSigns &&
+          other.releasedAt == this.releasedAt &&
           other.llmModel == this.llmModel &&
           other.tokensIn == this.tokensIn &&
           other.tokensOut == this.tokensOut);
@@ -14018,6 +14137,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
   final Value<String?> caseId;
   final Value<MessageRole> role;
   final Value<String?> body;
+  final Value<String?> cohortId;
+  final Value<String?> heldSigns;
+  final Value<DateTime?> releasedAt;
   final Value<String?> llmModel;
   final Value<int?> tokensIn;
   final Value<int?> tokensOut;
@@ -14031,6 +14153,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
     this.caseId = const Value.absent(),
     this.role = const Value.absent(),
     this.body = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.heldSigns = const Value.absent(),
+    this.releasedAt = const Value.absent(),
     this.llmModel = const Value.absent(),
     this.tokensIn = const Value.absent(),
     this.tokensOut = const Value.absent(),
@@ -14045,6 +14170,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
     this.caseId = const Value.absent(),
     required MessageRole role,
     this.body = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.heldSigns = const Value.absent(),
+    this.releasedAt = const Value.absent(),
     this.llmModel = const Value.absent(),
     this.tokensIn = const Value.absent(),
     this.tokensOut = const Value.absent(),
@@ -14063,6 +14191,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
     Expression<String>? caseId,
     Expression<String>? role,
     Expression<String>? body,
+    Expression<String>? cohortId,
+    Expression<String>? heldSigns,
+    Expression<DateTime>? releasedAt,
     Expression<String>? llmModel,
     Expression<int>? tokensIn,
     Expression<int>? tokensOut,
@@ -14077,6 +14208,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
       if (caseId != null) 'case_id': caseId,
       if (role != null) 'role': role,
       if (body != null) 'text': body,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (heldSigns != null) 'held_signs': heldSigns,
+      if (releasedAt != null) 'released_at': releasedAt,
       if (llmModel != null) 'llm_model': llmModel,
       if (tokensIn != null) 'tokens_in': tokensIn,
       if (tokensOut != null) 'tokens_out': tokensOut,
@@ -14093,6 +14227,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
     Value<String?>? caseId,
     Value<MessageRole>? role,
     Value<String?>? body,
+    Value<String?>? cohortId,
+    Value<String?>? heldSigns,
+    Value<DateTime?>? releasedAt,
     Value<String?>? llmModel,
     Value<int?>? tokensIn,
     Value<int?>? tokensOut,
@@ -14107,6 +14244,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
       caseId: caseId ?? this.caseId,
       role: role ?? this.role,
       body: body ?? this.body,
+      cohortId: cohortId ?? this.cohortId,
+      heldSigns: heldSigns ?? this.heldSigns,
+      releasedAt: releasedAt ?? this.releasedAt,
       llmModel: llmModel ?? this.llmModel,
       tokensIn: tokensIn ?? this.tokensIn,
       tokensOut: tokensOut ?? this.tokensOut,
@@ -14143,6 +14283,17 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
     if (body.present) {
       map['text'] = Variable<String>(body.value);
     }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (heldSigns.present) {
+      map['held_signs'] = Variable<String>(heldSigns.value);
+    }
+    if (releasedAt.present) {
+      map['released_at'] = Variable<DateTime>(
+        $MessagesTable.$converterreleasedAtn.toSql(releasedAt.value),
+      );
+    }
     if (llmModel.present) {
       map['llm_model'] = Variable<String>(llmModel.value);
     }
@@ -14169,6 +14320,9 @@ class MessagesCompanion extends UpdateCompanion<ChatMessage> {
           ..write('caseId: $caseId, ')
           ..write('role: $role, ')
           ..write('body: $body, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('heldSigns: $heldSigns, ')
+          ..write('releasedAt: $releasedAt, ')
           ..write('llmModel: $llmModel, ')
           ..write('tokensIn: $tokensIn, ')
           ..write('tokensOut: $tokensOut, ')
@@ -14758,7 +14912,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index caseAlertDay = Index(
     'case_alert_day',
-    'CREATE UNIQUE INDEX case_alert_day ON cases (cohort_id, alert_date) WHERE deleted_at IS NULL',
+    'CREATE UNIQUE INDEX case_alert_day ON cases (cohort_id, alert_date) WHERE deleted_at IS NULL AND "trigger" <> \'question\'',
   );
   late final Index recommendationRank = Index(
     'recommendation_rank',
@@ -19106,6 +19260,24 @@ final class $$CohortsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$MessagesTable, List<ChatMessage>>
+  _messagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.messages,
+    aliasName: 'cohort__id__message__cohort_id',
+  );
+
+  $$MessagesTableProcessedTableManager get messagesRefs {
+    final manager = $$MessagesTableTableManager(
+      $_db,
+      $_db.messages,
+    ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_messagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CohortsTableFilterComposer
@@ -19301,6 +19473,31 @@ class $$CohortsTableFilterComposer
           }) => $$CasesTableFilterComposer(
             $db: $db,
             $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> messagesRefs(
+    Expression<bool> Function($$MessagesTableFilterComposer f) f,
+  ) {
+    final $$MessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.messages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -19600,6 +19797,31 @@ class $$CohortsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> messagesRefs<T extends Object>(
+    Expression<T> Function($$MessagesTableAnnotationComposer a) f,
+  ) {
+    final $$MessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CohortsTableTableManager
@@ -19622,6 +19844,7 @@ class $$CohortsTableTableManager
             bool eventsRefs,
             bool indicatorDaysRefs,
             bool casesRefs,
+            bool messagesRefs,
           })
         > {
   $$CohortsTableTableManager(_$AppDatabase db, $CohortsTable table)
@@ -19707,6 +19930,7 @@ class $$CohortsTableTableManager
                 eventsRefs = false,
                 indicatorDaysRefs = false,
                 casesRefs = false,
+                messagesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -19715,6 +19939,7 @@ class $$CohortsTableTableManager
                     if (eventsRefs) db.events,
                     if (indicatorDaysRefs) db.indicatorDays,
                     if (casesRefs) db.cases,
+                    if (messagesRefs) db.messages,
                   ],
                   addJoins:
                       <
@@ -19835,6 +20060,26 @@ class $$CohortsTableTableManager
                           referencedColumn: 'cohort_id',
                           typedResults: items,
                         ),
+                      if (messagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cohort,
+                          $CohortsTable,
+                          ChatMessage,
+                          $MessagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CohortsTableReferences
+                              ._messagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CohortsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cohort_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -19862,6 +20107,7 @@ typedef $$CohortsTableProcessedTableManager =
         bool eventsRefs,
         bool indicatorDaysRefs,
         bool casesRefs,
+        bool messagesRefs,
       })
     >;
 typedef $$DailyRecordsTableCreateCompanionBuilder =
@@ -27439,6 +27685,9 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   Value<String?> caseId,
   required MessageRole role,
   Value<String?> body,
+  Value<String?> cohortId,
+  Value<String?> heldSigns,
+  Value<DateTime?> releasedAt,
   Value<String?> llmModel,
   Value<int?> tokensIn,
   Value<int?> tokensOut,
@@ -27453,6 +27702,9 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<String?> caseId,
   Value<MessageRole> role,
   Value<String?> body,
+  Value<String?> cohortId,
+  Value<String?> heldSigns,
+  Value<DateTime?> releasedAt,
   Value<String?> llmModel,
   Value<int?> tokensIn,
   Value<int?> tokensOut,
@@ -27491,6 +27743,23 @@ final class $$MessagesTableReferences
       $_db.cases,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CohortsTable _cohortIdTable(_$AppDatabase db) =>
+      db.cohorts.createAlias('message__cohort_id__cohort__id');
+
+  $$CohortsTableProcessedTableManager? get cohortId {
+    final $_column = $_itemColumn<String>('cohort_id');
+    if ($_column == null) return null;
+    final manager = $$CohortsTableTableManager(
+      $_db,
+      $_db.cohorts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cohortIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -27556,6 +27825,17 @@ class $$MessagesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get heldSigns => $composableBuilder(
+    column: $table.heldSigns,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, DateTime>
+  get releasedAt => $composableBuilder(
+    column: $table.releasedAt,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   ColumnFilters<String> get llmModel => $composableBuilder(
     column: $table.llmModel,
     builder: (column) => ColumnFilters(column),
@@ -27608,6 +27888,29 @@ class $$MessagesTableFilterComposer
           }) => $$CasesTableFilterComposer(
             $db: $db,
             $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableFilterComposer get cohortId {
+    final $$CohortsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableFilterComposer(
+            $db: $db,
+            $table: $db.cohorts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -27682,6 +27985,16 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get heldSigns => $composableBuilder(
+    column: $table.heldSigns,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get releasedAt => $composableBuilder(
+    column: $table.releasedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get llmModel => $composableBuilder(
     column: $table.llmModel,
     builder: (column) => ColumnOrderings(column),
@@ -27742,6 +28055,29 @@ class $$MessagesTableOrderingComposer
     );
     return composer;
   }
+
+  $$CohortsTableOrderingComposer get cohortId {
+    final $$CohortsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MessagesTableAnnotationComposer
@@ -27770,6 +28106,15 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<String> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get heldSigns =>
+      $composableBuilder(column: $table.heldSigns, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, DateTime> get releasedAt =>
+      $composableBuilder(
+        column: $table.releasedAt,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get llmModel =>
       $composableBuilder(column: $table.llmModel, builder: (column) => column);
@@ -27826,6 +28171,29 @@ class $$MessagesTableAnnotationComposer
     return composer;
   }
 
+  $$CohortsTableAnnotationComposer get cohortId {
+    final $$CohortsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> extractionRowsRefs<T extends Object>(
     Expression<T> Function($$ExtractionRowsTableAnnotationComposer a) f,
   ) {
@@ -27868,6 +28236,7 @@ class $$MessagesTableTableManager
           PrefetchHooks Function({
             bool farmId,
             bool caseId,
+            bool cohortId,
             bool extractionRowsRefs,
           })
         > {
@@ -27892,6 +28261,9 @@ class $$MessagesTableTableManager
                 Value<String?> caseId = const Value.absent(),
                 Value<MessageRole> role = const Value.absent(),
                 Value<String?> body = const Value.absent(),
+                Value<String?> cohortId = const Value.absent(),
+                Value<String?> heldSigns = const Value.absent(),
+                Value<DateTime?> releasedAt = const Value.absent(),
                 Value<String?> llmModel = const Value.absent(),
                 Value<int?> tokensIn = const Value.absent(),
                 Value<int?> tokensOut = const Value.absent(),
@@ -27905,6 +28277,9 @@ class $$MessagesTableTableManager
                 caseId: caseId,
                 role: role,
                 body: body,
+                cohortId: cohortId,
+                heldSigns: heldSigns,
+                releasedAt: releasedAt,
                 llmModel: llmModel,
                 tokensIn: tokensIn,
                 tokensOut: tokensOut,
@@ -27920,6 +28295,9 @@ class $$MessagesTableTableManager
                 Value<String?> caseId = const Value.absent(),
                 required MessageRole role,
                 Value<String?> body = const Value.absent(),
+                Value<String?> cohortId = const Value.absent(),
+                Value<String?> heldSigns = const Value.absent(),
+                Value<DateTime?> releasedAt = const Value.absent(),
                 Value<String?> llmModel = const Value.absent(),
                 Value<int?> tokensIn = const Value.absent(),
                 Value<int?> tokensOut = const Value.absent(),
@@ -27933,6 +28311,9 @@ class $$MessagesTableTableManager
                 caseId: caseId,
                 role: role,
                 body: body,
+                cohortId: cohortId,
+                heldSigns: heldSigns,
+                releasedAt: releasedAt,
                 llmModel: llmModel,
                 tokensIn: tokensIn,
                 tokensOut: tokensOut,
@@ -27947,7 +28328,12 @@ class $$MessagesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({farmId = false, caseId = false, extractionRowsRefs = false}) {
+              ({
+                farmId = false,
+                caseId = false,
+                cohortId = false,
+                extractionRowsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -27988,6 +28374,17 @@ class $$MessagesTableTableManager
                                 ._caseIdTable(db),
                             referencedColumn: $$MessagesTableReferences
                                 ._caseIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (cohortId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cohortId,
+                            referencedTable: $$MessagesTableReferences
+                                ._cohortIdTable(db),
+                            referencedColumn: $$MessagesTableReferences
+                                ._cohortIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -28039,6 +28436,7 @@ typedef $$MessagesTableProcessedTableManager =
       PrefetchHooks Function({
         bool farmId,
         bool caseId,
+        bool cohortId,
         bool extractionRowsRefs,
       })
     >;

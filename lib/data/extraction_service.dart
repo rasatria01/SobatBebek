@@ -24,6 +24,7 @@ import '../llm/llm_params.dart';
 import '../llm/llm_provider.dart';
 import '../llm/prompts/extract_v1.dart';
 import '../llm/schemas/extraction_v1.dart';
+import 'case_service.dart' show heldFlags;
 import 'database.dart';
 
 /// A message was read; ref_id is the message and the hash covers it, the facts
@@ -72,8 +73,13 @@ class ExtractionService {
   Set<RedFlag> screen(String text) => words.find(text, blocklist);
 
   /// Never fails for want of the model or the database: what was found in the
-  /// words is always answered.
-  Future<ReadMessage> read(String text, {String? caseId}) async {
+  /// words is always answered. Without [useModel] the message is only searched
+  /// and kept (T3-08: the words have already sent it to the referral gate).
+  Future<ReadMessage> read(
+    String text, {
+    String? caseId,
+    bool useModel = true,
+  }) async {
     final message = text.trim();
     if (message.isEmpty) throw ArgumentError.value(text, 'text', 'empty');
     final found = screen(message);
@@ -93,16 +99,20 @@ class ExtractionService {
       ),
     );
 
-    final reply = await llm.generateJson(
-      instruction: extractInstruction,
-      input: kept,
-      schema: extractionSchema,
-      refId: messageId,
-    );
+    final reply = useModel
+        ? await llm.generateJson(
+            instruction: extractInstruction,
+            input: kept,
+            schema: extractionSchema,
+            refId: messageId,
+          )
+        : null;
     Extraction? extraction;
     LlmFailure? failure;
     String? model;
     switch (reply) {
+      case null:
+        break;
       case Err(:final error):
         failure = error as LlmFailure;
       case Ok(:final value):
@@ -182,12 +192,23 @@ Future<void> verifyMessages(AppDatabase db, Blocklist blocklist) async {
     final body = row.body;
     final model = row.llmModel;
     final tooLong = body != null && body.runes.length > maxMessageRunes;
+    // The app's own words (T3-08) never hold blocked wording.
+    // A reply of the app (T3-08) is not shown from a file, which could put any
+    // words in the app's mouth: its case says it again.
+    final badBody = tooLong || row.role != MessageRole.farmer && body != null;
+    // R4: a hold comes in only as the app writes it.
+    if (row.heldSigns case final signs?) {
+      if (row.role != MessageRole.vet) {
+        throw const FormatException('message: bad hold');
+      }
+      heldFlags(signs);
+    }
     final badModel =
         model != null && (!isModelId(model) || blocklist.isBlocked(model));
-    if (!tooLong && !badModel) continue;
+    if (!badBody && !badModel) continue;
     await (db.update(db.messages)..where((t) => t.id.equals(row.id))).write(
       MessagesCompanion(
-        body: tooLong ? const Value(null) : const Value.absent(),
+        body: badBody ? const Value(null) : const Value.absent(),
         llmModel: badModel ? const Value(null) : const Value.absent(),
       ),
     );

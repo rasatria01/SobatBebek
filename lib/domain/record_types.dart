@@ -109,9 +109,12 @@ enum KbOrigin implements Coded {
   final String code;
 }
 
-/// Who wrote a message (M-03).
+/// Who wrote a message (M-03). Of the chat (O-02): an answer of the app, and
+/// the app sending to the vet (R4).
 enum MessageRole implements Coded {
-  farmer('farmer');
+  farmer('farmer'),
+  app('app'),
+  vet('vet');
 
   const MessageRole(this.code);
 

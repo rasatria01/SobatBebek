@@ -36,6 +36,8 @@ void keepCasesFresh(Ref ref) {
           db.recommendations,
           db.decisions,
           db.outcomes,
+          // The holds of red flags (O-02).
+          db.messages,
         ]),
       )
       .listen((_) => ref.invalidateSelf());
@@ -58,6 +60,23 @@ final casesProvider = FutureProvider.autoDispose
         rethrow;
       }
     });
+
+/// R4 (O-02): the red flags not dealt with yet, which hold advice back.
+final holdsProvider = FutureProvider.autoDispose<List<Hold>>((ref) async {
+  keepCasesFresh(ref);
+  // A death count can end the wait of a hold.
+  final db = ref.watch(databaseProvider);
+  final records = db
+      .tableUpdates(TableUpdateQuery.onTable(db.dailyRecords))
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(() => unawaited(records.cancel()));
+  try {
+    return await (await ref.watch(caseServiceProvider.future)).holds();
+  } catch (error) {
+    Logger().error('holds not read: ${error.runtimeType}');
+    rethrow;
+  }
+});
 
 final caseViewProvider = FutureProvider.autoDispose.family<CaseView, String>((
   ref,
@@ -143,12 +162,21 @@ class CaseController {
     }
   }
 
+  /// The holds shown with signs that are not saved yet, by case.
+  final _shown = <String, Set<String>>{};
+
   /// Throws as [CaseService.reportSigns] does. Signs not saved before are sent
-  /// along.
-  Future<void> reportSigns(String caseId, ReportedSigns signs) async {
+  /// along, with the holds they were shown with.
+  Future<void> reportSigns(
+    String caseId,
+    ReportedSigns signs, {
+    Set<String> shown = const {},
+  }) async {
     final all = mergeSigns(_unsaved(caseId) ?? noSigns, signs);
+    final holds = _shown[caseId] = {...?_shown[caseId], ...shown};
     try {
-      await _write((s) => s.reportSigns(caseId, all));
+      await _write((s) => s.reportSigns(caseId, all, shown: holds));
+      _shown.remove(caseId);
       if (_ref.read(unjudgedCasesProvider).containsKey(caseId)) {
         _keep(caseId, null);
       }
@@ -178,6 +206,7 @@ class CaseController {
   }
 
   void _refresh() => _ref
+    ..invalidate(holdsProvider)
     ..invalidate(casesProvider)
     ..invalidate(caseViewProvider);
 }

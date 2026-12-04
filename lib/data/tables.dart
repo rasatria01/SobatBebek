@@ -241,10 +241,12 @@ class AuditEntries extends Table with RecordColumns {
 /// the versions in param_version they reproduce the ranking.
 // The system design calls the table "case"; that is a Dart and SQL keyword the
 // drift migration tooling cannot generate code for, hence "cases".
-// One case per cohort and alert day, whoever opens it: the app or the job.
+// One case per cohort and alert day, whoever opens it: the app or the job. A
+// case a question opened (O-02) has the day of its data there, and takes no
+// day from an alert.
 @TableIndex.sql(
   'CREATE UNIQUE INDEX case_alert_day ON cases (cohort_id, alert_date) '
-  'WHERE deleted_at IS NULL',
+  'WHERE deleted_at IS NULL AND "trigger" <> \'question\'',
 )
 @DataClassName('CaseRecord')
 class Cases extends Table with RecordColumns {
@@ -425,6 +427,13 @@ class Messages extends Table with RecordColumns {
   TextColumn get caseId => text().nullable().references(Cases, #id)();
   TextColumn get role => text().map(const CodedConverter(MessageRole.values))();
   TextColumn get body => text().named('text').nullable()();
+  // R4 (O-02): a vet reply that reported red flags holds advice back until the
+  // farmer saves the signs screen. [heldSigns] is a JSON list of flag codes;
+  // [cohortId] null holds every cohort until one is picked.
+  TextColumn get cohortId => text().nullable().references(Cohorts, #id)();
+  TextColumn get heldSigns => text().nullable()();
+  DateTimeColumn get releasedAt =>
+      dateTime().map(const UtcConverter()).nullable()();
   TextColumn get llmModel => text().nullable()();
   IntColumn get tokensIn => integer().nullable()();
   IntColumn get tokensOut => integer().nullable()();

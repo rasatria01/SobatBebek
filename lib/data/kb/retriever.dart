@@ -43,14 +43,21 @@ class Retriever {
   final Logger _log;
 
   /// Never throws: a store that cannot be read gives nothing. [refId] is named
-  /// in the audit log of the embedding call.
-  Future<Retrieval> search(String question, {String? refId}) async {
+  /// in the audit log of the embedding call, which goes through [via] if given
+  /// (the call budget of a question, T3-08). Without [semantic] no vector is
+  /// asked for.
+  Future<Retrieval> search(
+    String question, {
+    String? refId,
+    LlmProvider? via,
+    bool semantic = true,
+  }) async {
     final text = String.fromCharCodes(
       question.trim().runes.take(params.maxQueryRunes),
     );
     final terms = queryTerms(text, params);
     if (terms.isEmpty) return (passages: const <Found>[], semantic: false);
-    final vector = await _vector(text, refId);
+    final vector = semantic ? await _vector(text, refId, via ?? llm) : null;
     final stores = [
       if (starter case final file?)
         await _guarded(
@@ -81,7 +88,11 @@ class Retriever {
   }
 
   /// Null: search by keyword only.
-  Future<QueryVector?> _vector(String text, String? refId) async {
+  Future<QueryVector?> _vector(
+    String text,
+    String? refId,
+    LlmProvider llm,
+  ) async {
     final model = guard.params.embeddingModel;
     final dimensions = guard.params.embeddingDimensions;
     try {
