@@ -5,6 +5,8 @@
 // Red-flag signs and a request for treatment never enter the network: they are
 // [ReportedSigns] and go to the gate. Null is not asked, never "no".
 
+import 'dart:math';
+
 import '../evidence/evidence.dart';
 import '../reasoning/bn.dart';
 import '../reasoning/catalog.dart';
@@ -277,7 +279,15 @@ typedef CaseAssessment = ({
   CaseStatus status,
 });
 
+/// The shipped values that stand behind edited ones (K-03).
+typedef ShippedValues = ({BnParams bn, UtilityParams? utility});
+
 /// BN, then rules and the referral gate, then ranking and at most one question.
+///
+/// With [shipped], given when [bn] or [utility] were edited on the phone, an
+/// edit cannot loosen R4: the gate reads the higher P(C4) of the two networks,
+/// and the question, which can bring out signs of illness, is chosen with the
+/// shipped values. Causes, contributions and ranking use the edited ones.
 ///
 /// The gate needs no [utility]: without it a referred case is still referred,
 /// and any other cannot be assessed (null).
@@ -287,13 +297,19 @@ CaseAssessment? assessCase({
   required UtilityParams? utility,
   required Map<EvidenceId, Evidence> evidence,
   required CaseInputs inputs,
+  ShippedValues? shipped,
 }) {
   final observed = caseObservations(evidence, inputs.answers);
   final age = bn.ageBandOf(inputs.ageWk);
   final posterior = inferCauses(bn, observed, age);
   final referral = checkReferral(catalog.referral, (
     dailyDeaths: inputs.dailyDeaths,
-    pIllness: posterior.causes[Cause.c4],
+    pIllness: shipped == null
+        ? posterior.causes[Cause.c4]
+        : max(
+            posterior.causes[Cause.c4]!,
+            inferCauses(shipped.bn, observed, age).causes[Cause.c4]!,
+          ),
     nerveSigns: inputs.signs.nerve,
     bleedingSigns: inputs.signs.bleeding,
     breathingSigns: inputs.signs.breathing,
@@ -316,12 +332,13 @@ CaseAssessment? assessCase({
           eggPriceRp: inputs.eggPriceRp,
           feedPriceRp: inputs.feedPriceRp,
         );
-  final choice = utility == null
+  final asking = shipped == null ? utility : shipped.utility;
+  final choice = asking == null
       ? null
       : chooseQuestion(
-          bn: bn,
+          bn: shipped?.bn ?? bn,
           catalog: catalog,
-          params: utility,
+          params: asking,
           observed: observed,
           ageWk: inputs.ageWk,
           liveBirds: inputs.liveBirds,

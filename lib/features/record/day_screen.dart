@@ -229,31 +229,9 @@ class _DayFormState extends ConsumerState<_DayForm> {
     }
   }
 
-  Future<bool> _confirmDiscard() async {
-    final l10n = AppLocalizations.of(context);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.discardTitle),
-        content: Text(l10n.discardBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.discard),
-          ),
-        ],
-      ),
-    );
-    return yes == true && mounted;
-  }
-
   Future<void> _pickDate(DateTime date) async {
     if (date == widget.form.day.date) return;
-    if (_dirty && !await _confirmDiscard()) return;
+    if (_dirty && !await confirmDiscard(context)) return;
     widget.onDate(date);
   }
 
@@ -340,7 +318,7 @@ class _DayFormState extends ConsumerState<_DayForm> {
       canPop: !_busy && !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || _busy) return;
-        if (await _confirmDiscard() && context.mounted) context.pop();
+        if (await confirmDiscard(context) && context.mounted) context.pop();
       },
       child: form,
     );

@@ -8,8 +8,8 @@ import 'package:sobat_bebek/domain/reasoning/bn.dart';
 import 'package:sobat_bebek/domain/reasoning/catalog.dart';
 import 'package:sobat_bebek/domain/reasoning/scenarios.dart';
 
-import '../../tool/check_blocklist.dart';
-import '../../tool/scenario_files.dart';
+import '../../../tool/check_blocklist.dart';
+import '../../../tool/scenario_files.dart';
 
 /// THE GATE SWITCH. Set to true once the farmer has reviewed the vignettes and
 /// the placeholder numbers in bn_v*.json are replaced by elicited ones.

@@ -1,5 +1,6 @@
 // D-07 settings: the evening reminder time and the notification permission, the
-// egg and feed prices R2 ranks with, and the way to the backup screen (T1-13).
+// egg and feed prices R2 ranks with, and the ways to the backup screen (T1-13)
+// and the expert settings (T2-09).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,6 +137,11 @@ class _Settings extends ConsumerWidget {
             leading: const Icon(Icons.backup),
             title: Text(l10n.backupTitle),
             onTap: () => context.push('/backup'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text(l10n.expertTitle),
+            onTap: () => context.push('/expert'),
           ),
         ],
       ),

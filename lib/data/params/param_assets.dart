@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../../domain/reasoning/scenarios.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
 
@@ -29,6 +30,19 @@ Future<List<ParamFile>> loadParamAssets(AssetBundle bundle) async {
     }
   }
   return files;
+}
+
+/// The K1 scenario suite bundled for the expert settings (T2-09).
+Future<List<Scenario>> loadScenarioAssets(AssetBundle bundle) async {
+  final manifest = await AssetManifest.loadFromAssetBundle(bundle);
+  final paths = [
+    for (final path in manifest.listAssets())
+      if (path.startsWith('test/scenarios/') && path.endsWith('.json')) path,
+  ]..sort();
+  return [
+    for (final path in paths)
+      parseScenario(jsonDecode(await bundle.loadString(path))),
+  ];
 }
 
 /// The shipped R4 blocklist, which action catalogs are checked against.

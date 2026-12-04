@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/reasoning/param_edit.dart';
 import '../features/backup/backup_screen.dart';
 import '../features/case/case_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/decisions/decision_screen.dart';
+import '../features/expert_settings/edit_screen.dart';
+import '../features/expert_settings/expert_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
@@ -25,6 +28,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'settings',
             builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: 'expert',
+            builder: (context, state) => const ExpertScreen(),
+            routes: [
+              GoRoute(
+                path: 'history',
+                builder: (context, state) => const ExpertHistoryScreen(),
+              ),
+              GoRoute(
+                path: 'values/:kind',
+                builder: (context, state) => ExpertEditScreen(
+                  editableKinds.firstWhere(
+                    (k) => k.code == state.pathParameters['kind'],
+                  ),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'backup',

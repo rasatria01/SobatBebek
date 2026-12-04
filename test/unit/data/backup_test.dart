@@ -802,6 +802,96 @@ void main() {
     });
   });
 
+  group('K-03 T1-13 versions edited on the phone', () {
+    const kind = ParamKind.thresholds;
+    late Uint8List good;
+
+    setUp(() async {
+      final params = ParamStore(
+        db,
+        farmId: store.farmId,
+        blocklist: diskBlocklist(),
+      );
+      await params.saveEdited(kind, {
+        'curve.turun_points': 5,
+      }, from: (await params.activeRow(kind))!.id);
+      good = await export();
+    });
+
+    test('survive a restore', () async {
+      final before = await rows(db);
+      await moveOn();
+      await (await prepare(good)).apply(db);
+      expect(await rows(db), before);
+    });
+
+    test('are set aside beside a newer shipped version', () async {
+      final v1 = diskParams().firstWhere((p) => p.kind == kind);
+      final newer = jsonEncode({
+        ...jsonDecode(v1.text) as Map<String, dynamic>,
+        'version': 2,
+      });
+      await (await prepare(
+        good,
+        params: [...diskParams(), (kind: kind, version: 2, text: newer)],
+      )).apply(db);
+      final params = ParamStore(db, farmId: store.farmId);
+      expect((await params.activeRow(kind))!.version, 2);
+      expect(await params.version(kind, 1001), isNotNull);
+    });
+
+    const edited = "WHERE kind = 'thresholds' AND version = 1001";
+    String replace(String from, String to) =>
+        "UPDATE param_set SET json = replace(json, '$from', '$to') $edited";
+    for (final (what, change) in [
+      ('a looser limit', replace('"turun_points":5', '"turun_points":60')),
+      (
+        'a number out of range',
+        replace('"turun_points":5', '"turun_points":-5'),
+      ),
+      (
+        'another number changed',
+        replace('"waspada_points":3', '"waspada_points":1'),
+      ),
+      ('other text', replace('Starting values', 'Other values')),
+      ('no base', "UPDATE param_set SET note = NULL $edited"),
+      ('a base never shipped', "UPDATE param_set SET note = 'base:9' $edited"),
+      ('a shipped number', 'UPDATE param_set SET version = 7 $edited'),
+      (
+        'a deleted edit',
+        "UPDATE param_set SET active = 0, deleted_at = '2026-03-10T00:00:00.000Z' "
+            '$edited',
+      ),
+      (
+        'a deleted shipped version',
+        "UPDATE param_set SET active = 0, deleted_at = '2026-03-10T00:00:00.000Z' "
+            "WHERE kind = 'thresholds' AND version = 1",
+      ),
+      (
+        'edited referral limits',
+        'INSERT INTO param_set (id, farm_id, created_at, updated_at, kind, '
+            'version, json, active, changed_by, note) SELECT id || 7, farm_id, '
+            "created_at, updated_at, kind, 1001, replace(json, '\"version\":1', "
+            "'\"version\":1001'), 0, 'user', 'base:1' FROM param_set "
+            "WHERE kind = 'actions'",
+      ),
+    ]) {
+      test('refused: $what', () async {
+        final bad = await tampered('DROP TRIGGER param_set_immutable; $change');
+        await expectLater(
+          prepare(bad),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.damaged,
+            ),
+          ),
+        );
+      });
+    }
+  });
+
   test('T1-13 app start clears what was left behind', () async {
     for (final name in ['share_plus', 'sbbackup_a', 'sbshare_b', 'lain']) {
       File('${dir.path}/$name/x').createSync(recursive: true);
