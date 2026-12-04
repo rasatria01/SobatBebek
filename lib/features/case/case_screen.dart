@@ -11,6 +11,7 @@ import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../data/database.dart';
 import '../../domain/orchestrator/case_pipeline.dart';
+import '../../domain/orchestrator/facts_packet.dart';
 import '../../domain/orchestrator/planner.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/catalog.dart';
@@ -24,9 +25,6 @@ import '../record/providers.dart';
 import '../referral/referral_screen.dart';
 import 'case_text.dart';
 import 'providers.dart';
-
-/// How many signs of a cause the page lists, to stay short.
-const _shownSigns = 3;
 
 class CaseScreen extends ConsumerWidget {
   const CaseScreen(this.caseId, {super.key});
@@ -292,15 +290,9 @@ class _CaseState extends ConsumerState<_Case> {
 
   List<Widget> _cause(AppLocalizations l10n, CaseAssessment a) {
     final text = Theme.of(context).textTheme;
-    final top = a.causes.entries
-        .reduce((x, y) => y.value > x.value ? y : x)
-        .key;
-    double added(EvidenceId e) => a.contributions[e]?[top] ?? 0;
+    final top = leadingCause(a);
     // Only what raised the cause, strongest first.
-    final signs = [
-      for (final e in a.observed.keys)
-        if (added(e) > 0) e,
-    ]..sort((x, y) => added(y).compareTo(added(x)));
+    final signs = raisingSigns(a, top);
     return [
       const SizedBox(height: 20),
       Text(l10n.caseCauseTitle, style: text.titleMedium),
@@ -313,8 +305,7 @@ class _CaseState extends ConsumerState<_Case> {
       const SizedBox(height: 12),
       Text(l10n.caseEvidenceTitle, style: text.titleSmall),
       if (signs.isEmpty) Text(l10n.caseEvidenceNone),
-      for (final e in signs.take(_shownSigns))
-        _bullet(evidenceText(l10n, e, a.observed[e]!)),
+      for (final e in signs) _bullet(evidenceText(l10n, e, a.observed[e]!)),
     ];
   }
 

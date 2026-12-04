@@ -1,0 +1,66 @@
+{
+  "case": "unpriced",
+  "instruction_version": 1,
+  "input": {
+    "tempat": {
+      "pakai": "{{cohort}}",
+      "arti": "nama kelompok itik"
+    },
+    "angka": [
+      {
+        "pakai": "{{n:hdp7}}",
+        "arti": "persentase bertelur rata-rata beberapa hari terakhir"
+      },
+      {
+        "pakai": "{{n:d_hdp7}}",
+        "arti": "perubahan persentase bertelur dibanding pekan sebelumnya, sudah memuat arahnya"
+      }
+    ],
+    "penyebab": {
+      "pakai": "{{C2}}",
+      "arti": "Dampak pakan yang diganti mendadak",
+      "keyakinan": "Keyakinan pada penyebab: tinggi"
+    },
+    "tanda": [
+      {
+        "pakai": "{{E9}}",
+        "arti": "Pakan diganti mendadak"
+      },
+      {
+        "pakai": "{{E1}}",
+        "arti": "Persentase bertelur turun mendadak"
+      }
+    ],
+    "sumber": []
+  },
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"ringkasan\": \"Untuk {{cohort}}, dugaan utamanya {{C2}}.\",\n  \"penjelasan\": \"Tanda yang tercatat: {{E9}}; {{E1}}. Rata-rata persentase bertelur: {{n:hdp7}}. Perubahan dari pekan sebelumnya: {{n:d_hdp7}}.\",\n  \"kutipan\": [],\n  \"tidak_ada_di_dokumen\": true\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 617,
+      "candidatesTokenCount": 99,
+      "totalTokenCount": 716,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 617
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "rY0Sa4_eLJWz694PvJK5WQ"
+  }
+}
