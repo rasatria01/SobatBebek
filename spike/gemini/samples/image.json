@@ -1,0 +1,85 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Sebutkan apa yang tampak pada gambar, tanpa saran."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Gambar apa ini?"
+          },
+          {
+            "inlineData": {
+              "mimeType": "image/png",
+              "data": "(removed)"
+            }
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseFormat": {
+        "text": {
+          "mimeType": "APPLICATION_JSON",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "description"
+            ],
+            "properties": {
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "status": 200,
+  "latency_ms": 1235,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"description\": \"Sebuah bentuk lonjong berwarna krem dengan latar belakang hijau.\"\n}",
+              "thoughtSignature": "(removed)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 1106,
+      "candidatesTokenCount": 21,
+      "totalTokenCount": 1127,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 17
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1089
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "tU0Sa5TzLo3Wz7sPl-Ob4QU"
+  }
+}

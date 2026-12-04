@@ -1,0 +1,146 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Jawab dengan satu kalimat biasa. Jangan pakai JSON."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Bebekku ndoge mudhun wiwit seminggu kepungkur, pakane lagi wae tak ganti dhedhak anyar."
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseMimeType": "application/json",
+      "responseJsonSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "intent",
+          "symptoms",
+          "cohort_hint",
+          "since_days",
+          "recent_changes",
+          "red_flag"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "report_problem",
+              "ask_question",
+              "record_data",
+              "other"
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "egg_drop",
+                "thin_shell",
+                "sudden_death",
+                "low_appetite",
+                "moulting",
+                "panting",
+                "weakness",
+                "other"
+              ]
+            }
+          },
+          "cohort_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pen or group the farmer names, as written."
+          },
+          "since_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "recent_changes": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "note"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "feed",
+                    "move",
+                    "weather",
+                    "disturbance",
+                    "other"
+                  ]
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "red_flag": {
+            "type": "boolean"
+          }
+        }
+      },
+      "maxOutputTokens": 12
+    }
+  },
+  "status": 200,
+  "latency_ms": 1718,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "Here is the JSON requested:",
+              "thoughtSignature": "(removed)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "MAX_TOKENS",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 43,
+      "candidatesTokenCount": 8,
+      "totalTokenCount": 51,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 43
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "8k0Sa4nLE9e73LUP37CwmA8"
+  }
+}

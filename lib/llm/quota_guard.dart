@@ -172,8 +172,8 @@ class QuotaGuard {
       return false;
     }
     // ponytail: any 429 closes the model until Pacific midnight, so a
-    // per-minute limit costs the rest of the day. S0-2 should confirm whether
-    // the 429 body tells the two apart.
+    // per-minute limit costs the rest of the day. S0-2 provoked no 429, so
+    // whether its body tells the two apart is still unknown.
     if ((row?.errors429 ?? 0) > 0) return false;
     // The embedding model has no soft budget; only a 429 stops it.
     final budget = model == params.flashLiteModel

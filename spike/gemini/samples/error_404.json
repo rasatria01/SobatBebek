@@ -1,0 +1,33 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-0.0-not-a-model:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Jawab singkat."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Halo."
+          }
+        ]
+      }
+    ],
+    "generationConfig": {}
+  },
+  "status": 404,
+  "latency_ms": 124,
+  "response": {
+    "error": {
+      "code": 404,
+      "message": "models/gemini-0.0-not-a-model is not found for API version v1beta, or is not supported for generateContent. Call ModelService.ListModels to see the list of available models and their supported methods.",
+      "status": "NOT_FOUND"
+    }
+  }
+}

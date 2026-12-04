@@ -1,0 +1,99 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Susun jawaban singkat dalam bahasa Indonesia dari paket fakta. Jangan menulis angka, penyebab, atau tindakan sendiri: pakai penanda seperti {{n:hdp7}} dan {{A3}} persis seperti di paket."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "{\"facts\": [\"Produksi tujuh hari: {{n:hdp7}}\", \"Perubahan: {{n:d_hdp7}}\"], \"cause\": \"{{cause}}\", \"actions\": [{\"id\": \"A1\", \"title\": \"{{A1}}\"}, {\"id\": \"A3\", \"title\": \"{{A3}}\"}], \"sources\": [\"S1\"]}"
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseFormat": {
+        "text": {
+          "mimeType": "APPLICATION_JSON",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "summary",
+              "actions",
+              "cited_ids"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "actions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "sentence"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A3"
+                      ]
+                    },
+                    "sentence": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "cited_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "status": 400,
+  "latency_ms": 108,
+  "response": {
+    "error": {
+      "code": 400,
+      "message": "API key not valid. Please pass a valid API key.",
+      "status": "INVALID_ARGUMENT",
+      "details": [
+        {
+          "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+          "reason": "API_KEY_INVALID",
+          "domain": "googleapis.com",
+          "metadata": {
+            "service": "generativelanguage.googleapis.com"
+          }
+        },
+        {
+          "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+          "locale": "en-US",
+          "message": "API key not valid. Please pass a valid API key."
+        }
+      ]
+    }
+  }
+}

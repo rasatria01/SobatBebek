@@ -1,0 +1,8 @@
+{
+  "_recorded": "REAL: answer of generativelanguage.googleapis.com v1beta, 4 December 2026, status 503 (spike/gemini, S0-2).",
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+    "status": "UNAVAILABLE"
+  }
+}
