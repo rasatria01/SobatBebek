@@ -143,16 +143,18 @@ class PreparedRestore {
     try {
       final source = File('${temp.path}/$databaseEntry');
       await source.writeAsBytes(_database, flush: true);
+      await _keepCurrent(live, target);
+      await _addMedia(target, _media, added);
       // Logged in the copy, so the entry arrives with the data or not at all.
       final copy = _openCopy(source, live.clock);
       try {
         final farm = (await copy.farmDao.current())!;
         await recordRestore(copy, farm.id, createdAt);
+        // Last, so as few requests as can be are counted in between.
+        await _keepUsage(live, copy, farm.id);
       } finally {
         await copy.close();
       }
-      await _keepCurrent(live, target);
-      await _addMedia(target, _media, added);
       await _overwrite(source.path, target.path, wait);
     } catch (_) {
       for (final file in added) {
@@ -330,6 +332,10 @@ Future<({String farmName, int cohorts, int records})> _verify(
   await clean.customStatement(
     'UPDATE referral SET pdf_path = NULL, shared_at = NULL',
   );
+  // O-06: quota counts are not taken from a file, which could hold the app in
+  // saving mode or hand it calls it does not have. This phone's own counts of
+  // today go in when the restore is applied.
+  await clean.delete(clean.llmUsages).go();
   for (final table in clean.allTables) {
     await clean.select(table).get();
   }
@@ -407,6 +413,19 @@ Future<void> _overwrite(String from, String to, Duration wait) =>
         source.close();
       }
     });
+
+/// O-06: today's quota counts belong to the key on this phone, not to the data,
+/// so they stay through a restore, under the restored farm.
+Future<void> _keepUsage(AppDatabase live, AppDatabase copy, String farm) async {
+  final today = pacificDate(live.clock.nowUtc());
+  final rows =
+      await (live.llmUsageDao.selectLive()
+            ..where((t) => t.pacificDate.equalsValue(today)))
+          .get();
+  for (final row in rows) {
+    await copy.into(copy.llmUsages).insert(row.copyWith(farmId: farm));
+  }
+}
 
 Future<void> _keepCurrent(AppDatabase live, File database) async {
   final slot = '${database.parent.path}/$preRestoreName';

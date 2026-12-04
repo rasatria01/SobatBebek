@@ -1,0 +1,23 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"ringkasan\": \"Produksi {{cohort}} turun {{n:d_hdp7}} poin.\"}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 120,
+    "candidatesTokenCount": 30,
+    "thoughtsTokenCount": 12,
+    "totalTokenCount": 162
+  }
+}

@@ -18,6 +18,7 @@ import '../../domain/reasoning/learning.dart';
 import '../../domain/reasoning/utility.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
+import '../../llm/llm_params.dart';
 
 sealed class ParamContent {
   const ParamContent();
@@ -94,6 +95,13 @@ final class LearningContent extends ParamContent {
   final LearningParams learning;
 }
 
+final class LlmContent extends ParamContent {
+  const LlmContent(this.llm);
+
+  /// O-06: model IDs and quota budgets.
+  final LlmParams llm;
+}
+
 /// Parses the JSON text of version [version] of [kind]. Throws FormatException
 /// if it is not a JSON object, names another version or fails the kind's shape.
 /// An action catalog also needs the [blocklist] to be checked against, and is
@@ -137,5 +145,6 @@ ParamContent parseParams(
     ParamKind.utility => UtilityContent(UtilityParams.fromJson(json)),
     ParamKind.plan => PlanContent(PlanParams.fromJson(json)),
     ParamKind.learning => LearningContent(LearningParams.fromJson(json)),
+    ParamKind.llm => LlmContent(LlmParams.fromJson(json)),
   };
 }

@@ -23,6 +23,28 @@ DateTime jakartaDate(DateTime instant) {
 /// The moment the Jakarta [date] (as [jakartaDate] gives it) begins.
 DateTime jakartaInstant(DateTime date) => date.subtract(_jakartaOffset);
 
+/// The US Pacific calendar date of [instant], as a date label: the model's daily
+/// quota resets at midnight there. Daylight saving runs from the second Sunday
+/// of March (10:00 UTC) to the first Sunday of November (09:00 UTC).
+DateTime pacificDate(DateTime instant) {
+  final utc = instant.toUtc();
+  final from = _sunday(utc.year, 3, 2).add(const Duration(hours: 10));
+  final to = _sunday(utc.year, 11, 1).add(const Duration(hours: 9));
+  final summer = !utc.isBefore(from) && utc.isBefore(to);
+  final wall = utc.subtract(Duration(hours: summer ? 7 : 8));
+  return DateTime.utc(wall.year, wall.month, wall.day);
+}
+
+/// The [nth] Sunday of [month].
+DateTime _sunday(int year, int month, int nth) {
+  final first = DateTime.utc(year, month);
+  return DateTime.utc(
+    year,
+    month,
+    1 + (DateTime.sunday - first.weekday) % 7 + 7 * (nth - 1),
+  );
+}
+
 extension LocalDate on Clock {
   DateTime today() => jakartaDate(nowUtc());
 }

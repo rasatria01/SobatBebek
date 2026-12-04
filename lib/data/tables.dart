@@ -1,4 +1,4 @@
-// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases). Raw records are the source of truth; indicator_daily is a
+// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases), v5 (O-06 LLM usage). Raw records are the source of truth; indicator_daily is a
 // recomputable cache. NULL means unobserved, never 0.
 import 'package:drift/drift.dart';
 
@@ -363,6 +363,33 @@ class Outcomes extends Table with RecordColumns {
 
   @override
   List<String> get customConstraints => ['CHECK (check_day > 0)'];
+}
+
+/// O-06 (schema v5): requests to each model per US Pacific day, for the quota
+/// guard. Tokens are null until the service reports them.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX llm_usage_day ON llm_usage '
+  '(farm_id, pacific_date, model) WHERE deleted_at IS NULL',
+)
+@DataClassName('LlmUsage')
+class LlmUsages extends Table with RecordColumns {
+  @override
+  String get tableName => 'llm_usage';
+
+  TextColumn get pacificDate => text().map(const LocalDateConverter())();
+  TextColumn get model => text()();
+  IntColumn get calls => integer().withDefault(const Constant(0))();
+  IntColumn get tokensIn => integer().nullable()();
+  IntColumn get tokensOut => integer().nullable()();
+  IntColumn get errors429 =>
+      integer().named('errors_429').withDefault(const Constant(0))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (calls >= 0 AND tokens_in >= 0 AND tokens_out >= 0 '
+        'AND errors_429 >= 0)',
+    'CHECK (pacific_date IS date(pacific_date))',
+  ];
 }
 
 /// K4 Beta counts per action and cause.

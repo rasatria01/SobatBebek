@@ -36,6 +36,7 @@ part 'database.g.dart';
     Decisions,
     Outcomes,
     LearningCounts,
+    LlmUsages,
   ],
   include: {'append_only.drift'},
 )
@@ -62,9 +63,10 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final decisionDao = RecordDao(this, decisions);
   late final outcomeDao = RecordDao(this, outcomes);
   late final learningCountDao = RecordDao(this, learningCounts);
+  late final llmUsageDao = RecordDao(this, llmUsages);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -85,7 +87,7 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
           }
         },
         from2To3: (m, schema) async {
-          for (final entity in <DatabaseSchemaEntity>[
+          await _createMissing(m, [
             schema.cases,
             schema.caseRevision,
             schema.caseRevisionNoReplace,
@@ -101,13 +103,7 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             schema.referralCase,
             schema.outcomeCheck,
             schema.learningCountPair,
-          ]) {
-            final there = await customSelect(
-              'SELECT 1 FROM sqlite_master WHERE name = ?',
-              variables: [Variable(entity.entityName)],
-            ).get();
-            if (there.isEmpty) await m.create(entity);
-          }
+          ]);
         },
         from3To4: (m, schema) async {
           final added = await customSelect(
@@ -118,8 +114,25 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             await m.addColumn(schema.farm, schema.farm.feedPriceRp);
           }
         },
+        from4To5: (m, schema) async {
+          await _createMissing(m, [schema.llmUsage, schema.llmUsageDay]);
+        },
       )(m, from, to),
     ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  /// Creates those of [entities] that are not there yet.
+  Future<void> _createMissing(
+    Migrator m,
+    List<DatabaseSchemaEntity> entities,
+  ) async {
+    for (final entity in entities) {
+      final there = await customSelect(
+        'SELECT 1 FROM sqlite_master WHERE name = ?',
+        variables: [Variable(entity.entityName)],
+      ).get();
+      if (there.isEmpty) await m.create(entity);
+    }
+  }
 }

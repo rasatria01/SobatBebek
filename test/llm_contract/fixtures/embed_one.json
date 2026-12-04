@@ -1,0 +1,13 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "embedding": {
+    "values": [
+      0.5,
+      -0.25,
+      0.125
+    ]
+  },
+  "usageMetadata": {
+    "promptTokenCount": 7
+  }
+}

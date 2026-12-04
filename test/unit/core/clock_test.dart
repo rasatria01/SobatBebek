@@ -41,4 +41,26 @@ void main() {
       DateTime.utc(2026, 5, 2),
     );
   });
+
+  test(
+    'O-06 the Pacific date turns at 07:00 UTC in summer, 08:00 in winter',
+    () {
+      for (final (instant, date) in [
+        (DateTime.utc(2026, 12, 4, 7, 59), DateTime.utc(2026, 12, 3)),
+        (DateTime.utc(2026, 12, 4, 8), DateTime.utc(2026, 12, 4)),
+        (DateTime.utc(2026, 7, 1, 6, 59), DateTime.utc(2026, 6, 30)),
+        (DateTime.utc(2026, 7, 1, 7), DateTime.utc(2026, 7, 1)),
+        // Daylight saving in 2026: 8 March to 1 November.
+        (DateTime.utc(2026, 3, 8, 7, 59), DateTime.utc(2026, 3, 7)),
+        (DateTime.utc(2026, 3, 9, 7), DateTime.utc(2026, 3, 9)),
+        (DateTime.utc(2026, 11, 1, 7), DateTime.utc(2026, 11, 1)),
+        (DateTime.utc(2026, 11, 2, 7, 59), DateTime.utc(2026, 11, 1)),
+        // 2027: from 14 March.
+        (DateTime.utc(2027, 3, 13, 7, 30), DateTime.utc(2027, 3, 12)),
+        (DateTime.utc(2027, 3, 15, 7), DateTime.utc(2027, 3, 15)),
+      ]) {
+        expect(pacificDate(instant), date, reason: '$instant');
+      }
+    },
+  );
 }
