@@ -1,0 +1,33 @@
+{
+  "message": "Ada dua bebek lehernya muter-muter, jalannya sempoyongan.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"intent\": \"report_problem\",\n  \"symptoms\": [],\n  \"red_flags\": [\n    \"nerve\"\n  ],\n  \"cohort\": null,\n  \"since_days\": null,\n  \"recent_changes\": []\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 644,
+      "candidatesTokenCount": 61,
+      "totalTokenCount": 705,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 644
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "boISa_aPKK2o3LUP--jn6Qw"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "message": "Mripate bebek metu banyu, wulune njegrag, males mangan.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\"intent\": \"report_problem\", \"symptoms\": [\"eye_or_nose_discharge\", \"ruffled_feathers\", \"less_appetite\"], \"red_flags\": [], \"cohort\": null, \"since_days\": null, \"recent_changes\": []}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 643,
+      "candidatesTokenCount": 60,
+      "totalTokenCount": 703,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 643
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "tIISa7H2LMytz7sPyIST-Qw"
+  }
+}

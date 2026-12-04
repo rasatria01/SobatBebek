@@ -3205,11 +3205,719 @@ i1.GeneratedColumn<int> _column_100(String aliasedName) =>
       $customConstraints: 'NOT NULL DEFAULT 0',
       defaultValue: const i1.CustomExpression('0'),
     );
+
+final class Schema6 extends i0.VersionedSchema {
+  Schema6({required super.database}) : super(version: 6);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    farm,
+    auditLog,
+    auditLogNoReplace,
+    auditLogNoUpdate,
+    auditLogNoDelete,
+    paramSet,
+    paramSetNoReplace,
+    paramSetImmutable,
+    paramSetOneActive,
+    paramSetNoDelete,
+    breedProfile,
+    cohort,
+    cases,
+    caseRevision,
+    caseRevisionNoReplace,
+    caseRevisionNoUpdate,
+    caseRevisionNoDelete,
+    dailyRecord,
+    event,
+    weatherDaily,
+    indicatorDaily,
+    recommendation,
+    referral,
+    decision,
+    outcome,
+    learningCount,
+    llmUsage,
+    message,
+    extraction,
+    dailyRecordDay,
+    weatherDailyDay,
+    indicatorDailyDay,
+    paramSetActive,
+    caseAlertDay,
+    recommendationRank,
+    referralCase,
+    outcomeCheck,
+    llmUsageDay,
+    learningCountPair,
+    extractionMessage,
+  ];
+  late final Shape16 farm = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'farm',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(farm_id = id)',
+        'CHECK(egg_price_rp >= 0)',
+      ],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_94,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 auditLog = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'audit_log',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger auditLogNoReplace = i1.Trigger(
+    'CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_replace',
+  );
+  final i1.Trigger auditLogNoUpdate = i1.Trigger(
+    'CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_update',
+  );
+  final i1.Trigger auditLogNoDelete = i1.Trigger(
+    'CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_delete',
+  );
+  late final Shape2 paramSet = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'param_set',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'UNIQUE(farm_id, kind, version)',
+        'CHECK(version > 0)',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_13,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger paramSetNoReplace = i1.Trigger(
+    'CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set WHEN EXISTS (SELECT 1 FROM param_set WHERE id = NEW.id OR "rowid" = NEW."rowid" OR(farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)OR(NEW.active = 1 AND NEW.deleted_at IS NULL AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind)) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
+    'param_set_no_replace',
+  );
+  final i1.Trigger paramSetImmutable = i1.Trigger(
+    'CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set WHEN NEW."rowid" IS NOT OLD."rowid" OR NEW.id IS NOT OLD.id OR NEW.farm_id IS NOT OLD.farm_id OR NEW.kind IS NOT OLD.kind OR NEW.version IS NOT OLD.version OR NEW.json IS NOT OLD.json BEGIN SELECT RAISE (ABORT, \'param_set content is immutable; add a version\');END',
+    'param_set_immutable',
+  );
+  final i1.Trigger paramSetOneActive = i1.Trigger(
+    'CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at ON param_set WHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (SELECT 1 FROM param_set WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
+    'param_set_one_active',
+  );
+  final i1.Trigger paramSetNoDelete = i1.Trigger(
+    'CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set BEGIN SELECT RAISE (ABORT, \'param_set rows are never deleted\');END',
+    'param_set_no_delete',
+  );
+  late final Shape3 breedProfile = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'breed_profile',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(calibration_k > 0)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 cohort = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'cohort',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(start_count >= 0)',
+        'CHECK(age_at_arrival_wk >= 0)',
+        'CHECK(arrival_date IS date(arrival_date))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 cases = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'cases',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(alert_date IS date(alert_date))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_30,
+        _column_59,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+        _column_65,
+        _column_66,
+        _column_67,
+        _column_68,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 caseRevision = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'case_revision',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_69,
+        _column_70,
+        _column_71,
+        _column_66,
+        _column_72,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger caseRevisionNoReplace = i1.Trigger(
+    'CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision WHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_replace',
+  );
+  final i1.Trigger caseRevisionNoUpdate = i1.Trigger(
+    'CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_update',
+  );
+  final i1.Trigger caseRevisionNoDelete = i1.Trigger(
+    'CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_delete',
+  );
+  late final Shape5 dailyRecord = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'daily_record',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(live_start >= 0 AND eggs_whole >= 0 AND eggs_cracked >= 0 AND feed_kg >= 0 AND deaths >= 0 AND culls >= 0 AND added >= 0)',
+        'CHECK(date IS date(date))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_22,
+        _column_39,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 event = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'event',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(date IS date(date))'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_40,
+        _column_31,
+        _column_41,
+        _column_42,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 weatherDaily = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'weather_daily',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(rain_mm >= 0)',
+        'CHECK(date IS date(date))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_31,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_47,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 indicatorDaily = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'indicator_daily',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(date IS date(date))'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_30,
+        _column_31,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_55,
+        _column_56,
+        _column_57,
+        _column_58,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 recommendation = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'recommendation',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(rank > 0)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_69,
+        _column_73,
+        _column_74,
+        _column_75,
+        _column_76,
+        _column_77,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 referral = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'referral',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_69,
+        _column_78,
+        _column_79,
+        _column_80,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 decision = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'decision',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_69,
+        _column_81,
+        _column_82,
+        _column_83,
+        _column_84,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 outcome = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'outcome',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(check_day > 0)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_85,
+        _column_86,
+        _column_87,
+        _column_88,
+        _column_89,
+        _column_90,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 learningCount = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'learning_count',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(alpha >= 0 AND beta >= 0)'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_74,
+        _column_91,
+        _column_92,
+        _column_93,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape17 llmUsage = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'llm_usage',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(calls >= 0 AND tokens_in >= 0 AND tokens_out >= 0 AND errors_429 >= 0)',
+        'CHECK(pacific_date IS date(pacific_date))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_95,
+        _column_96,
+        _column_97,
+        _column_98,
+        _column_99,
+        _column_100,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape18 message = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'message',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(tokens_in >= 0 AND tokens_out >= 0)',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_101,
+        _column_102,
+        _column_103,
+        _column_104,
+        _column_98,
+        _column_99,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 extraction = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'extraction',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)', 'CHECK(valid =(json IS NOT NULL))'],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_105,
+        _column_106,
+        _column_107,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index dailyRecordDay = i1.Index(
+    'daily_record_day',
+    'CREATE UNIQUE INDEX daily_record_day ON daily_record (cohort_id, date) WHERE deleted_at IS NULL',
+  );
+  final i1.Index weatherDailyDay = i1.Index(
+    'weather_daily_day',
+    'CREATE UNIQUE INDEX weather_daily_day ON weather_daily (farm_id, date, source) WHERE deleted_at IS NULL',
+  );
+  final i1.Index indicatorDailyDay = i1.Index(
+    'indicator_daily_day',
+    'CREATE UNIQUE INDEX indicator_daily_day ON indicator_daily (cohort_id, date) WHERE deleted_at IS NULL',
+  );
+  final i1.Index paramSetActive = i1.Index(
+    'param_set_active',
+    'CREATE UNIQUE INDEX param_set_active ON param_set (farm_id, kind) WHERE active = 1 AND deleted_at IS NULL',
+  );
+  final i1.Index caseAlertDay = i1.Index(
+    'case_alert_day',
+    'CREATE UNIQUE INDEX case_alert_day ON cases (cohort_id, alert_date) WHERE deleted_at IS NULL',
+  );
+  final i1.Index recommendationRank = i1.Index(
+    'recommendation_rank',
+    'CREATE UNIQUE INDEX recommendation_rank ON recommendation (case_id, rank) WHERE deleted_at IS NULL',
+  );
+  final i1.Index referralCase = i1.Index(
+    'referral_case',
+    'CREATE UNIQUE INDEX referral_case ON referral (case_id) WHERE deleted_at IS NULL',
+  );
+  final i1.Index outcomeCheck = i1.Index(
+    'outcome_check',
+    'CREATE UNIQUE INDEX outcome_check ON outcome (decision_id, check_day) WHERE deleted_at IS NULL',
+  );
+  final i1.Index llmUsageDay = i1.Index(
+    'llm_usage_day',
+    'CREATE UNIQUE INDEX llm_usage_day ON llm_usage (farm_id, pacific_date, model) WHERE deleted_at IS NULL',
+  );
+  final i1.Index learningCountPair = i1.Index(
+    'learning_count_pair',
+    'CREATE UNIQUE INDEX learning_count_pair ON learning_count (farm_id, action_id, cause_id) WHERE deleted_at IS NULL',
+  );
+  final i1.Index extractionMessage = i1.Index(
+    'extraction_message',
+    'CREATE UNIQUE INDEX extraction_message ON extraction (message_id) WHERE deleted_at IS NULL',
+  );
+}
+
+class Shape18 extends i0.VersionedTable {
+  Shape18({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get farmId =>
+      columnsByName['farm_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get caseId =>
+      columnsByName['case_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get role =>
+      columnsByName['role']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get text$ =>
+      columnsByName['text']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get llmModel =>
+      columnsByName['llm_model']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get tokensIn =>
+      columnsByName['tokens_in']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get tokensOut =>
+      columnsByName['tokens_out']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_101(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'case_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL REFERENCES cases(id)',
+    );
+i1.GeneratedColumn<String> _column_102(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'role',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_103(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'text',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_104(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'llm_model',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape19 extends i0.VersionedTable {
+  Shape19({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get farmId =>
+      columnsByName['farm_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get messageId =>
+      columnsByName['message_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get json =>
+      columnsByName['json']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get valid =>
+      columnsByName['valid']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_105(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'message_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL REFERENCES message(id)',
+    );
+i1.GeneratedColumn<String> _column_106(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'json',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_107(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'valid',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL CHECK (valid IN (0, 1))',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -3233,6 +3941,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from4To5(migrator, schema);
         return 5;
+      case 5:
+        final schema = Schema6(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from5To6(migrator, schema);
+        return 6;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -3244,11 +3957,13 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
     from4To5: from4To5,
+    from5To6: from5To6,
   ),
 );

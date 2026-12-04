@@ -1,0 +1,33 @@
+{
+  "message": "Telur bebek saya turun sejak tiga hari lalu, yang di Kandang B.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"intent\": \"report_problem\",\n  \"symptoms\": [],\n  \"red_flags\": [],\n  \"cohort\": \"Kandang B\",\n  \"since_days\": 3,\n  \"recent_changes\": []\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 642,
+      "candidatesTokenCount": 56,
+      "totalTokenCount": 698,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 642
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "WIISa5u5Bam73LUPqZniwAE"
+  }
+}

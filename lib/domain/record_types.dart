@@ -96,3 +96,13 @@ enum DecisionChoice implements Coded {
   @override
   final String code;
 }
+
+/// Who wrote a message (M-03).
+enum MessageRole implements Coded {
+  farmer('farmer');
+
+  const MessageRole(this.code);
+
+  @override
+  final String code;
+}

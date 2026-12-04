@@ -1,0 +1,33 @@
+{
+  "message": "Bebek lemes, mencret, ora gelem mangan wiwit wingi.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"intent\": \"report_problem\",\n  \"symptoms\": [\n    \"diarrhoea\",\n    \"lethargy\",\n    \"less_appetite\"\n  ],\n  \"red_flags\": [],\n  \"cohort\": null,\n  \"since_days\": 1,\n  \"recent_changes\": []\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 644,
+      "candidatesTokenCount": 79,
+      "totalTokenCount": 723,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 644
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "ZoISa87IHJfg4t4Pqu6QqQM"
+  }
+}

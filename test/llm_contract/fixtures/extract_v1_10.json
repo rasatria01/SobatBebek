@@ -1,0 +1,33 @@
+{
+  "message": "Pakan diganti pelan-pelan sejak lima hari lalu, bebek tetap lahap.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"intent\": \"other\",\n  \"symptoms\": [],\n  \"red_flags\": [],\n  \"cohort\": null,\n  \"since_days\": 5,\n  \"recent_changes\": [\n    \"feed_gradual\"\n  ]\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 645,
+      "candidatesTokenCount": 62,
+      "totalTokenCount": 707,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 645
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "moISa9b8M87E4-EP59WHwAc"
+  }
+}

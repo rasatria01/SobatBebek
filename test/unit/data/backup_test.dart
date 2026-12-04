@@ -23,6 +23,7 @@ import 'package:sobat_bebek/data/backup/backup.dart';
 import 'package:sobat_bebek/data/backup/backup_format.dart';
 import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
+import 'package:sobat_bebek/data/extraction_service.dart';
 import 'package:sobat_bebek/data/open.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/data/params/param_store.dart';
@@ -114,7 +115,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 5,
+    int schema = 6,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -163,7 +164,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 5,
+      'schema_version': 6,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -277,7 +278,7 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 5);
+    expect(version.data.values.single, 6);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -424,7 +425,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 6)}),
+        () => with_({manifestEntry: manifest(schema: 7)}),
         BackupProblem.newer,
       ),
       'a newer format': (
@@ -690,6 +691,85 @@ void main() {
     expect(await nagged(), 0);
     goTo(17);
     expect(await nagged(), 1);
+  });
+
+  group('M-03 T1-13 messages', () {
+    const facts =
+        '{"intent":"other","symptoms":[],"red_flags":[],"cohort":null,'
+        '"since_days":null,"recent_changes":[]}';
+
+    setUp(() async {
+      final message = await db.messageDao.add(
+        MessagesCompanion(
+          farmId: Value(store.farmId),
+          role: const Value(MessageRole.farmer),
+          body: const Value('Telur turun'),
+        ),
+      );
+      await db.extractionDao.add(
+        ExtractionRowsCompanion(
+          farmId: Value(store.farmId),
+          messageId: Value(message),
+          json: const Value(facts),
+          valid: const Value(true),
+        ),
+      );
+    });
+
+    test('round trip', () async {
+      final bytes = await export();
+      final before = await rows(db);
+      await moveOn();
+      await (await prepare(bytes)).apply(db);
+      expect(await rows(db), before);
+    });
+
+    for (final MapEntry(key: name, value: change) in {
+      'facts of another shape': "UPDATE extraction SET json = '{}'",
+      'facts that are not JSON': "UPDATE extraction SET json = 'x'",
+      'an unknown role': "UPDATE message SET role = 'app'",
+      'facts of no message': "UPDATE extraction SET message_id = 'none'",
+    }.entries) {
+      test('refuses $name', () async {
+        final bytes = await tampered(change);
+        await expectLater(prepare(bytes), throwsA(isA<BackupException>()));
+      });
+    }
+
+    test(
+      'keeps the farmer\'s words and facts, but not a blocked name',
+      () async {
+        final word = blockedWord();
+        final bytes = await tampered(
+          "UPDATE message SET text = '$word', llm_model = 'A B'; "
+          "UPDATE extraction SET json = replace(json, '\"cohort\":null', "
+          "'\"cohort\":\"$word\"')",
+        );
+        await (await prepare(bytes)).apply(db);
+        final message = (await db.messageDao.all()).single;
+        expect((message.body, message.llmModel), (word, null));
+        final row = (await db.extractionDao.all()).single;
+        expect(row.valid, isTrue);
+        expect(jsonDecode(row.json!), jsonDecode(facts));
+      },
+    );
+
+    test('clears a message longer than the app writes', () async {
+      final bytes = await tampered(
+        "UPDATE message SET text = '${'a' * (maxMessageRunes + 1)}'",
+      );
+      await (await prepare(bytes)).apply(db);
+      expect((await db.messageDao.all()).single.body, isNull);
+    });
+
+    test('a v5 backup restores with no messages', () async {
+      final bytes = await tampered(
+        'DROP TABLE extraction; DROP TABLE message; PRAGMA user_version = 5',
+      );
+      final old = zip({...unzip(bytes), manifestEntry: manifest(schema: 5)});
+      await (await prepare(old)).apply(db);
+      expect(await db.messageDao.all(), isEmpty);
+    });
   });
 
   group('R3 T1-13 cases', () {
