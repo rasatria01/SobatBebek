@@ -27,11 +27,16 @@ final caseServiceProvider = FutureProvider<CaseService>((ref) async {
 
 /// Reads again when a case changes, and on coming back to the app: the
 /// background job writes from outside it.
-void _keepFresh(Ref ref) {
+void keepCasesFresh(Ref ref) {
   final db = ref.watch(databaseProvider);
   final changes = db
       .tableUpdates(
-        TableUpdateQuery.onAllTables([db.cases, db.recommendations]),
+        TableUpdateQuery.onAllTables([
+          db.cases,
+          db.recommendations,
+          db.decisions,
+          db.outcomes,
+        ]),
       )
       .listen((_) => ref.invalidateSelf());
   final resume = AppLifecycleListener(onResume: ref.invalidateSelf);
@@ -44,7 +49,7 @@ void _keepFresh(Ref ref) {
 /// Newest first; null lists the whole farm's.
 final casesProvider = FutureProvider.autoDispose
     .family<List<CaseRecord>, String?>((ref, cohortId) async {
-      _keepFresh(ref);
+      keepCasesFresh(ref);
       try {
         return await (await ref.watch(caseServiceProvider.future))
             .cases(cohortId: cohortId);
@@ -58,7 +63,7 @@ final caseViewProvider = FutureProvider.autoDispose.family<CaseView, String>((
   ref,
   caseId,
 ) async {
-  _keepFresh(ref);
+  keepCasesFresh(ref);
   return (await ref.watch(caseServiceProvider.future)).view(
     caseId,
     cohortFallback: lookupAppLocalizations(const Locale('id'))
@@ -93,19 +98,7 @@ bool sendsToVet(CaseRecord row, Unjudged unjudged) {
   if (row.status == CaseStatus.referred || unjudged.containsKey(row.id)) {
     return true;
   }
-  final stored = row.signsJson;
-  if (stored == null) return false;
-  try {
-    final s = signsFromJson(jsonDecode(stored));
-    return [
-      s.nerve,
-      s.bleeding,
-      s.breathing,
-      s.asksForTreatment,
-    ].contains(true);
-  } on FormatException {
-    return true;
-  }
+  return redFlagReported(row.signsJson);
 }
 
 /// [cases] with those that send to the vet first, so that a newer case never

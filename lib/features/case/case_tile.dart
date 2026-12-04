@@ -68,6 +68,7 @@ class CaseTile extends ConsumerWidget {
             : switch (row.status) {
                 CaseStatus.open => l10n.caseStatusOpen,
                 CaseStatus.asked => l10n.caseStatusAsked,
+                CaseStatus.closed => l10n.caseStatusClosed,
                 _ => l10n.caseStatusRecommended,
               },
       ),

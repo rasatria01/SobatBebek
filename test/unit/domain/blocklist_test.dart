@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/domain/safety/blocklist.dart';
 
 import '../../../tool/check_blocklist.dart';
+import '../../support/record_app.dart' show blockedWord, diskBlocklist;
 
 final _fake = Blocklist.fromJson({
   'terms': {
@@ -278,5 +279,46 @@ void main() {
         );
       });
     });
+  });
+
+  test('O-05 R4 wording of the farmer: plain characters only', () {
+    final list = diskBlocklist();
+    for (final text in [
+      'pakan sore saja',
+      'baris satu\nbaris dua',
+      '‘sore’ “saja” – dulu — ya…',
+      'a' * maxReasonLength,
+    ]) {
+      expect(reasonFits(text, list), isTrue, reason: text);
+    }
+    for (final text in [
+      'sore sajа', // Cyrillic
+      'sore sajá',
+      'sore\tsaja',
+      'sore \u{1F600}',
+      'sore Ⅰ',
+      'sore Ⓐ',
+      'a' * (maxReasonLength + 1),
+      'beri ${blockedWord()}',
+    ]) {
+      expect(reasonFits(text, list), isFalse, reason: text);
+    }
+  });
+
+  test('R4 Roman numeral and enclosed letters are foreign', () {
+    for (final char in [
+      'Ⅰ',
+      'ⅿ',
+      'ↈ',
+      '①',
+      'Ⓐ',
+      '⓿',
+      '\u{1F110}',
+      '\u{1F130}',
+      '\u{1F1FF}',
+    ]) {
+      expect(Blocklist.hasForeignCharacter('Kandang $char'), isTrue);
+    }
+    expect(Blocklist.hasForeignCharacter('Kandang II (2) →'), isFalse);
   });
 }

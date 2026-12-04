@@ -5,6 +5,7 @@ import '../features/backup/backup_screen.dart';
 import '../features/case/case_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/decisions/decision_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
@@ -38,6 +39,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) =>
                 CaseScreen(state.pathParameters['id']!),
             routes: [
+              GoRoute(
+                path: 'decide',
+                builder: (context, state) =>
+                    DecisionScreen(state.pathParameters['id']!),
+              ),
               GoRoute(
                 path: 'signs',
                 builder: (context, state) =>

@@ -1,5 +1,6 @@
 // D-07 daily job: schedules the next run, recomputes (O-01) and reminds.
-// Offline, no LLM. Weather (T2-10) and follow-up checks (T2-08) are added here.
+// Offline, no LLM. The daily run makes the day 7 and day 14 checks (O-05).
+// Weather (T2-10) is added here.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/notifications.dart';

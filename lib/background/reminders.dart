@@ -6,6 +6,7 @@ import '../core/audit_log.dart';
 import '../core/clock.dart';
 import '../data/converters.dart';
 import '../data/database.dart';
+import '../data/decision_service.dart';
 import '../data/params/param_content.dart';
 import '../data/params/param_store.dart';
 import '../data/record_store.dart';
@@ -14,6 +15,7 @@ import 'reminder_rules.dart';
 
 const eveningReminderKind = 'evening_reminder';
 const backupReminderKind = 'backup_reminder';
+const outcomeReminderKind = 'outcome_reminder';
 
 /// A backup was exported; its time is the entry's ts.
 const backupExportKind = 'backup_export';
@@ -38,6 +40,11 @@ final class EveningReminder extends Reminder {
 
 final class BackupReminder extends Reminder {
   const BackupReminder();
+}
+
+/// A check of a plan being tried is due and lacks records (O-05).
+final class OutcomeReminder extends Reminder {
+  const OutcomeReminder();
 }
 
 /// Call after a backup was exported (T1-13); the next reminder counts from here.
@@ -121,6 +128,16 @@ Future<void> sendReminders(
       EveningReminder([for (final c in lacking) c.name]),
       [for (final c in lacking) c.id],
     );
+  }
+
+  // Once a day from the reminder time, like the evening reminder.
+  if (eveningReminderDue(
+    now: now,
+    minute: minute,
+    anyLacking: await DecisionService(db, farmId: farmId).awaitsRecords(),
+    lastReminded: await last(outcomeReminderKind),
+  )) {
+    await send(outcomeReminderKind, const OutcomeReminder(), null);
   }
 
   // Read before the checks below, so a restore's dry run reads every entry.

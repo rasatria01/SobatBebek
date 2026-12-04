@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/app/notifications.dart';
@@ -12,6 +13,7 @@ import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/domain/orchestrator/case_pipeline.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
+import 'package:sobat_bebek/features/case/providers.dart';
 
 import '../support/case_seed.dart';
 import '../support/record_app.dart';
@@ -101,6 +103,45 @@ void main() {
     expect(find.text(l10n.caseCauseTitle), findsOneWidget);
   });
 
+  testWidgets('O-05 the farmer decides on the top action', (tester) async {
+    final db = await start(tester, switched: true);
+    await tapText(tester, l10n.caseStatusRecommended);
+    await tapText(tester, l10n.decisionOpen);
+    await tapText(tester, l10n.decisionModify);
+    expect(find.text(l10n.decisionChange), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'beri ${blockedWord()}');
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.decisionSave);
+    expect(find.text(l10n.decisionRefused), findsOneWidget);
+    expect(await db.decisionDao.all(), isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'sore saja');
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.decisionSave);
+    expect((await db.decisionDao.all()).single.choice, DecisionChoice.modify);
+    await tester.scrollUntilVisible(find.text(l10n.decisionTitle), 200);
+    expect(find.text(l10n.decisionReasonShown('sore saja')), findsOneWidget);
+    expect(find.text(l10n.outcomePending), findsNWidgets(2));
+    expect(find.text(l10n.decisionOpen), findsNothing);
+  });
+
+  testWidgets('O-05 R4 no plan to accept once the cohort goes to the vet', (
+    tester,
+  ) async {
+    final db = await start(tester, switched: true);
+    await tapText(tester, l10n.caseStatusRecommended);
+    await tapText(tester, l10n.decisionOpen);
+    expect(find.text(l10n.decisionSave), findsOneWidget);
+    // A report the app could not take in, held only while it runs.
+    ProviderScope.containerOf(tester.element(find.text(l10n.decisionSave)))
+        .read(unjudgedCasesProvider.notifier)
+        .keep((await only(db)).id, null);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.referralMessage), findsOneWidget);
+    expect(find.text(l10n.decisionSave), findsNothing);
+    expect(await db.decisionDao.all(), isEmpty);
+  });
+
   testWidgets('R4 sudden deaths: the vet only, no watching, no ranking', (
     tester,
   ) async {
@@ -111,6 +152,7 @@ void main() {
     expect(vet, findsWidgets);
     expect(watch, findsNothing);
     expect(find.text(l10n.caseCauseTitle), findsNothing);
+    expect(find.text(l10n.decisionOpen), findsNothing);
     expect(find.textContaining('Keyakinan'), findsNothing);
     await tester.scrollUntilVisible(find.text(l10n.referralShare), 200);
   });

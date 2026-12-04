@@ -60,6 +60,8 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final recommendationDao = RecordDao(this, recommendations);
   late final referralDao = RecordDao(this, referrals);
   late final decisionDao = RecordDao(this, decisions);
+  late final outcomeDao = RecordDao(this, outcomes);
+  late final learningCountDao = RecordDao(this, learningCounts);
 
   @override
   int get schemaVersion => 4;

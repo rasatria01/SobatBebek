@@ -103,8 +103,9 @@ class Blocklist {
   }
 
   /// Whether [text] has a letter that is neither basic Latin nor an accented one
-  /// that [find] folds, such as a lookalike from another script, or a combining
-  /// or invisible mark. Meant for shipped templates, which need none.
+  /// that [find] folds, such as a lookalike from another script, a Roman numeral
+  /// or enclosed letter, or a combining or invisible mark. Meant for shipped
+  /// templates, which need none.
   static bool hasForeignCharacter(String text) =>
       _letterOrHidden.allMatches(text).any((m) {
         final char = m[0]!;
@@ -112,7 +113,12 @@ class Blocklist {
             !_base.containsKey(char.toLowerCase().runes.first);
       });
 
-  static final _letterOrHidden = RegExp(r'[\p{L}\p{M}\p{Cf}]', unicode: true);
+  // Besides letters and marks: Roman numerals and enclosed letters and digits,
+  // which read as letters but are not.
+  static final _letterOrHidden = RegExp(
+    r'[\p{L}\p{M}\p{Cf}Ⅰ-ↈ①-⓿\u{1F100}-\u{1F1FF}]',
+    unicode: true,
+  );
   static final _basicLatin = RegExp(r'^[A-Za-z]$');
 
   static const _notAfterWord = r'(?<![\p{L}\p{N}])';
@@ -235,3 +241,16 @@ class Blocklist {
     return (out.toString(), offsets);
   }
 }
+
+/// The longest wording of the farmer's own that is kept, in runes.
+const maxReasonLength = 300;
+
+// Printable ASCII, a line break and the punctuation phone keyboards put in.
+final _plainText = RegExp(r'^[\n\x20-\x7E–—‘’“”…]*$');
+
+/// Whether wording the farmer typed (O-05) may be stored and shown: plain
+/// characters only, short enough and nothing [blocklist] refuses.
+bool reasonFits(String text, Blocklist blocklist) =>
+    text.runes.length <= maxReasonLength &&
+    _plainText.hasMatch(text) &&
+    !blocklist.isBlocked(text);

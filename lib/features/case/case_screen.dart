@@ -19,6 +19,7 @@ import '../../domain/reasoning/utility.dart';
 import '../../domain/reasoning/voi.dart';
 import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
+import '../decisions/decision_section.dart';
 import '../record/providers.dart';
 import '../referral/referral_screen.dart';
 import 'case_text.dart';
@@ -197,6 +198,8 @@ class _CaseState extends ConsumerState<_Case> {
                 const SizedBox(height: 16),
                 _signs(l10n, assessment.referral),
                 ..._actions(l10n, assessment, actions),
+                if (assessment.notRanked == null && actions.isNotEmpty)
+                  DecisionSection(row),
               ],
               const SizedBox(height: 16),
               TextButton(
