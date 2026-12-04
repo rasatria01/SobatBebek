@@ -37,6 +37,8 @@ part 'database.g.dart';
     Outcomes,
     LearningCounts,
     LlmUsages,
+    Messages,
+    ExtractionRows,
   ],
   include: {'append_only.drift'},
 )
@@ -64,9 +66,11 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final outcomeDao = RecordDao(this, outcomes);
   late final learningCountDao = RecordDao(this, learningCounts);
   late final llmUsageDao = RecordDao(this, llmUsages);
+  late final messageDao = RecordDao(this, messages);
+  late final extractionDao = RecordDao(this, extractionRows);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -116,6 +120,13 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
         },
         from4To5: (m, schema) async {
           await _createMissing(m, [schema.llmUsage, schema.llmUsageDay]);
+        },
+        from5To6: (m, schema) async {
+          await _createMissing(m, [
+            schema.message,
+            schema.extraction,
+            schema.extractionMessage,
+          ]);
         },
       )(m, from, to),
     ),

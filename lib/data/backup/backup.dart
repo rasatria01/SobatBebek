@@ -26,6 +26,7 @@ import '../../domain/safety/blocklist.dart';
 import '../case_service.dart';
 import '../daily_runner.dart';
 import '../database.dart';
+import '../extraction_service.dart' show verifyMessages;
 import '../params/param_assets.dart';
 import '../params/param_content.dart';
 import '../params/param_store.dart';
@@ -383,6 +384,8 @@ Future<({String farmName, int cohorts, int records})> _verify(
   // R3: every stored case reads back consistently, and no stored text could put
   // blocked wording on screen.
   await CaseService(clean, farmId: farm.id, blocklist: blocklist).verify();
+  // M-03: stored facts read back, and messages hold nothing blocked.
+  await verifyMessages(clean, blocklist);
   return (
     farmName: farm.name,
     cohorts: (await clean.cohortDao.all()).length,

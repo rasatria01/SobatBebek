@@ -1,0 +1,33 @@
+{
+  "message": "Hari ini telur 120 butir, retak 3.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\"intent\": \"record_data\", \"symptoms\": [], \"red_flags\": [], \"cohort\": null, \"since_days\": null, \"recent_changes\": []}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 641,
+      "candidatesTokenCount": 38,
+      "totalTokenCount": 679,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 641
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "vIISa6q2Gv3ZjNAPpui4wQ4"
+  }
+}

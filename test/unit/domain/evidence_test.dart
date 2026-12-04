@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/domain/curve/curve.dart';
 import 'package:sobat_bebek/domain/curve/status.dart';
 import 'package:sobat_bebek/domain/evidence/evidence.dart';
+import 'package:sobat_bebek/domain/evidence/extraction.dart';
 import 'package:sobat_bebek/domain/evidence/params.dart';
 import 'package:sobat_bebek/domain/indicators/indicators.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
@@ -553,6 +554,24 @@ void main() {
           reason: '$bad',
         );
       }
+    });
+  });
+
+  test('P-04 E7 a reported symptom is abnormal, none is unobserved', () {
+    Evidence e7(Set<Symptom> symptoms) => computeEvidence(
+      date: _d(0),
+      days: const [],
+      statuses: const [],
+      farmCohorts: const [],
+      events: const [],
+      params: _params,
+      symptoms: symptoms,
+    ).e7;
+    expect(e7(const {}), unobservedEvidence);
+    final found = e7({Symptom.lethargy, Symptom.diarrhoea});
+    expect(found.abnormal, isTrue);
+    expect(found.inputs, {
+      'symptoms': ['diarrhoea', 'lethargy'],
     });
   });
 }

@@ -1,4 +1,4 @@
-// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases), v5 (O-06 LLM usage). Raw records are the source of truth; indicator_daily is a
+// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases), v5 (O-06 LLM usage), v6 (M-03 messages). Raw records are the source of truth; indicator_daily is a
 // recomputable cache. NULL means unobserved, never 0.
 import 'package:drift/drift.dart';
 
@@ -410,4 +410,46 @@ class LearningCounts extends Table with RecordColumns {
 
   @override
   List<String> get customConstraints => ['CHECK (alpha >= 0 AND beta >= 0)'];
+}
+
+/// M-03 (schema v6): what was said, the farmer's own words first. Untrusted
+/// text, to be scanned with the blocklist wherever it is shown; null once
+/// cleared. llm_model and the tokens are for answers (T3-08);
+/// audio and photos come with Phase 4.
+@DataClassName('ChatMessage')
+class Messages extends Table with RecordColumns {
+  @override
+  String get tableName => 'message';
+
+  // Null for a message that belongs to no case.
+  TextColumn get caseId => text().nullable().references(Cases, #id)();
+  TextColumn get role => text().map(const CodedConverter(MessageRole.values))();
+  TextColumn get body => text().named('text').nullable()();
+  TextColumn get llmModel => text().nullable()();
+  IntColumn get tokensIn => integer().nullable()();
+  IntColumn get tokensOut => integer().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (tokens_in >= 0 AND tokens_out >= 0)',
+  ];
+}
+
+/// M-03: the facts LLM call 1 took from a message. [valid] false, with no json,
+/// means there were none and the pick lists were used.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX extraction_message ON extraction (message_id) '
+  'WHERE deleted_at IS NULL',
+)
+@DataClassName('ExtractionRow')
+class ExtractionRows extends Table with RecordColumns {
+  @override
+  String get tableName => 'extraction';
+
+  TextColumn get messageId => text().references(Messages, #id)();
+  TextColumn get json => text().nullable()();
+  BoolColumn get valid => boolean()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (valid = (json IS NOT NULL))'];
 }

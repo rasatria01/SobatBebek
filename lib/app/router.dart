@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../domain/reasoning/param_edit.dart';
+import '../domain/reasoning/red_flags.dart';
 import '../features/backup/backup_screen.dart';
 import '../features/case/case_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
@@ -69,8 +70,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'signs',
-                builder: (context, state) =>
-                    SignsScreen(state.pathParameters['id']!),
+                builder: (context, state) => SignsScreen(
+                  state.pathParameters['id']!,
+                  suggested: switch (state.extra) {
+                    final Set<RedFlag> found => found,
+                    _ => const {},
+                  },
+                ),
               ),
             ],
           ),

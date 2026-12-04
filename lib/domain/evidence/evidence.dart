@@ -5,6 +5,7 @@
 import '../curve/status.dart';
 import '../indicators/indicators.dart';
 import '../record_types.dart';
+import 'extraction.dart';
 import 'params.dart';
 
 /// One evidence variable. [abnormal] is true (1), false (0) or null
@@ -19,7 +20,7 @@ typedef EvidenceSet = ({
   Evidence e4, // feed intake off
   Evidence e5, // mortality up
   Evidence e6, // weather stress
-  Evidence e7, // symptoms reported: slot, filled from extraction later
+  Evidence e7, // symptoms reported
   Evidence e8, // visual sign: slot, filled from photos in Phase 4
   Evidence e9, // feed changed suddenly
 });
@@ -42,6 +43,7 @@ const _eps = 1e-9;
 /// cohort's own and the farm-wide events. [weather] has at most one entry per
 /// day; null when there is none at all. [farmerSaysSuddenChange] is the
 /// farmer's answer about a sudden feed change, null when not asked.
+/// [symptoms] are those the farmer reported (M-03); none is not "no symptoms".
 ///
 /// Records after [date] are ignored. Outside the cohort's life the evidence
 /// from records is unobserved.
@@ -54,6 +56,7 @@ EvidenceSet computeEvidence({
   required EvidenceParams params,
   Iterable<WeatherInput>? weather,
   bool? farmerSaysSuddenChange,
+  Set<Symptom> symptoms = const {},
 }) {
   _checkLabel(date);
   if (statuses.length != days.length) {
@@ -67,11 +70,24 @@ EvidenceSet computeEvidence({
     e4: _feedOff(days, i, params),
     e5: _mortalityUp(date, days, i, farmCohorts, params),
     e6: _weatherStress(date, weather, params),
-    e7: unobservedEvidence,
+    e7: _symptomsReported(symptoms),
     e8: unobservedEvidence,
     e9: _feedChanged(date, events, farmerSaysSuddenChange, params),
   );
 }
+
+/// E7: at least one sign reported.
+Evidence _symptomsReported(Set<Symptom> symptoms) => symptoms.isEmpty
+    ? unobservedEvidence
+    : (
+        abnormal: true,
+        inputs: {
+          'symptoms': [
+            for (final s in Symptom.values)
+              if (symptoms.contains(s)) s.code,
+          ],
+        },
+      );
 
 /// E1: ΔHDP7 <= -3, or status turun. Normal needs both known: with either one
 /// missing, the other being fine does not rule the drop out.

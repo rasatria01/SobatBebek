@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/app/notifications.dart';
 import 'package:sobat_bebek/background/reminders.dart';
@@ -12,8 +13,10 @@ import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/data/daily_runner.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/domain/orchestrator/case_pipeline.dart';
+import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/features/case/providers.dart';
+import 'package:sobat_bebek/features/record/day_screen.dart';
 
 import '../support/case_seed.dart';
 import '../support/record_app.dart';
@@ -155,6 +158,42 @@ void main() {
     expect(find.text(l10n.decisionOpen), findsNothing);
     expect(find.textContaining('Keyakinan'), findsNothing);
     await tester.scrollUntilVisible(find.text(l10n.referralShare), 200);
+  });
+
+  testWidgets('M-03 R4 signs from a message come ticked, and unsaved', (
+    tester,
+  ) async {
+    final db = await start(tester, switched: true);
+    final id = (await only(db)).id;
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/cases/$id/signs', extra: {RedFlag.bleeding, RedFlag.suddenDeath});
+    await tester.pumpAndSettle();
+
+    // The vet at once; the case only once the farmer saves.
+    expect(find.text(l10n.referralMessage), findsOneWidget);
+    expect(find.text(l10n.signsSuggested), findsOneWidget);
+    expect((await only(db)).status, CaseStatus.recommended);
+    await tapText(tester, l10n.signsSend);
+    final row = await only(db);
+    expect(row.status, CaseStatus.referred);
+    final signs = signsFromJson(jsonDecode(row.signsJson!));
+    expect((signs.bleeding, signs.nerve), (true, null));
+  });
+
+  testWidgets('M-03 R4 a death alone ticks nothing, and asks for the count', (
+    tester,
+  ) async {
+    final db = await start(tester, switched: true);
+    final id = (await only(db)).id;
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/cases/$id/signs', extra: {RedFlag.suddenDeath});
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.referralMessage), findsOneWidget);
+    expect(find.text(l10n.signsSuggested), findsNothing);
+    expect(find.text(l10n.signsDeathFound), findsOneWidget);
+    await tapText(tester, l10n.signsRecordDeaths);
+    expect(find.byType(DayScreen), findsOneWidget);
   });
 
   testWidgets('R4 a reported sign refers the case', (tester) async {

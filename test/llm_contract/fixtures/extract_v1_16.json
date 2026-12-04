@@ -1,0 +1,33 @@
+{
+  "message": "Cuaca panas banget minggu iki, endhoge dadi suda.",
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\"intent\": \"report_problem\", \"symptoms\": [], \"red_flags\": [], \"cohort\": null, \"since_days\": null, \"recent_changes\": [\"weather\"]}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 640,
+      "candidatesTokenCount": 39,
+      "totalTokenCount": 679,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 640
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "0IISa9mSA8n9jNAP9pPU6AY"
+  }
+}
