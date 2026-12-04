@@ -1,0 +1,108 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Susun jawaban singkat dalam bahasa Indonesia dari paket fakta. Jangan menulis angka, penyebab, atau tindakan sendiri: pakai penanda seperti {{n:hdp7}} dan {{A3}} persis seperti di paket."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "{\"facts\": [\"Produksi tujuh hari: {{n:hdp7}}\", \"Perubahan: {{n:d_hdp7}}\"], \"cause\": \"{{cause}}\", \"actions\": [{\"id\": \"A1\", \"title\": \"{{A1}}\"}, {\"id\": \"A3\", \"title\": \"{{A3}}\"}], \"sources\": [\"S1\"]}"
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseFormat": {
+        "text": {
+          "mimeType": "APPLICATION_JSON",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "summary",
+              "actions",
+              "cited_ids"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "actions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "sentence"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A3"
+                      ]
+                    },
+                    "sentence": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "cited_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "status": 200,
+  "latency_ms": 1818,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\"summary\": \"Produksi tujuh hari adalah {{n:hdp7}} dengan perubahan {{n:d_hdp7}} karena {{cause}}.\", \"actions\": [{\"id\": \"A1\", \"sentence\": \"{{A1}}\"}, {\"id\": \"A3\", \"sentence\": \"{{A3}}\"}], \"cited_ids\": [\"S1\"]}",
+              "thoughtSignature": "(removed)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 123,
+      "candidatesTokenCount": 75,
+      "totalTokenCount": 198,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 123
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "r00Sa5GvHbX_z7sPteveyQs"
+  }
+}

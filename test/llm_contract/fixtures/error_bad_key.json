@@ -1,5 +1,5 @@
 {
-  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "_recorded": "REAL: answer of generativelanguage.googleapis.com v1beta, 4 December 2026, status 400 (spike/gemini, S0-2).",
   "error": {
     "code": 400,
     "message": "API key not valid. Please pass a valid API key.",
@@ -12,6 +12,11 @@
         "metadata": {
           "service": "generativelanguage.googleapis.com"
         }
+      },
+      {
+        "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+        "locale": "en-US",
+        "message": "API key not valid. Please pass a valid API key."
       }
     ]
   }

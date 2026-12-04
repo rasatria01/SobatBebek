@@ -1,11 +1,12 @@
 {
-  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "_recorded": "REAL: answer of generativelanguage.googleapis.com v1beta, 4 December 2026, status 200 (spike/gemini, S0-2). thoughtSignature removed.",
   "candidates": [
     {
       "content": {
         "parts": [
           {
-            "text": "{\"ringkasan\": \"Produksi turun"
+            "text": "Halo, bagaimana kabar peternakan itiknya hari ini?",
+            "thoughtSignature": "(removed)"
           }
         ],
         "role": "model"
@@ -15,8 +16,17 @@
     }
   ],
   "usageMetadata": {
-    "promptTokenCount": 120,
-    "candidatesTokenCount": 8,
-    "totalTokenCount": 128
-  }
+    "promptTokenCount": 16,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 28,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 16
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.5-flash-lite",
+  "responseId": "wk0Sa9OdKpLl3LUPjKPrwAs"
 }

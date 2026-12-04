@@ -1,5 +1,5 @@
 {
-  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Not recorded: S0-2 did not provoke a 429.",
   "error": {
     "code": 429,
     "message": "Resource has been exhausted (e.g. check quota).",

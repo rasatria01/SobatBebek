@@ -1,0 +1,149 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Ambil fakta dari pesan peternak itik petelur ke dalam JSON sesuai skema. Jangan menambah fakta, penyebab, atau saran. Yang tidak disebut: null atau daftar kosong."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Cangkang endhoge tipis lan gampang pecah, wis patang dina iki."
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseFormat": {
+        "text": {
+          "mimeType": "APPLICATION_JSON",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "intent",
+              "symptoms",
+              "cohort_hint",
+              "since_days",
+              "recent_changes",
+              "red_flag"
+            ],
+            "properties": {
+              "intent": {
+                "type": "string",
+                "enum": [
+                  "report_problem",
+                  "ask_question",
+                  "record_data",
+                  "other"
+                ]
+              },
+              "symptoms": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "egg_drop",
+                    "thin_shell",
+                    "sudden_death",
+                    "low_appetite",
+                    "moulting",
+                    "panting",
+                    "weakness",
+                    "other"
+                  ]
+                }
+              },
+              "cohort_hint": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The pen or group the farmer names, as written."
+              },
+              "since_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "recent_changes": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "note"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "feed",
+                        "move",
+                        "weather",
+                        "disturbance",
+                        "other"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "red_flag": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "status": 200,
+  "latency_ms": 5131,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"intent\": \"report_problem\",\n  \"symptoms\": [\n    \"thin_shell\"\n  ],\n  \"cohort_hint\": null,\n  \"since_days\": 4,\n  \"recent_changes\": [],\n  \"red_flag\": false\n}",
+              "thoughtSignature": "(removed)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 59,
+      "candidatesTokenCount": 65,
+      "totalTokenCount": 124,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 59
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Xk0Sa6PEAuHN3LUPs8nOuQw"
+  }
+}

@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:sobat_bebek/llm/llm_params.dart';
 
-/// The text of a hand-written (synthetic) answer.
+/// The text of an answer in the fixtures: recorded, or marked SYNTHETIC.
 String fixture(String name) =>
     File('test/llm_contract/fixtures/$name.json').readAsStringSync();
 

@@ -1,0 +1,57 @@
+{
+  "method": "POST",
+  "path": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  "request": {
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "Jawab satu kalimat pendek."
+        }
+      ]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Sapa seorang peternak itik."
+          }
+        ]
+      }
+    ],
+    "generationConfig": {}
+  },
+  "status": 200,
+  "latency_ms": 1082,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "Halo, bagaimana kabar peternakan itiknya hari ini?",
+              "thoughtSignature": "(removed)"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 16,
+      "candidatesTokenCount": 12,
+      "totalTokenCount": 28,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 16
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "wk0Sa9OdKpLl3LUPjKPrwAs"
+  }
+}
