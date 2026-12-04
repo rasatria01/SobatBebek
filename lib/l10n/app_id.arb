@@ -14,6 +14,8 @@
   "farmIntro": "Mulai dengan memberi nama peternakan Anda.",
   "farmName": "Nama peternakan",
   "farmStart": "Mulai",
+  "demoFarmName": "Peternakan contoh",
+  "demoBanner": "Berisi data contoh untuk uji coba, bukan catatan peternakan asli.",
   "cohortsEmpty": "Belum ada kelompok itik. Tambahkan kelompok pertama.",
   "cohortsClosed": "Kelompok yang sudah ditutup",
   "cohortNew": "Kelompok baru",

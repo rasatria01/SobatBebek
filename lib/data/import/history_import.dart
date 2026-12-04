@@ -31,14 +31,19 @@ Map<DateTime, DayValues> _days(List<HistoryRow> rows) => {
   for (final r in rows) r.date: r.values,
 };
 
-/// Reads [bytes] and reports on every row. Writes nothing.
+/// Reads [bytes] and reports on every row. Writes nothing. [shift] moves every
+/// date, for the example data of a test build.
 Future<ImportReport> checkHistory(
   RecordStore store,
   String cohortId,
-  List<int> bytes,
-) async {
+  List<int> bytes, {
+  Duration shift = Duration.zero,
+}) async {
   final parsed = parseHistoryCsv(bytes);
-  final rows = [...parsed.rows]..sort((a, b) => a.date.compareTo(b.date));
+  final rows = [
+    for (final r in parsed.rows)
+      (row: r.row, date: r.date.add(shift), values: r.values),
+  ]..sort((a, b) => a.date.compareTo(b.date));
   final check = await store.checkDays(cohortId, _days(rows));
   ImportIssue on(ImportProblem problem, HistoryRow r) =>
       importIssue(problem, row: r.row, date: r.date);

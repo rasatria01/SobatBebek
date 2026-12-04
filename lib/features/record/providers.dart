@@ -1,6 +1,7 @@
 // P1 record entry (D-01, D-02, D-03): Riverpod providers and the write
 // controller.
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import '../../background/scheduler.dart';
 import '../../core/logger.dart';
 import '../../data/daily_runner.dart';
 import '../../data/database.dart';
+import '../../data/demo/demo_seed.dart';
 import '../../data/open.dart';
 import '../../data/params/param_assets.dart';
 import '../../data/params/param_store.dart';
@@ -20,6 +22,7 @@ import '../../data/record_store.dart';
 import '../../domain/evidence/weather.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/safety/blocklist.dart';
+import '../../l10n/app_localizations.dart';
 import '../../weather/weather_http.dart';
 import '../../weather/weather_service.dart' as weather;
 
@@ -40,12 +43,43 @@ final blocklistProvider = FutureProvider<Blocklist>(
   (ref) => loadBlocklistAsset(rootBundle),
 );
 
+/// Test builds only: --dart-define=SOBATBEBEK_DEMO=true.
+const _demo = bool.fromEnvironment('SOBATBEBEK_DEMO');
+
+/// The example history to seed; none outside a test build.
+final demoSourceProvider = FutureProvider<DemoData>(
+  (ref) async => _demo ? await loadDemoAssets(rootBundle) : noDemoData,
+);
+
+/// Whether the records hold the example data.
+final demoDataProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final db = ref.watch(databaseProvider);
+  await ref.watch(farmProvider.future);
+  return (await db.auditLogDao.ofKind(demoSeedKind)).isNotEmpty;
+});
+
 /// The farm, or null before first-run setup. Shipped parameters are synced
 /// before anything else reads the farm.
 final farmProvider = FutureProvider<Farm?>((ref) async {
   final db = ref.watch(databaseProvider);
   final files = ref.watch(paramFilesProvider.future);
   final blocklist = ref.watch(blocklistProvider.future);
+  final demo = ref.watch(demoSourceProvider.future);
+  try {
+    final examples = await demo;
+    if (examples.files.isNotEmpty) {
+      await seedDemo(
+        db,
+        data: examples,
+        farmName: lookupAppLocalizations(const Locale('id')).demoFarmName,
+        params: await files,
+        blocklist: await blocklist,
+      );
+    }
+  } catch (error, stack) {
+    // Nothing was written, and the app works without the examples.
+    Logger().error('example data not seeded', error, stack);
+  }
   final farm = await db.farmDao.current();
   if (farm != null) {
     await ParamStore(

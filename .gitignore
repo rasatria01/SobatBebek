@@ -51,3 +51,10 @@ coverage/
 !/tool/kb_builder/sources/README.txt
 /assets/kb/*
 !/assets/kb/.gitkeep
+
+# Example farm history for test builds: stays local.
+/assets/demo/*
+!/assets/demo/.gitkeep
+
+# Built test APKs.
+/dist/
