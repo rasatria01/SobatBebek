@@ -1,0 +1,69 @@
+{
+  "case": "drop_source",
+  "instruction_version": 1,
+  "input": {
+    "tempat": {
+      "pakai": "{{cohort}}",
+      "arti": "nama kelompok itik"
+    },
+    "angka": [
+      {
+        "pakai": "{{n:hdp7}}",
+        "arti": "persentase bertelur rata-rata beberapa hari terakhir"
+      },
+      {
+        "pakai": "{{n:d_hdp7}}",
+        "arti": "perubahan persentase bertelur dibanding pekan sebelumnya, sudah memuat arahnya"
+      }
+    ],
+    "penyebab": {
+      "pakai": "{{C3}}",
+      "arti": "Stres dari lingkungan, misalnya panas atau hujan deras",
+      "keyakinan": "Keyakinan pada penyebab: rendah"
+    },
+    "tanda": [
+      {
+        "pakai": "{{E1}}",
+        "arti": "Persentase bertelur turun mendadak"
+      }
+    ],
+    "sumber": [
+      {
+        "id": 1,
+        "judul": "Catatan uji (karangan)",
+        "bagian": "Pakan",
+        "isi": "Pakan itik petelur sebaiknya diganti sedikit demi sedikit, dan telur dicatat setiap hari."
+      }
+    ]
+  },
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "{\n  \"ringkasan\": \"Untuk {{cohort}}, dugaan utamanya {{C3}}.\",\n  \"penjelasan\": \"Tanda yang tercatat: {{E1}}. Rata-rata persentase bertelur: {{n:hdp7}}. Perubahan dari pekan sebelumnya: {{n:d_hdp7}}.\",\n  \"kutipan\": [],\n  \"tidak_ada_di_dokumen\": true\n}"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 642,
+      "candidatesTokenCount": 95,
+      "totalTokenCount": 737,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 642
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "to0Sa5DkHcDZjuMPofDMqQE"
+  }
+}

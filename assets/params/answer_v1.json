@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "note": "O-02 (T3-04): the only words the model may write outside placeholders, taken from the sentence patterns of answer prompt 1, with the hedge words. Never add a word that negates, advises, names a cause, sign or action, counts, or gives a direction or unit.",
+  "max_chars": { "ringkasan": 300, "penjelasan": 600 },
+  "allowed_words": [
+    "untuk", "dugaan", "diduga", "utama", "utamanya", "adalah", "kemungkinan", "mungkin", "perkiraan",
+    "tanda", "yang", "tercatat", "ini", "masih", "umum"
+  ],
+  "hedge_words": ["dugaan", "diduga", "kemungkinan", "mungkin", "perkiraan"],
+  "number_labels": {
+    "n:hdp7": "Rata-rata persentase bertelur:",
+    "n:d_hdp7": "Perubahan dari pekan sebelumnya:"
+  }
+}
