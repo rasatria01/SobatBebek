@@ -5,6 +5,11 @@ targets:
         options:
           # Timestamps as ISO-8601 text: keeps milliseconds and the UTC marker.
           store_date_time_values_as_text: true
+          # The full-text index of the farmer's documents (T3-06).
+          sql:
+            dialect: sqlite
+            options:
+              modules: [fts5]
           databases:
             sobat_bebek: lib/data/database.dart
           schema_dir: drift_schemas/

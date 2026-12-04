@@ -39,8 +39,10 @@ part 'database.g.dart';
     LlmUsages,
     Messages,
     ExtractionRows,
+    KbUserSources,
+    KbUserChunks,
   ],
-  include: {'append_only.drift'},
+  include: {'append_only.drift', 'kb/kb_user.drift'},
 )
 class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   AppDatabase(super.executor, {this.clock = const SystemClock()})
@@ -68,9 +70,11 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final llmUsageDao = RecordDao(this, llmUsages);
   late final messageDao = RecordDao(this, messages);
   late final extractionDao = RecordDao(this, extractionRows);
+  late final kbUserSourceDao = RecordDao(this, kbUserSources);
+  late final kbUserChunkDao = RecordDao(this, kbUserChunks);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -126,6 +130,19 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             schema.message,
             schema.extraction,
             schema.extractionMessage,
+          ]);
+        },
+        from6To7: (m, schema) async {
+          await _createMissing(m, [
+            schema.kbUserSource,
+            schema.kbUserChunk,
+            schema.kbUserFts,
+            schema.kbUserChunkPlace,
+            schema.kbUserChunkNoReplace,
+            schema.kbUserChunkNoReplacingUpdate,
+            schema.kbUserChunkIndexed,
+            schema.kbUserChunkReindexed,
+            schema.kbUserChunkUnindexed,
           ]);
         },
       )(m, from, to),

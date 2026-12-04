@@ -1,4 +1,4 @@
-// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases), v5 (O-06 LLM usage), v6 (M-03 messages). Raw records are the source of truth; indicator_daily is a
+// Schema v1 (T1-03), v2 (D-07), v3 (R3 cases), v5 (O-06 LLM usage), v6 (M-03 messages), v7 (M4 documents). Raw records are the source of truth; indicator_daily is a
 // recomputable cache. NULL means unobserved, never 0.
 import 'package:drift/drift.dart';
 
@@ -452,4 +452,64 @@ class ExtractionRows extends Table with RecordColumns {
 
   @override
   List<String> get customConstraints => ['CHECK (valid = (json IS NOT NULL))'];
+}
+
+/// M4 (schema v7): a document the farmer added (T3-07 fills these). Untrusted
+/// text, scanned with the blocklist at import and wherever it is shown.
+@DataClassName('KbUserSource')
+class KbUserSources extends Table with RecordColumns {
+  @override
+  String get tableName => 'kb_user_source';
+
+  TextColumn get title => text()();
+  TextColumn get publisher => text().nullable()();
+  TextColumn get year => text().nullable()(); // as written
+  TextColumn get origin => text().map(const CodedConverter(KbOrigin.values))();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+}
+
+/// M4: a passage of a farmer's document, split as the shipped base is
+/// (lib/domain/kb). [title] and [synonyms] are indexed with it (kb_user.drift).
+/// A chunk the safety scan hit is kept, but never searched or embedded. A row is
+/// never replaced (kb_user.drift), so it cannot be upserted either.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX kb_user_chunk_place ON kb_user_chunk '
+  '(source_id, ordinal) WHERE deleted_at IS NULL',
+)
+@DataClassName('KbUserChunk')
+class KbUserChunks extends Table with RecordColumns {
+  @override
+  String get tableName => 'kb_user_chunk';
+
+  /// The row id of its entry in kb_user_fts, as kb_chunk.rid in the shipped
+  /// base. Given by SQLite and kept through VACUUM and restore.
+  IntColumn get rid => integer()();
+  TextColumn get sourceId => text().references(KbUserSources, #id)();
+  IntColumn get ordinal => integer()();
+  TextColumn get title => text()();
+  TextColumn get heading => text()(); // empty if the document has none
+  TextColumn get body => text().named('text')();
+  TextColumn get topics => text()();
+  TextColumn get synonyms => text()();
+  TextColumn get hash => text()();
+  // Little-endian float32; both null until embedded.
+  BlobColumn get embedding => blob().nullable()();
+  TextColumn get embedModel => text().nullable()();
+  BoolColumn get excludedFromAnswers => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {rid};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {id},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (rid > 0)',
+    'CHECK (ordinal > 0)',
+    'CHECK ((embedding IS NULL) = (embed_model IS NULL))',
+    'CHECK (excluded_from_answers = 0 OR embedding IS NULL)',
+  ];
 }

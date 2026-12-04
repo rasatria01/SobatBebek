@@ -97,6 +97,18 @@ enum DecisionChoice implements Coded {
   final String code;
 }
 
+/// M4: how a farmer's document came in (T3-07).
+enum KbOrigin implements Coded {
+  pdf('pdf'),
+  text('text'),
+  photo('photo');
+
+  const KbOrigin(this.code);
+
+  @override
+  final String code;
+}
+
 /// Who wrote a message (M-03).
 enum MessageRole implements Coded {
   farmer('farmer');

@@ -5,7 +5,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show RawValuesInsertable, Value, Variable, VirtualTableInfo;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -84,8 +85,12 @@ void main() {
   Future<String> rows(AppDatabase on) async {
     final all = StringBuffer();
     for (final table in on.allTables) {
+      final index = table is VirtualTableInfo;
       final found = await on
-          .customSelect('SELECT * FROM "${table.actualTableName}" ORDER BY id')
+          .customSelect(
+            'SELECT ${index ? 'rowid, ' : ''}* FROM "${table.actualTableName}" '
+            'ORDER BY ${index ? 'rowid' : 'id'}',
+          )
           .get();
       final kept = [
         for (final row in found)
@@ -115,7 +120,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 6,
+    int schema = 7,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -164,7 +169,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 6,
+      'schema_version': 7,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -278,9 +283,94 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 6);
+    expect(version.data.values.single, 7);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
+  });
+
+  test("M4 the farmer's documents are restored, indexed and scanned", () async {
+    final source = await db.kbUserSourceDao.add(
+      RawValuesInsertable({
+        'farm_id': Variable(store.farmId),
+        'title': const Variable('Catatan karangan'),
+        'origin': Variable(KbOrigin.text.code),
+      }),
+    );
+    var ordinal = 0;
+    Future<String> chunk(
+      String text, {
+      String title = 'Catatan karangan',
+      String heading = '',
+      String synonyms = '',
+      String topics = '',
+    }) => db.kbUserChunkDao.add(
+      RawValuesInsertable({
+        'farm_id': Variable(store.farmId),
+        'source_id': Variable(source),
+        'ordinal': Variable(++ordinal),
+        'title': Variable(title),
+        'heading': Variable(heading),
+        'text': Variable(text),
+        'topics': Variable(topics),
+        'synonyms': Variable(synonyms),
+        'hash': Variable('h$ordinal'),
+        'embedding': Variable(Uint8List(8)),
+        'embed_model': const Variable('model-uji'),
+        'excluded_from_answers': const Variable(false),
+      }),
+    );
+    final gone = await chunk('lantai lama');
+    final clean = await chunk('lantai kandang kering');
+    // A file may claim that anything passed the scan.
+    final planted = [
+      await chunk('lantai ${blockedWord()}'),
+      await chunk('lantai satu', title: 'Judul\n${blockedWord()}'),
+      await chunk('lantai dua', synonyms: blockedWord()),
+      await chunk('lantai tiga', topics: blockedWord()),
+    ];
+    // Blocked only across the cut of a split section, under its heading.
+    final unit = unitOnlyAfterNumber(diskBlocklist());
+    final halves = [
+      await chunk('Takaran\nlantai diberi 5', heading: 'Takaran'),
+      await chunk('Takaran\n$unit lantai', heading: 'Takaran'),
+    ];
+    // A gap in the row ids, which the copy and the restore must keep.
+    await db.customStatement('DELETE FROM kb_user_chunk WHERE id = ?', [gone]);
+    const before = '2026-01-01T00:00:00.000Z';
+    await db.customStatement('UPDATE kb_user_chunk SET updated_at = ?', [
+      before,
+    ]);
+    Future<Map<String, int>> rids() async => {
+      for (final c in await db.kbUserChunkDao.all()) c.id: c.rid,
+    };
+    final placed = await rids();
+    final bytes = await export();
+    await db.customStatement('DELETE FROM kb_user_chunk');
+    await (await prepare(bytes)).apply(db);
+
+    expect(await rids(), placed);
+    final chunks = {for (final c in await db.kbUserChunkDao.all()) c.id: c};
+    final kept = chunks[clean]!;
+    expect(kept.excludedFromAnswers, isFalse);
+    expect(kept.embedding, hasLength(8));
+    expect(kept.updatedAt.toUtc(), DateTime.parse(before));
+    for (final id in [...planted, ...halves]) {
+      final refused = chunks[id]!;
+      expect(
+        (refused.excludedFromAnswers, refused.embedding, refused.embedModel),
+        (true, null, null),
+        reason: refused.body,
+      );
+      expect(refused.updatedAt.toUtc(), const FixedClock().nowUtc());
+    }
+    final indexed = await db
+        .customSelect(
+          'SELECT c.id FROM kb_user_fts JOIN kb_user_chunk c '
+          'ON c.rid = kb_user_fts.rowid '
+          "WHERE kb_user_fts MATCH 'lantai'",
+        )
+        .get();
+    expect(indexed.map((r) => r.read<String>('id')), [clean]);
   });
 
   test('T1-13 no secure-storage value or key is in the archive', () async {
@@ -425,7 +515,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 7)}),
+        () => with_({manifestEntry: manifest(schema: 8)}),
         BackupProblem.newer,
       ),
       'a newer format': (

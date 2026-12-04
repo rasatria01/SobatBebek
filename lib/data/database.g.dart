@@ -3,6 +3,323 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
+class KbUserFts extends Table
+    with TableInfo<KbUserFts, KbUserFt>, VirtualTableInfo<KbUserFts, KbUserFt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  KbUserFts(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _headingMeta = const VerificationMeta(
+    'heading',
+  );
+  late final GeneratedColumn<String> heading = GeneratedColumn<String>(
+    'heading',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _text$Meta = const VerificationMeta('text\$');
+  late final GeneratedColumn<String> text$ = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _synonymsMeta = const VerificationMeta(
+    'synonyms',
+  );
+  late final GeneratedColumn<String> synonyms = GeneratedColumn<String>(
+    'synonyms',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [title, heading, text$, synonyms];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kb_user_fts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KbUserFt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('heading')) {
+      context.handle(
+        _headingMeta,
+        heading.isAcceptableOrUnknown(data['heading']!, _headingMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_headingMeta);
+    }
+    if (data.containsKey('text')) {
+      context.handle(
+        _text$Meta,
+        text$.isAcceptableOrUnknown(data['text']!, _text$Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_text$Meta);
+    }
+    if (data.containsKey('synonyms')) {
+      context.handle(
+        _synonymsMeta,
+        synonyms.isAcceptableOrUnknown(data['synonyms']!, _synonymsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_synonymsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => const {};
+  @override
+  KbUserFt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KbUserFt(
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      heading: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heading'],
+      )!,
+      text$: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
+      synonyms: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}synonyms'],
+      )!,
+    );
+  }
+
+  @override
+  KbUserFts createAlias(String alias) {
+    return KbUserFts(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+  @override
+  String get moduleAndArgs =>
+      'fts5(title, heading, text, synonyms, tokenize = \'unicode61 remove_diacritics 2\')';
+}
+
+class KbUserFt extends DataClass implements Insertable<KbUserFt> {
+  final String title;
+  final String heading;
+  final String text$;
+  final String synonyms;
+  const KbUserFt({
+    required this.title,
+    required this.heading,
+    required this.text$,
+    required this.synonyms,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['title'] = Variable<String>(title);
+    map['heading'] = Variable<String>(heading);
+    map['text'] = Variable<String>(text$);
+    map['synonyms'] = Variable<String>(synonyms);
+    return map;
+  }
+
+  KbUserFtsCompanion toCompanion(bool nullToAbsent) {
+    return KbUserFtsCompanion(
+      title: Value(title),
+      heading: Value(heading),
+      text$: Value(text$),
+      synonyms: Value(synonyms),
+    );
+  }
+
+  factory KbUserFt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KbUserFt(
+      title: serializer.fromJson<String>(json['title']),
+      heading: serializer.fromJson<String>(json['heading']),
+      text$: serializer.fromJson<String>(json['text']),
+      synonyms: serializer.fromJson<String>(json['synonyms']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'title': serializer.toJson<String>(title),
+      'heading': serializer.toJson<String>(heading),
+      'text': serializer.toJson<String>(text$),
+      'synonyms': serializer.toJson<String>(synonyms),
+    };
+  }
+
+  KbUserFt copyWith({
+    String? title,
+    String? heading,
+    String? text$,
+    String? synonyms,
+  }) => KbUserFt(
+    title: title ?? this.title,
+    heading: heading ?? this.heading,
+    text$: text$ ?? this.text$,
+    synonyms: synonyms ?? this.synonyms,
+  );
+  KbUserFt copyWithCompanion(KbUserFtsCompanion data) {
+    return KbUserFt(
+      title: data.title.present ? data.title.value : this.title,
+      heading: data.heading.present ? data.heading.value : this.heading,
+      text$: data.text$.present ? data.text$.value : this.text$,
+      synonyms: data.synonyms.present ? data.synonyms.value : this.synonyms,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KbUserFt(')
+          ..write('title: $title, ')
+          ..write('heading: $heading, ')
+          ..write('text\$: ${text$}, ')
+          ..write('synonyms: $synonyms')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(title, heading, text$, synonyms);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KbUserFt &&
+          other.title == this.title &&
+          other.heading == this.heading &&
+          other.text$ == this.text$ &&
+          other.synonyms == this.synonyms);
+}
+
+class KbUserFtsCompanion extends UpdateCompanion<KbUserFt> {
+  final Value<String> title;
+  final Value<String> heading;
+  final Value<String> text$;
+  final Value<String> synonyms;
+  final Value<int> rowid;
+  const KbUserFtsCompanion({
+    this.title = const Value.absent(),
+    this.heading = const Value.absent(),
+    this.text$ = const Value.absent(),
+    this.synonyms = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KbUserFtsCompanion.insert({
+    required String title,
+    required String heading,
+    required String text$,
+    required String synonyms,
+    this.rowid = const Value.absent(),
+  }) : title = Value(title),
+       heading = Value(heading),
+       text$ = Value(text$),
+       synonyms = Value(synonyms);
+  static Insertable<KbUserFt> custom({
+    Expression<String>? title,
+    Expression<String>? heading,
+    Expression<String>? text$,
+    Expression<String>? synonyms,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (title != null) 'title': title,
+      if (heading != null) 'heading': heading,
+      if (text$ != null) 'text': text$,
+      if (synonyms != null) 'synonyms': synonyms,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KbUserFtsCompanion copyWith({
+    Value<String>? title,
+    Value<String>? heading,
+    Value<String>? text$,
+    Value<String>? synonyms,
+    Value<int>? rowid,
+  }) {
+    return KbUserFtsCompanion(
+      title: title ?? this.title,
+      heading: heading ?? this.heading,
+      text$: text$ ?? this.text$,
+      synonyms: synonyms ?? this.synonyms,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (heading.present) {
+      map['heading'] = Variable<String>(heading.value);
+    }
+    if (text$.present) {
+      map['text'] = Variable<String>(text$.value);
+    }
+    if (synonyms.present) {
+      map['synonyms'] = Variable<String>(synonyms.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KbUserFtsCompanion(')
+          ..write('title: $title, ')
+          ..write('heading: $heading, ')
+          ..write('text\$: ${text$}, ')
+          ..write('synonyms: $synonyms, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -720,12 +1037,12 @@ class FarmsCompanion extends UpdateCompanion<Farm> {
   }
 }
 
-class $AuditEntriesTable extends AuditEntries
-    with TableInfo<$AuditEntriesTable, AuditEntry> {
+class $KbUserSourcesTable extends KbUserSources
+    with TableInfo<$KbUserSourcesTable, KbUserSource> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $AuditEntriesTable(this.attachedDatabase, [this._alias]);
+  $KbUserSourcesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -780,730 +1097,58 @@ class $AuditEntriesTable extends AuditEntries
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
-  late final GeneratedColumnWithTypeConverter<DateTime, DateTime> ts =
-      GeneratedColumn<DateTime>(
-        'ts',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: true,
-      ).withConverter<DateTime>($AuditEntriesTable.$converterts);
-  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
-  @override
-  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _refIdMeta = const VerificationMeta('refId');
+  static const VerificationMeta _publisherMeta = const VerificationMeta(
+    'publisher',
+  );
   @override
-  late final GeneratedColumn<String> refId = GeneratedColumn<String>(
-    'ref_id',
+  late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
+    'publisher',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _payloadHashMeta = const VerificationMeta(
-    'payloadHash',
-  );
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
   @override
-  late final GeneratedColumn<String> payloadHash = GeneratedColumn<String>(
-    'payload_hash',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _modelMeta = const VerificationMeta('model');
-  @override
-  late final GeneratedColumn<String> model = GeneratedColumn<String>(
-    'model',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
-    'paramVersion',
-  );
-  @override
-  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
-    'param_version',
+  late final GeneratedColumn<String> year = GeneratedColumn<String>(
+    'year',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    ts,
-    kind,
-    refId,
-    payloadHash,
-    model,
-    paramVersion,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'audit_log';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<AuditEntry> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('farm_id')) {
-      context.handle(
-        _farmIdMeta,
-        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_farmIdMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
-    }
-    if (data.containsKey('kind')) {
-      context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_kindMeta);
-    }
-    if (data.containsKey('ref_id')) {
-      context.handle(
-        _refIdMeta,
-        refId.isAcceptableOrUnknown(data['ref_id']!, _refIdMeta),
-      );
-    }
-    if (data.containsKey('payload_hash')) {
-      context.handle(
-        _payloadHashMeta,
-        payloadHash.isAcceptableOrUnknown(
-          data['payload_hash']!,
-          _payloadHashMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_payloadHashMeta);
-    }
-    if (data.containsKey('model')) {
-      context.handle(
-        _modelMeta,
-        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
-      );
-    }
-    if (data.containsKey('param_version')) {
-      context.handle(
-        _paramVersionMeta,
-        paramVersion.isAcceptableOrUnknown(
-          data['param_version']!,
-          _paramVersionMeta,
-        ),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  AuditEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AuditEntry(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      farmId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}farm_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      ts: $AuditEntriesTable.$converterts.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime,
-          data['${effectivePrefix}ts'],
-        )!,
-      ),
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      refId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}ref_id'],
-      ),
-      payloadHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payload_hash'],
-      )!,
-      model: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}model'],
-      ),
-      paramVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}param_version'],
-      ),
-    );
-  }
-
-  @override
-  $AuditEntriesTable createAlias(String alias) {
-    return $AuditEntriesTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<DateTime, DateTime> $converterts = const UtcConverter();
-}
-
-class AuditEntry extends DataClass implements Insertable<AuditEntry> {
-  final String id;
-  final String farmId;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final DateTime? deletedAt;
-  final DateTime ts;
-  final String kind;
-  final String? refId;
-  final String payloadHash;
-  final String? model;
-  final String? paramVersion;
-  const AuditEntry({
-    required this.id,
-    required this.farmId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.ts,
-    required this.kind,
-    this.refId,
-    required this.payloadHash,
-    this.model,
-    this.paramVersion,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['farm_id'] = Variable<String>(farmId);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt);
-    }
-    {
-      map['ts'] = Variable<DateTime>($AuditEntriesTable.$converterts.toSql(ts));
-    }
-    map['kind'] = Variable<String>(kind);
-    if (!nullToAbsent || refId != null) {
-      map['ref_id'] = Variable<String>(refId);
-    }
-    map['payload_hash'] = Variable<String>(payloadHash);
-    if (!nullToAbsent || model != null) {
-      map['model'] = Variable<String>(model);
-    }
-    if (!nullToAbsent || paramVersion != null) {
-      map['param_version'] = Variable<String>(paramVersion);
-    }
-    return map;
-  }
-
-  AuditEntriesCompanion toCompanion(bool nullToAbsent) {
-    return AuditEntriesCompanion(
-      id: Value(id),
-      farmId: Value(farmId),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      ts: Value(ts),
-      kind: Value(kind),
-      refId: refId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refId),
-      payloadHash: Value(payloadHash),
-      model: model == null && nullToAbsent
-          ? const Value.absent()
-          : Value(model),
-      paramVersion: paramVersion == null && nullToAbsent
-          ? const Value.absent()
-          : Value(paramVersion),
-    );
-  }
-
-  factory AuditEntry.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AuditEntry(
-      id: serializer.fromJson<String>(json['id']),
-      farmId: serializer.fromJson<String>(json['farmId']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      ts: serializer.fromJson<DateTime>(json['ts']),
-      kind: serializer.fromJson<String>(json['kind']),
-      refId: serializer.fromJson<String?>(json['refId']),
-      payloadHash: serializer.fromJson<String>(json['payloadHash']),
-      model: serializer.fromJson<String?>(json['model']),
-      paramVersion: serializer.fromJson<String?>(json['paramVersion']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'farmId': serializer.toJson<String>(farmId),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'ts': serializer.toJson<DateTime>(ts),
-      'kind': serializer.toJson<String>(kind),
-      'refId': serializer.toJson<String?>(refId),
-      'payloadHash': serializer.toJson<String>(payloadHash),
-      'model': serializer.toJson<String?>(model),
-      'paramVersion': serializer.toJson<String?>(paramVersion),
-    };
-  }
-
-  AuditEntry copyWith({
-    String? id,
-    String? farmId,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    Value<DateTime?> deletedAt = const Value.absent(),
-    DateTime? ts,
-    String? kind,
-    Value<String?> refId = const Value.absent(),
-    String? payloadHash,
-    Value<String?> model = const Value.absent(),
-    Value<String?> paramVersion = const Value.absent(),
-  }) => AuditEntry(
-    id: id ?? this.id,
-    farmId: farmId ?? this.farmId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    ts: ts ?? this.ts,
-    kind: kind ?? this.kind,
-    refId: refId.present ? refId.value : this.refId,
-    payloadHash: payloadHash ?? this.payloadHash,
-    model: model.present ? model.value : this.model,
-    paramVersion: paramVersion.present ? paramVersion.value : this.paramVersion,
-  );
-  AuditEntry copyWithCompanion(AuditEntriesCompanion data) {
-    return AuditEntry(
-      id: data.id.present ? data.id.value : this.id,
-      farmId: data.farmId.present ? data.farmId.value : this.farmId,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      ts: data.ts.present ? data.ts.value : this.ts,
-      kind: data.kind.present ? data.kind.value : this.kind,
-      refId: data.refId.present ? data.refId.value : this.refId,
-      payloadHash: data.payloadHash.present
-          ? data.payloadHash.value
-          : this.payloadHash,
-      model: data.model.present ? data.model.value : this.model,
-      paramVersion: data.paramVersion.present
-          ? data.paramVersion.value
-          : this.paramVersion,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AuditEntry(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('ts: $ts, ')
-          ..write('kind: $kind, ')
-          ..write('refId: $refId, ')
-          ..write('payloadHash: $payloadHash, ')
-          ..write('model: $model, ')
-          ..write('paramVersion: $paramVersion')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    ts,
-    kind,
-    refId,
-    payloadHash,
-    model,
-    paramVersion,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is AuditEntry &&
-          other.id == this.id &&
-          other.farmId == this.farmId &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.ts == this.ts &&
-          other.kind == this.kind &&
-          other.refId == this.refId &&
-          other.payloadHash == this.payloadHash &&
-          other.model == this.model &&
-          other.paramVersion == this.paramVersion);
-}
-
-class AuditEntriesCompanion extends UpdateCompanion<AuditEntry> {
-  final Value<String> id;
-  final Value<String> farmId;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<DateTime?> deletedAt;
-  final Value<DateTime> ts;
-  final Value<String> kind;
-  final Value<String?> refId;
-  final Value<String> payloadHash;
-  final Value<String?> model;
-  final Value<String?> paramVersion;
-  final Value<int> rowid;
-  const AuditEntriesCompanion({
-    this.id = const Value.absent(),
-    this.farmId = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.ts = const Value.absent(),
-    this.kind = const Value.absent(),
-    this.refId = const Value.absent(),
-    this.payloadHash = const Value.absent(),
-    this.model = const Value.absent(),
-    this.paramVersion = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  AuditEntriesCompanion.insert({
-    required String id,
-    required String farmId,
-    required DateTime createdAt,
-    required DateTime updatedAt,
-    this.deletedAt = const Value.absent(),
-    required DateTime ts,
-    required String kind,
-    this.refId = const Value.absent(),
-    required String payloadHash,
-    this.model = const Value.absent(),
-    this.paramVersion = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       farmId = Value(farmId),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       ts = Value(ts),
-       kind = Value(kind),
-       payloadHash = Value(payloadHash);
-  static Insertable<AuditEntry> custom({
-    Expression<String>? id,
-    Expression<String>? farmId,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<DateTime>? deletedAt,
-    Expression<DateTime>? ts,
-    Expression<String>? kind,
-    Expression<String>? refId,
-    Expression<String>? payloadHash,
-    Expression<String>? model,
-    Expression<String>? paramVersion,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (farmId != null) 'farm_id': farmId,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (ts != null) 'ts': ts,
-      if (kind != null) 'kind': kind,
-      if (refId != null) 'ref_id': refId,
-      if (payloadHash != null) 'payload_hash': payloadHash,
-      if (model != null) 'model': model,
-      if (paramVersion != null) 'param_version': paramVersion,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  AuditEntriesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? farmId,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-    Value<DateTime?>? deletedAt,
-    Value<DateTime>? ts,
-    Value<String>? kind,
-    Value<String?>? refId,
-    Value<String>? payloadHash,
-    Value<String?>? model,
-    Value<String?>? paramVersion,
-    Value<int>? rowid,
-  }) {
-    return AuditEntriesCompanion(
-      id: id ?? this.id,
-      farmId: farmId ?? this.farmId,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      ts: ts ?? this.ts,
-      kind: kind ?? this.kind,
-      refId: refId ?? this.refId,
-      payloadHash: payloadHash ?? this.payloadHash,
-      model: model ?? this.model,
-      paramVersion: paramVersion ?? this.paramVersion,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (farmId.present) {
-      map['farm_id'] = Variable<String>(farmId.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
-    }
-    if (ts.present) {
-      map['ts'] = Variable<DateTime>(
-        $AuditEntriesTable.$converterts.toSql(ts.value),
-      );
-    }
-    if (kind.present) {
-      map['kind'] = Variable<String>(kind.value);
-    }
-    if (refId.present) {
-      map['ref_id'] = Variable<String>(refId.value);
-    }
-    if (payloadHash.present) {
-      map['payload_hash'] = Variable<String>(payloadHash.value);
-    }
-    if (model.present) {
-      map['model'] = Variable<String>(model.value);
-    }
-    if (paramVersion.present) {
-      map['param_version'] = Variable<String>(paramVersion.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AuditEntriesCompanion(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('ts: $ts, ')
-          ..write('kind: $kind, ')
-          ..write('refId: $refId, ')
-          ..write('payloadHash: $payloadHash, ')
-          ..write('model: $model, ')
-          ..write('paramVersion: $paramVersion, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $ParamSetsTable extends ParamSets
-    with TableInfo<$ParamSetsTable, ParamSet> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ParamSetsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
-  @override
-  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
-    'farm_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES farm (id)',
-    ),
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<ParamKind, String> kind =
+  late final GeneratedColumnWithTypeConverter<KbOrigin, String> origin =
       GeneratedColumn<String>(
-        'kind',
+        'origin',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<ParamKind>($ParamSetsTable.$converterkind);
-  static const VerificationMeta _versionMeta = const VerificationMeta(
-    'version',
+      ).withConverter<KbOrigin>($KbUserSourcesTable.$converterorigin);
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
   );
   @override
-  late final GeneratedColumn<int> version = GeneratedColumn<int>(
-    'version',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
-  @override
-  late final GeneratedColumn<String> json = GeneratedColumn<String>(
-    'json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _activeMeta = const VerificationMeta('active');
-  @override
-  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
-    'active',
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
     aliasedName,
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("active" IN (0, 1))',
+      'CHECK ("enabled" IN (0, 1))',
     ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _changedByMeta = const VerificationMeta(
-    'changedBy',
-  );
-  @override
-  late final GeneratedColumn<String> changedBy = GeneratedColumn<String>(
-    'changed_by',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _noteMeta = const VerificationMeta('note');
-  @override
-  late final GeneratedColumn<String> note = GeneratedColumn<String>(
-    'note',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
+    defaultValue: const Constant(true),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1512,21 +1157,20 @@ class $ParamSetsTable extends ParamSets
     createdAt,
     updatedAt,
     deletedAt,
-    kind,
-    version,
-    json,
-    active,
-    changedBy,
-    note,
+    title,
+    publisher,
+    year,
+    origin,
+    enabled,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'param_set';
+  static const String $name = 'kb_user_source';
   @override
   VerificationContext validateIntegrity(
-    Insertable<ParamSet> instance, {
+    Insertable<KbUserSource> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1566,38 +1210,30 @@ class $ParamSetsTable extends ParamSets
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
-    if (data.containsKey('version')) {
+    if (data.containsKey('title')) {
       context.handle(
-        _versionMeta,
-        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
       );
     } else if (isInserting) {
-      context.missing(_versionMeta);
+      context.missing(_titleMeta);
     }
-    if (data.containsKey('json')) {
+    if (data.containsKey('publisher')) {
       context.handle(
-        _jsonMeta,
-        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_jsonMeta);
-    }
-    if (data.containsKey('active')) {
-      context.handle(
-        _activeMeta,
-        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+        _publisherMeta,
+        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
       );
     }
-    if (data.containsKey('changed_by')) {
+    if (data.containsKey('year')) {
       context.handle(
-        _changedByMeta,
-        changedBy.isAcceptableOrUnknown(data['changed_by']!, _changedByMeta),
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
       );
     }
-    if (data.containsKey('note')) {
+    if (data.containsKey('enabled')) {
       context.handle(
-        _noteMeta,
-        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
       );
     }
     return context;
@@ -1606,13 +1242,9 @@ class $ParamSetsTable extends ParamSets
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {farmId, kind, version},
-  ];
-  @override
-  ParamSet map(Map<String, dynamic> data, {String? tablePrefix}) {
+  KbUserSource map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ParamSet(
+    return KbUserSource(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1633,69 +1265,62 @@ class $ParamSetsTable extends ParamSets
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
-      kind: $ParamSetsTable.$converterkind.fromSql(
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      publisher: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publisher'],
+      ),
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}year'],
+      ),
+      origin: $KbUserSourcesTable.$converterorigin.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
-          data['${effectivePrefix}kind'],
+          data['${effectivePrefix}origin'],
         )!,
       ),
-      version: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}version'],
-      )!,
-      json: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}json'],
-      )!,
-      active: attachedDatabase.typeMapping.read(
+      enabled: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
-        data['${effectivePrefix}active'],
+        data['${effectivePrefix}enabled'],
       )!,
-      changedBy: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}changed_by'],
-      ),
-      note: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}note'],
-      ),
     );
   }
 
   @override
-  $ParamSetsTable createAlias(String alias) {
-    return $ParamSetsTable(attachedDatabase, alias);
+  $KbUserSourcesTable createAlias(String alias) {
+    return $KbUserSourcesTable(attachedDatabase, alias);
   }
 
-  static TypeConverter<ParamKind, String> $converterkind = const CodedConverter(
-    ParamKind.values,
-  );
+  static TypeConverter<KbOrigin, String> $converterorigin =
+      const CodedConverter(KbOrigin.values);
 }
 
-class ParamSet extends DataClass implements Insertable<ParamSet> {
+class KbUserSource extends DataClass implements Insertable<KbUserSource> {
   final String id;
   final String farmId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
-  final ParamKind kind;
-  final int version;
-  final String json;
-  final bool active;
-  final String? changedBy;
-  final String? note;
-  const ParamSet({
+  final String title;
+  final String? publisher;
+  final String? year;
+  final KbOrigin origin;
+  final bool enabled;
+  const KbUserSource({
     required this.id,
     required this.farmId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
-    required this.kind,
-    required this.version,
-    required this.json,
-    required this.active,
-    this.changedBy,
-    this.note,
+    required this.title,
+    this.publisher,
+    this.year,
+    required this.origin,
+    required this.enabled,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1707,25 +1332,24 @@ class ParamSet extends DataClass implements Insertable<ParamSet> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || publisher != null) {
+      map['publisher'] = Variable<String>(publisher);
+    }
+    if (!nullToAbsent || year != null) {
+      map['year'] = Variable<String>(year);
+    }
     {
-      map['kind'] = Variable<String>(
-        $ParamSetsTable.$converterkind.toSql(kind),
+      map['origin'] = Variable<String>(
+        $KbUserSourcesTable.$converterorigin.toSql(origin),
       );
     }
-    map['version'] = Variable<int>(version);
-    map['json'] = Variable<String>(json);
-    map['active'] = Variable<bool>(active);
-    if (!nullToAbsent || changedBy != null) {
-      map['changed_by'] = Variable<String>(changedBy);
-    }
-    if (!nullToAbsent || note != null) {
-      map['note'] = Variable<String>(note);
-    }
+    map['enabled'] = Variable<bool>(enabled);
     return map;
   }
 
-  ParamSetsCompanion toCompanion(bool nullToAbsent) {
-    return ParamSetsCompanion(
+  KbUserSourcesCompanion toCompanion(bool nullToAbsent) {
+    return KbUserSourcesCompanion(
       id: Value(id),
       farmId: Value(farmId),
       createdAt: Value(createdAt),
@@ -1733,34 +1357,32 @@ class ParamSet extends DataClass implements Insertable<ParamSet> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
-      kind: Value(kind),
-      version: Value(version),
-      json: Value(json),
-      active: Value(active),
-      changedBy: changedBy == null && nullToAbsent
+      title: Value(title),
+      publisher: publisher == null && nullToAbsent
           ? const Value.absent()
-          : Value(changedBy),
-      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+          : Value(publisher),
+      year: year == null && nullToAbsent ? const Value.absent() : Value(year),
+      origin: Value(origin),
+      enabled: Value(enabled),
     );
   }
 
-  factory ParamSet.fromJson(
+  factory KbUserSource.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ParamSet(
+    return KbUserSource(
       id: serializer.fromJson<String>(json['id']),
       farmId: serializer.fromJson<String>(json['farmId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      kind: serializer.fromJson<ParamKind>(json['kind']),
-      version: serializer.fromJson<int>(json['version']),
-      json: serializer.fromJson<String>(json['json']),
-      active: serializer.fromJson<bool>(json['active']),
-      changedBy: serializer.fromJson<String?>(json['changedBy']),
-      note: serializer.fromJson<String?>(json['note']),
+      title: serializer.fromJson<String>(json['title']),
+      publisher: serializer.fromJson<String?>(json['publisher']),
+      year: serializer.fromJson<String?>(json['year']),
+      origin: serializer.fromJson<KbOrigin>(json['origin']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
     );
   }
   @override
@@ -1772,70 +1394,65 @@ class ParamSet extends DataClass implements Insertable<ParamSet> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'kind': serializer.toJson<ParamKind>(kind),
-      'version': serializer.toJson<int>(version),
-      'json': serializer.toJson<String>(json),
-      'active': serializer.toJson<bool>(active),
-      'changedBy': serializer.toJson<String?>(changedBy),
-      'note': serializer.toJson<String?>(note),
+      'title': serializer.toJson<String>(title),
+      'publisher': serializer.toJson<String?>(publisher),
+      'year': serializer.toJson<String?>(year),
+      'origin': serializer.toJson<KbOrigin>(origin),
+      'enabled': serializer.toJson<bool>(enabled),
     };
   }
 
-  ParamSet copyWith({
+  KbUserSource copyWith({
     String? id,
     String? farmId,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
-    ParamKind? kind,
-    int? version,
-    String? json,
-    bool? active,
-    Value<String?> changedBy = const Value.absent(),
-    Value<String?> note = const Value.absent(),
-  }) => ParamSet(
+    String? title,
+    Value<String?> publisher = const Value.absent(),
+    Value<String?> year = const Value.absent(),
+    KbOrigin? origin,
+    bool? enabled,
+  }) => KbUserSource(
     id: id ?? this.id,
     farmId: farmId ?? this.farmId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    kind: kind ?? this.kind,
-    version: version ?? this.version,
-    json: json ?? this.json,
-    active: active ?? this.active,
-    changedBy: changedBy.present ? changedBy.value : this.changedBy,
-    note: note.present ? note.value : this.note,
+    title: title ?? this.title,
+    publisher: publisher.present ? publisher.value : this.publisher,
+    year: year.present ? year.value : this.year,
+    origin: origin ?? this.origin,
+    enabled: enabled ?? this.enabled,
   );
-  ParamSet copyWithCompanion(ParamSetsCompanion data) {
-    return ParamSet(
+  KbUserSource copyWithCompanion(KbUserSourcesCompanion data) {
+    return KbUserSource(
       id: data.id.present ? data.id.value : this.id,
       farmId: data.farmId.present ? data.farmId.value : this.farmId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      kind: data.kind.present ? data.kind.value : this.kind,
-      version: data.version.present ? data.version.value : this.version,
-      json: data.json.present ? data.json.value : this.json,
-      active: data.active.present ? data.active.value : this.active,
-      changedBy: data.changedBy.present ? data.changedBy.value : this.changedBy,
-      note: data.note.present ? data.note.value : this.note,
+      title: data.title.present ? data.title.value : this.title,
+      publisher: data.publisher.present ? data.publisher.value : this.publisher,
+      year: data.year.present ? data.year.value : this.year,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('ParamSet(')
+    return (StringBuffer('KbUserSource(')
           ..write('id: $id, ')
           ..write('farmId: $farmId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
-          ..write('kind: $kind, ')
-          ..write('version: $version, ')
-          ..write('json: $json, ')
-          ..write('active: $active, ')
-          ..write('changedBy: $changedBy, ')
-          ..write('note: $note')
+          ..write('title: $title, ')
+          ..write('publisher: $publisher, ')
+          ..write('year: $year, ')
+          ..write('origin: $origin, ')
+          ..write('enabled: $enabled')
           ..write(')'))
         .toString();
   }
@@ -1847,89 +1464,82 @@ class ParamSet extends DataClass implements Insertable<ParamSet> {
     createdAt,
     updatedAt,
     deletedAt,
-    kind,
-    version,
-    json,
-    active,
-    changedBy,
-    note,
+    title,
+    publisher,
+    year,
+    origin,
+    enabled,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is ParamSet &&
+      (other is KbUserSource &&
           other.id == this.id &&
           other.farmId == this.farmId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
-          other.kind == this.kind &&
-          other.version == this.version &&
-          other.json == this.json &&
-          other.active == this.active &&
-          other.changedBy == this.changedBy &&
-          other.note == this.note);
+          other.title == this.title &&
+          other.publisher == this.publisher &&
+          other.year == this.year &&
+          other.origin == this.origin &&
+          other.enabled == this.enabled);
 }
 
-class ParamSetsCompanion extends UpdateCompanion<ParamSet> {
+class KbUserSourcesCompanion extends UpdateCompanion<KbUserSource> {
   final Value<String> id;
   final Value<String> farmId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
-  final Value<ParamKind> kind;
-  final Value<int> version;
-  final Value<String> json;
-  final Value<bool> active;
-  final Value<String?> changedBy;
-  final Value<String?> note;
+  final Value<String> title;
+  final Value<String?> publisher;
+  final Value<String?> year;
+  final Value<KbOrigin> origin;
+  final Value<bool> enabled;
   final Value<int> rowid;
-  const ParamSetsCompanion({
+  const KbUserSourcesCompanion({
     this.id = const Value.absent(),
     this.farmId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
-    this.kind = const Value.absent(),
-    this.version = const Value.absent(),
-    this.json = const Value.absent(),
-    this.active = const Value.absent(),
-    this.changedBy = const Value.absent(),
-    this.note = const Value.absent(),
+    this.title = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.year = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.enabled = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  ParamSetsCompanion.insert({
+  KbUserSourcesCompanion.insert({
     required String id,
     required String farmId,
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
-    required ParamKind kind,
-    required int version,
-    required String json,
-    this.active = const Value.absent(),
-    this.changedBy = const Value.absent(),
-    this.note = const Value.absent(),
+    required String title,
+    this.publisher = const Value.absent(),
+    this.year = const Value.absent(),
+    required KbOrigin origin,
+    this.enabled = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        farmId = Value(farmId),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
-       kind = Value(kind),
-       version = Value(version),
-       json = Value(json);
-  static Insertable<ParamSet> custom({
+       title = Value(title),
+       origin = Value(origin);
+  static Insertable<KbUserSource> custom({
     Expression<String>? id,
     Expression<String>? farmId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
-    Expression<String>? kind,
-    Expression<int>? version,
-    Expression<String>? json,
-    Expression<bool>? active,
-    Expression<String>? changedBy,
-    Expression<String>? note,
+    Expression<String>? title,
+    Expression<String>? publisher,
+    Expression<String>? year,
+    Expression<String>? origin,
+    Expression<bool>? enabled,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1938,42 +1548,39 @@ class ParamSetsCompanion extends UpdateCompanion<ParamSet> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
-      if (kind != null) 'kind': kind,
-      if (version != null) 'version': version,
-      if (json != null) 'json': json,
-      if (active != null) 'active': active,
-      if (changedBy != null) 'changed_by': changedBy,
-      if (note != null) 'note': note,
+      if (title != null) 'title': title,
+      if (publisher != null) 'publisher': publisher,
+      if (year != null) 'year': year,
+      if (origin != null) 'origin': origin,
+      if (enabled != null) 'enabled': enabled,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  ParamSetsCompanion copyWith({
+  KbUserSourcesCompanion copyWith({
     Value<String>? id,
     Value<String>? farmId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
-    Value<ParamKind>? kind,
-    Value<int>? version,
-    Value<String>? json,
-    Value<bool>? active,
-    Value<String?>? changedBy,
-    Value<String?>? note,
+    Value<String>? title,
+    Value<String?>? publisher,
+    Value<String?>? year,
+    Value<KbOrigin>? origin,
+    Value<bool>? enabled,
     Value<int>? rowid,
   }) {
-    return ParamSetsCompanion(
+    return KbUserSourcesCompanion(
       id: id ?? this.id,
       farmId: farmId ?? this.farmId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
-      kind: kind ?? this.kind,
-      version: version ?? this.version,
-      json: json ?? this.json,
-      active: active ?? this.active,
-      changedBy: changedBy ?? this.changedBy,
-      note: note ?? this.note,
+      title: title ?? this.title,
+      publisher: publisher ?? this.publisher,
+      year: year ?? this.year,
+      origin: origin ?? this.origin,
+      enabled: enabled ?? this.enabled,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1996,25 +1603,22 @@ class ParamSetsCompanion extends UpdateCompanion<ParamSet> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
-    if (kind.present) {
-      map['kind'] = Variable<String>(
-        $ParamSetsTable.$converterkind.toSql(kind.value),
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (publisher.present) {
+      map['publisher'] = Variable<String>(publisher.value);
+    }
+    if (year.present) {
+      map['year'] = Variable<String>(year.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(
+        $KbUserSourcesTable.$converterorigin.toSql(origin.value),
       );
     }
-    if (version.present) {
-      map['version'] = Variable<int>(version.value);
-    }
-    if (json.present) {
-      map['json'] = Variable<String>(json.value);
-    }
-    if (active.present) {
-      map['active'] = Variable<bool>(active.value);
-    }
-    if (changedBy.present) {
-      map['changed_by'] = Variable<String>(changedBy.value);
-    }
-    if (note.present) {
-      map['note'] = Variable<String>(note.value);
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2024,19 +1628,964 @@ class ParamSetsCompanion extends UpdateCompanion<ParamSet> {
 
   @override
   String toString() {
-    return (StringBuffer('ParamSetsCompanion(')
+    return (StringBuffer('KbUserSourcesCompanion(')
           ..write('id: $id, ')
           ..write('farmId: $farmId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
-          ..write('kind: $kind, ')
-          ..write('version: $version, ')
-          ..write('json: $json, ')
-          ..write('active: $active, ')
-          ..write('changedBy: $changedBy, ')
-          ..write('note: $note, ')
+          ..write('title: $title, ')
+          ..write('publisher: $publisher, ')
+          ..write('year: $year, ')
+          ..write('origin: $origin, ')
+          ..write('enabled: $enabled, ')
           ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KbUserChunksTable extends KbUserChunks
+    with TableInfo<$KbUserChunksTable, KbUserChunk> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KbUserChunksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ridMeta = const VerificationMeta('rid');
+  @override
+  late final GeneratedColumn<int> rid = GeneratedColumn<int>(
+    'rid',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kb_user_source (id)',
+    ),
+  );
+  static const VerificationMeta _ordinalMeta = const VerificationMeta(
+    'ordinal',
+  );
+  @override
+  late final GeneratedColumn<int> ordinal = GeneratedColumn<int>(
+    'ordinal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _headingMeta = const VerificationMeta(
+    'heading',
+  );
+  @override
+  late final GeneratedColumn<String> heading = GeneratedColumn<String>(
+    'heading',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topicsMeta = const VerificationMeta('topics');
+  @override
+  late final GeneratedColumn<String> topics = GeneratedColumn<String>(
+    'topics',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _synonymsMeta = const VerificationMeta(
+    'synonyms',
+  );
+  @override
+  late final GeneratedColumn<String> synonyms = GeneratedColumn<String>(
+    'synonyms',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
+  @override
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _embeddingMeta = const VerificationMeta(
+    'embedding',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> embedding = GeneratedColumn<Uint8List>(
+    'embedding',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _embedModelMeta = const VerificationMeta(
+    'embedModel',
+  );
+  @override
+  late final GeneratedColumn<String> embedModel = GeneratedColumn<String>(
+    'embed_model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excludedFromAnswersMeta =
+      const VerificationMeta('excludedFromAnswers');
+  @override
+  late final GeneratedColumn<bool> excludedFromAnswers = GeneratedColumn<bool>(
+    'excluded_from_answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("excluded_from_answers" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    rid,
+    sourceId,
+    ordinal,
+    title,
+    heading,
+    body,
+    topics,
+    synonyms,
+    hash,
+    embedding,
+    embedModel,
+    excludedFromAnswers,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kb_user_chunk';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KbUserChunk> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('rid')) {
+      context.handle(
+        _ridMeta,
+        rid.isAcceptableOrUnknown(data['rid']!, _ridMeta),
+      );
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('ordinal')) {
+      context.handle(
+        _ordinalMeta,
+        ordinal.isAcceptableOrUnknown(data['ordinal']!, _ordinalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ordinalMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('heading')) {
+      context.handle(
+        _headingMeta,
+        heading.isAcceptableOrUnknown(data['heading']!, _headingMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_headingMeta);
+    }
+    if (data.containsKey('text')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['text']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('topics')) {
+      context.handle(
+        _topicsMeta,
+        topics.isAcceptableOrUnknown(data['topics']!, _topicsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topicsMeta);
+    }
+    if (data.containsKey('synonyms')) {
+      context.handle(
+        _synonymsMeta,
+        synonyms.isAcceptableOrUnknown(data['synonyms']!, _synonymsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_synonymsMeta);
+    }
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hashMeta);
+    }
+    if (data.containsKey('embedding')) {
+      context.handle(
+        _embeddingMeta,
+        embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta),
+      );
+    }
+    if (data.containsKey('embed_model')) {
+      context.handle(
+        _embedModelMeta,
+        embedModel.isAcceptableOrUnknown(data['embed_model']!, _embedModelMeta),
+      );
+    }
+    if (data.containsKey('excluded_from_answers')) {
+      context.handle(
+        _excludedFromAnswersMeta,
+        excludedFromAnswers.isAcceptableOrUnknown(
+          data['excluded_from_answers']!,
+          _excludedFromAnswersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_excludedFromAnswersMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {rid};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {id},
+  ];
+  @override
+  KbUserChunk map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KbUserChunk(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      rid: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rid'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      ordinal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ordinal'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      heading: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heading'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
+      topics: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}topics'],
+      )!,
+      synonyms: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}synonyms'],
+      )!,
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      )!,
+      embedding: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}embedding'],
+      ),
+      embedModel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}embed_model'],
+      ),
+      excludedFromAnswers: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}excluded_from_answers'],
+      )!,
+    );
+  }
+
+  @override
+  $KbUserChunksTable createAlias(String alias) {
+    return $KbUserChunksTable(attachedDatabase, alias);
+  }
+}
+
+class KbUserChunk extends DataClass implements Insertable<KbUserChunk> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  /// The row id of its entry in kb_user_fts, as kb_chunk.rid in the shipped
+  /// base. Given by SQLite and kept through VACUUM and restore.
+  final int rid;
+  final String sourceId;
+  final int ordinal;
+  final String title;
+  final String heading;
+  final String body;
+  final String topics;
+  final String synonyms;
+  final String hash;
+  final Uint8List? embedding;
+  final String? embedModel;
+  final bool excludedFromAnswers;
+  const KbUserChunk({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.rid,
+    required this.sourceId,
+    required this.ordinal,
+    required this.title,
+    required this.heading,
+    required this.body,
+    required this.topics,
+    required this.synonyms,
+    required this.hash,
+    this.embedding,
+    this.embedModel,
+    required this.excludedFromAnswers,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['rid'] = Variable<int>(rid);
+    map['source_id'] = Variable<String>(sourceId);
+    map['ordinal'] = Variable<int>(ordinal);
+    map['title'] = Variable<String>(title);
+    map['heading'] = Variable<String>(heading);
+    map['text'] = Variable<String>(body);
+    map['topics'] = Variable<String>(topics);
+    map['synonyms'] = Variable<String>(synonyms);
+    map['hash'] = Variable<String>(hash);
+    if (!nullToAbsent || embedding != null) {
+      map['embedding'] = Variable<Uint8List>(embedding);
+    }
+    if (!nullToAbsent || embedModel != null) {
+      map['embed_model'] = Variable<String>(embedModel);
+    }
+    map['excluded_from_answers'] = Variable<bool>(excludedFromAnswers);
+    return map;
+  }
+
+  KbUserChunksCompanion toCompanion(bool nullToAbsent) {
+    return KbUserChunksCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      rid: Value(rid),
+      sourceId: Value(sourceId),
+      ordinal: Value(ordinal),
+      title: Value(title),
+      heading: Value(heading),
+      body: Value(body),
+      topics: Value(topics),
+      synonyms: Value(synonyms),
+      hash: Value(hash),
+      embedding: embedding == null && nullToAbsent
+          ? const Value.absent()
+          : Value(embedding),
+      embedModel: embedModel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(embedModel),
+      excludedFromAnswers: Value(excludedFromAnswers),
+    );
+  }
+
+  factory KbUserChunk.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KbUserChunk(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      rid: serializer.fromJson<int>(json['rid']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      ordinal: serializer.fromJson<int>(json['ordinal']),
+      title: serializer.fromJson<String>(json['title']),
+      heading: serializer.fromJson<String>(json['heading']),
+      body: serializer.fromJson<String>(json['body']),
+      topics: serializer.fromJson<String>(json['topics']),
+      synonyms: serializer.fromJson<String>(json['synonyms']),
+      hash: serializer.fromJson<String>(json['hash']),
+      embedding: serializer.fromJson<Uint8List?>(json['embedding']),
+      embedModel: serializer.fromJson<String?>(json['embedModel']),
+      excludedFromAnswers: serializer.fromJson<bool>(
+        json['excludedFromAnswers'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'rid': serializer.toJson<int>(rid),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'ordinal': serializer.toJson<int>(ordinal),
+      'title': serializer.toJson<String>(title),
+      'heading': serializer.toJson<String>(heading),
+      'body': serializer.toJson<String>(body),
+      'topics': serializer.toJson<String>(topics),
+      'synonyms': serializer.toJson<String>(synonyms),
+      'hash': serializer.toJson<String>(hash),
+      'embedding': serializer.toJson<Uint8List?>(embedding),
+      'embedModel': serializer.toJson<String?>(embedModel),
+      'excludedFromAnswers': serializer.toJson<bool>(excludedFromAnswers),
+    };
+  }
+
+  KbUserChunk copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    int? rid,
+    String? sourceId,
+    int? ordinal,
+    String? title,
+    String? heading,
+    String? body,
+    String? topics,
+    String? synonyms,
+    String? hash,
+    Value<Uint8List?> embedding = const Value.absent(),
+    Value<String?> embedModel = const Value.absent(),
+    bool? excludedFromAnswers,
+  }) => KbUserChunk(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    rid: rid ?? this.rid,
+    sourceId: sourceId ?? this.sourceId,
+    ordinal: ordinal ?? this.ordinal,
+    title: title ?? this.title,
+    heading: heading ?? this.heading,
+    body: body ?? this.body,
+    topics: topics ?? this.topics,
+    synonyms: synonyms ?? this.synonyms,
+    hash: hash ?? this.hash,
+    embedding: embedding.present ? embedding.value : this.embedding,
+    embedModel: embedModel.present ? embedModel.value : this.embedModel,
+    excludedFromAnswers: excludedFromAnswers ?? this.excludedFromAnswers,
+  );
+  KbUserChunk copyWithCompanion(KbUserChunksCompanion data) {
+    return KbUserChunk(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      rid: data.rid.present ? data.rid.value : this.rid,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      ordinal: data.ordinal.present ? data.ordinal.value : this.ordinal,
+      title: data.title.present ? data.title.value : this.title,
+      heading: data.heading.present ? data.heading.value : this.heading,
+      body: data.body.present ? data.body.value : this.body,
+      topics: data.topics.present ? data.topics.value : this.topics,
+      synonyms: data.synonyms.present ? data.synonyms.value : this.synonyms,
+      hash: data.hash.present ? data.hash.value : this.hash,
+      embedding: data.embedding.present ? data.embedding.value : this.embedding,
+      embedModel: data.embedModel.present
+          ? data.embedModel.value
+          : this.embedModel,
+      excludedFromAnswers: data.excludedFromAnswers.present
+          ? data.excludedFromAnswers.value
+          : this.excludedFromAnswers,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KbUserChunk(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rid: $rid, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('title: $title, ')
+          ..write('heading: $heading, ')
+          ..write('body: $body, ')
+          ..write('topics: $topics, ')
+          ..write('synonyms: $synonyms, ')
+          ..write('hash: $hash, ')
+          ..write('embedding: $embedding, ')
+          ..write('embedModel: $embedModel, ')
+          ..write('excludedFromAnswers: $excludedFromAnswers')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    rid,
+    sourceId,
+    ordinal,
+    title,
+    heading,
+    body,
+    topics,
+    synonyms,
+    hash,
+    $driftBlobEquality.hash(embedding),
+    embedModel,
+    excludedFromAnswers,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KbUserChunk &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.rid == this.rid &&
+          other.sourceId == this.sourceId &&
+          other.ordinal == this.ordinal &&
+          other.title == this.title &&
+          other.heading == this.heading &&
+          other.body == this.body &&
+          other.topics == this.topics &&
+          other.synonyms == this.synonyms &&
+          other.hash == this.hash &&
+          $driftBlobEquality.equals(other.embedding, this.embedding) &&
+          other.embedModel == this.embedModel &&
+          other.excludedFromAnswers == this.excludedFromAnswers);
+}
+
+class KbUserChunksCompanion extends UpdateCompanion<KbUserChunk> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rid;
+  final Value<String> sourceId;
+  final Value<int> ordinal;
+  final Value<String> title;
+  final Value<String> heading;
+  final Value<String> body;
+  final Value<String> topics;
+  final Value<String> synonyms;
+  final Value<String> hash;
+  final Value<Uint8List?> embedding;
+  final Value<String?> embedModel;
+  final Value<bool> excludedFromAnswers;
+  const KbUserChunksCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rid = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.ordinal = const Value.absent(),
+    this.title = const Value.absent(),
+    this.heading = const Value.absent(),
+    this.body = const Value.absent(),
+    this.topics = const Value.absent(),
+    this.synonyms = const Value.absent(),
+    this.hash = const Value.absent(),
+    this.embedding = const Value.absent(),
+    this.embedModel = const Value.absent(),
+    this.excludedFromAnswers = const Value.absent(),
+  });
+  KbUserChunksCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rid = const Value.absent(),
+    required String sourceId,
+    required int ordinal,
+    required String title,
+    required String heading,
+    required String body,
+    required String topics,
+    required String synonyms,
+    required String hash,
+    this.embedding = const Value.absent(),
+    this.embedModel = const Value.absent(),
+    required bool excludedFromAnswers,
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       sourceId = Value(sourceId),
+       ordinal = Value(ordinal),
+       title = Value(title),
+       heading = Value(heading),
+       body = Value(body),
+       topics = Value(topics),
+       synonyms = Value(synonyms),
+       hash = Value(hash),
+       excludedFromAnswers = Value(excludedFromAnswers);
+  static Insertable<KbUserChunk> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rid,
+    Expression<String>? sourceId,
+    Expression<int>? ordinal,
+    Expression<String>? title,
+    Expression<String>? heading,
+    Expression<String>? body,
+    Expression<String>? topics,
+    Expression<String>? synonyms,
+    Expression<String>? hash,
+    Expression<Uint8List>? embedding,
+    Expression<String>? embedModel,
+    Expression<bool>? excludedFromAnswers,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rid != null) 'rid': rid,
+      if (sourceId != null) 'source_id': sourceId,
+      if (ordinal != null) 'ordinal': ordinal,
+      if (title != null) 'title': title,
+      if (heading != null) 'heading': heading,
+      if (body != null) 'text': body,
+      if (topics != null) 'topics': topics,
+      if (synonyms != null) 'synonyms': synonyms,
+      if (hash != null) 'hash': hash,
+      if (embedding != null) 'embedding': embedding,
+      if (embedModel != null) 'embed_model': embedModel,
+      if (excludedFromAnswers != null)
+        'excluded_from_answers': excludedFromAnswers,
+    });
+  }
+
+  KbUserChunksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rid,
+    Value<String>? sourceId,
+    Value<int>? ordinal,
+    Value<String>? title,
+    Value<String>? heading,
+    Value<String>? body,
+    Value<String>? topics,
+    Value<String>? synonyms,
+    Value<String>? hash,
+    Value<Uint8List?>? embedding,
+    Value<String?>? embedModel,
+    Value<bool>? excludedFromAnswers,
+  }) {
+    return KbUserChunksCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rid: rid ?? this.rid,
+      sourceId: sourceId ?? this.sourceId,
+      ordinal: ordinal ?? this.ordinal,
+      title: title ?? this.title,
+      heading: heading ?? this.heading,
+      body: body ?? this.body,
+      topics: topics ?? this.topics,
+      synonyms: synonyms ?? this.synonyms,
+      hash: hash ?? this.hash,
+      embedding: embedding ?? this.embedding,
+      embedModel: embedModel ?? this.embedModel,
+      excludedFromAnswers: excludedFromAnswers ?? this.excludedFromAnswers,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rid.present) {
+      map['rid'] = Variable<int>(rid.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (ordinal.present) {
+      map['ordinal'] = Variable<int>(ordinal.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (heading.present) {
+      map['heading'] = Variable<String>(heading.value);
+    }
+    if (body.present) {
+      map['text'] = Variable<String>(body.value);
+    }
+    if (topics.present) {
+      map['topics'] = Variable<String>(topics.value);
+    }
+    if (synonyms.present) {
+      map['synonyms'] = Variable<String>(synonyms.value);
+    }
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
+    if (embedding.present) {
+      map['embedding'] = Variable<Uint8List>(embedding.value);
+    }
+    if (embedModel.present) {
+      map['embed_model'] = Variable<String>(embedModel.value);
+    }
+    if (excludedFromAnswers.present) {
+      map['excluded_from_answers'] = Variable<bool>(excludedFromAnswers.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KbUserChunksCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rid: $rid, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('ordinal: $ordinal, ')
+          ..write('title: $title, ')
+          ..write('heading: $heading, ')
+          ..write('body: $body, ')
+          ..write('topics: $topics, ')
+          ..write('synonyms: $synonyms, ')
+          ..write('hash: $hash, ')
+          ..write('embedding: $embedding, ')
+          ..write('embedModel: $embedModel, ')
+          ..write('excludedFromAnswers: $excludedFromAnswers')
           ..write(')'))
         .toString();
   }
@@ -3236,1568 +3785,6 @@ class CohortsCompanion extends UpdateCompanion<Cohort> {
           ..write('ageAtArrivalWk: $ageAtArrivalWk, ')
           ..write('startCount: $startCount, ')
           ..write('closedAt: $closedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $CasesTable extends Cases with TableInfo<$CasesTable, CaseRecord> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $CasesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
-  @override
-  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
-    'farm_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES farm (id)',
-    ),
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _cohortIdMeta = const VerificationMeta(
-    'cohortId',
-  );
-  @override
-  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
-    'cohort_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES cohort (id)',
-    ),
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<DateTime, DateTime> openedAt =
-      GeneratedColumn<DateTime>(
-        'opened_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: true,
-      ).withConverter<DateTime>($CasesTable.$converteropenedAt);
-  @override
-  late final GeneratedColumnWithTypeConverter<CaseTrigger, String> trigger =
-      GeneratedColumn<String>(
-        'trigger',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<CaseTrigger>($CasesTable.$convertertrigger);
-  @override
-  late final GeneratedColumnWithTypeConverter<DateTime?, String> alertDate =
-      GeneratedColumn<String>(
-        'alert_date',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      ).withConverter<DateTime?>($CasesTable.$converteralertDaten);
-  @override
-  late final GeneratedColumnWithTypeConverter<CaseStatus, String> status =
-      GeneratedColumn<String>(
-        'status',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<CaseStatus>($CasesTable.$converterstatus);
-  static const VerificationMeta _evidenceJsonMeta = const VerificationMeta(
-    'evidenceJson',
-  );
-  @override
-  late final GeneratedColumn<String> evidenceJson = GeneratedColumn<String>(
-    'evidence_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _inputsJsonMeta = const VerificationMeta(
-    'inputsJson',
-  );
-  @override
-  late final GeneratedColumn<String> inputsJson = GeneratedColumn<String>(
-    'inputs_json',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _posteriorJsonMeta = const VerificationMeta(
-    'posteriorJson',
-  );
-  @override
-  late final GeneratedColumn<String> posteriorJson = GeneratedColumn<String>(
-    'posterior_json',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
-    'paramVersion',
-  );
-  @override
-  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
-    'param_version',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _signsJsonMeta = const VerificationMeta(
-    'signsJson',
-  );
-  @override
-  late final GeneratedColumn<String> signsJson = GeneratedColumn<String>(
-    'signs_json',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
-    'engineVersion',
-  );
-  @override
-  late final GeneratedColumn<int> engineVersion = GeneratedColumn<int>(
-    'engine_version',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    cohortId,
-    openedAt,
-    trigger,
-    alertDate,
-    status,
-    evidenceJson,
-    inputsJson,
-    posteriorJson,
-    paramVersion,
-    signsJson,
-    engineVersion,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'cases';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<CaseRecord> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('farm_id')) {
-      context.handle(
-        _farmIdMeta,
-        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_farmIdMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
-    }
-    if (data.containsKey('cohort_id')) {
-      context.handle(
-        _cohortIdMeta,
-        cohortId.isAcceptableOrUnknown(data['cohort_id']!, _cohortIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_cohortIdMeta);
-    }
-    if (data.containsKey('evidence_json')) {
-      context.handle(
-        _evidenceJsonMeta,
-        evidenceJson.isAcceptableOrUnknown(
-          data['evidence_json']!,
-          _evidenceJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_evidenceJsonMeta);
-    }
-    if (data.containsKey('inputs_json')) {
-      context.handle(
-        _inputsJsonMeta,
-        inputsJson.isAcceptableOrUnknown(data['inputs_json']!, _inputsJsonMeta),
-      );
-    }
-    if (data.containsKey('posterior_json')) {
-      context.handle(
-        _posteriorJsonMeta,
-        posteriorJson.isAcceptableOrUnknown(
-          data['posterior_json']!,
-          _posteriorJsonMeta,
-        ),
-      );
-    }
-    if (data.containsKey('param_version')) {
-      context.handle(
-        _paramVersionMeta,
-        paramVersion.isAcceptableOrUnknown(
-          data['param_version']!,
-          _paramVersionMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_paramVersionMeta);
-    }
-    if (data.containsKey('signs_json')) {
-      context.handle(
-        _signsJsonMeta,
-        signsJson.isAcceptableOrUnknown(data['signs_json']!, _signsJsonMeta),
-      );
-    }
-    if (data.containsKey('engine_version')) {
-      context.handle(
-        _engineVersionMeta,
-        engineVersion.isAcceptableOrUnknown(
-          data['engine_version']!,
-          _engineVersionMeta,
-        ),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  CaseRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return CaseRecord(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      farmId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}farm_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      cohortId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}cohort_id'],
-      )!,
-      openedAt: $CasesTable.$converteropenedAt.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime,
-          data['${effectivePrefix}opened_at'],
-        )!,
-      ),
-      trigger: $CasesTable.$convertertrigger.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}trigger'],
-        )!,
-      ),
-      alertDate: $CasesTable.$converteralertDaten.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}alert_date'],
-        ),
-      ),
-      status: $CasesTable.$converterstatus.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}status'],
-        )!,
-      ),
-      evidenceJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}evidence_json'],
-      )!,
-      inputsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}inputs_json'],
-      ),
-      posteriorJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}posterior_json'],
-      ),
-      paramVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}param_version'],
-      )!,
-      signsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}signs_json'],
-      ),
-      engineVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}engine_version'],
-      ),
-    );
-  }
-
-  @override
-  $CasesTable createAlias(String alias) {
-    return $CasesTable(attachedDatabase, alias);
-  }
-
-  static TypeConverter<DateTime, DateTime> $converteropenedAt =
-      const UtcConverter();
-  static TypeConverter<CaseTrigger, String> $convertertrigger =
-      const CodedConverter(CaseTrigger.values);
-  static TypeConverter<DateTime, String> $converteralertDate =
-      const LocalDateConverter();
-  static TypeConverter<DateTime?, String?> $converteralertDaten =
-      NullAwareTypeConverter.wrap($converteralertDate);
-  static TypeConverter<CaseStatus, String> $converterstatus =
-      const CodedConverter(CaseStatus.values);
-}
-
-class CaseRecord extends DataClass implements Insertable<CaseRecord> {
-  final String id;
-  final String farmId;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final DateTime? deletedAt;
-  final String cohortId;
-  final DateTime openedAt;
-  final CaseTrigger trigger;
-  final DateTime? alertDate;
-  final CaseStatus status;
-  final String evidenceJson;
-  final String? inputsJson;
-  final String? posteriorJson;
-  final String paramVersion;
-  final String? signsJson;
-  final int? engineVersion;
-  const CaseRecord({
-    required this.id,
-    required this.farmId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.cohortId,
-    required this.openedAt,
-    required this.trigger,
-    this.alertDate,
-    required this.status,
-    required this.evidenceJson,
-    this.inputsJson,
-    this.posteriorJson,
-    required this.paramVersion,
-    this.signsJson,
-    this.engineVersion,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['farm_id'] = Variable<String>(farmId);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt);
-    }
-    map['cohort_id'] = Variable<String>(cohortId);
-    {
-      map['opened_at'] = Variable<DateTime>(
-        $CasesTable.$converteropenedAt.toSql(openedAt),
-      );
-    }
-    {
-      map['trigger'] = Variable<String>(
-        $CasesTable.$convertertrigger.toSql(trigger),
-      );
-    }
-    if (!nullToAbsent || alertDate != null) {
-      map['alert_date'] = Variable<String>(
-        $CasesTable.$converteralertDaten.toSql(alertDate),
-      );
-    }
-    {
-      map['status'] = Variable<String>(
-        $CasesTable.$converterstatus.toSql(status),
-      );
-    }
-    map['evidence_json'] = Variable<String>(evidenceJson);
-    if (!nullToAbsent || inputsJson != null) {
-      map['inputs_json'] = Variable<String>(inputsJson);
-    }
-    if (!nullToAbsent || posteriorJson != null) {
-      map['posterior_json'] = Variable<String>(posteriorJson);
-    }
-    map['param_version'] = Variable<String>(paramVersion);
-    if (!nullToAbsent || signsJson != null) {
-      map['signs_json'] = Variable<String>(signsJson);
-    }
-    if (!nullToAbsent || engineVersion != null) {
-      map['engine_version'] = Variable<int>(engineVersion);
-    }
-    return map;
-  }
-
-  CasesCompanion toCompanion(bool nullToAbsent) {
-    return CasesCompanion(
-      id: Value(id),
-      farmId: Value(farmId),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      cohortId: Value(cohortId),
-      openedAt: Value(openedAt),
-      trigger: Value(trigger),
-      alertDate: alertDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(alertDate),
-      status: Value(status),
-      evidenceJson: Value(evidenceJson),
-      inputsJson: inputsJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(inputsJson),
-      posteriorJson: posteriorJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(posteriorJson),
-      paramVersion: Value(paramVersion),
-      signsJson: signsJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(signsJson),
-      engineVersion: engineVersion == null && nullToAbsent
-          ? const Value.absent()
-          : Value(engineVersion),
-    );
-  }
-
-  factory CaseRecord.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return CaseRecord(
-      id: serializer.fromJson<String>(json['id']),
-      farmId: serializer.fromJson<String>(json['farmId']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      cohortId: serializer.fromJson<String>(json['cohortId']),
-      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
-      trigger: serializer.fromJson<CaseTrigger>(json['trigger']),
-      alertDate: serializer.fromJson<DateTime?>(json['alertDate']),
-      status: serializer.fromJson<CaseStatus>(json['status']),
-      evidenceJson: serializer.fromJson<String>(json['evidenceJson']),
-      inputsJson: serializer.fromJson<String?>(json['inputsJson']),
-      posteriorJson: serializer.fromJson<String?>(json['posteriorJson']),
-      paramVersion: serializer.fromJson<String>(json['paramVersion']),
-      signsJson: serializer.fromJson<String?>(json['signsJson']),
-      engineVersion: serializer.fromJson<int?>(json['engineVersion']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'farmId': serializer.toJson<String>(farmId),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'cohortId': serializer.toJson<String>(cohortId),
-      'openedAt': serializer.toJson<DateTime>(openedAt),
-      'trigger': serializer.toJson<CaseTrigger>(trigger),
-      'alertDate': serializer.toJson<DateTime?>(alertDate),
-      'status': serializer.toJson<CaseStatus>(status),
-      'evidenceJson': serializer.toJson<String>(evidenceJson),
-      'inputsJson': serializer.toJson<String?>(inputsJson),
-      'posteriorJson': serializer.toJson<String?>(posteriorJson),
-      'paramVersion': serializer.toJson<String>(paramVersion),
-      'signsJson': serializer.toJson<String?>(signsJson),
-      'engineVersion': serializer.toJson<int?>(engineVersion),
-    };
-  }
-
-  CaseRecord copyWith({
-    String? id,
-    String? farmId,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    Value<DateTime?> deletedAt = const Value.absent(),
-    String? cohortId,
-    DateTime? openedAt,
-    CaseTrigger? trigger,
-    Value<DateTime?> alertDate = const Value.absent(),
-    CaseStatus? status,
-    String? evidenceJson,
-    Value<String?> inputsJson = const Value.absent(),
-    Value<String?> posteriorJson = const Value.absent(),
-    String? paramVersion,
-    Value<String?> signsJson = const Value.absent(),
-    Value<int?> engineVersion = const Value.absent(),
-  }) => CaseRecord(
-    id: id ?? this.id,
-    farmId: farmId ?? this.farmId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    cohortId: cohortId ?? this.cohortId,
-    openedAt: openedAt ?? this.openedAt,
-    trigger: trigger ?? this.trigger,
-    alertDate: alertDate.present ? alertDate.value : this.alertDate,
-    status: status ?? this.status,
-    evidenceJson: evidenceJson ?? this.evidenceJson,
-    inputsJson: inputsJson.present ? inputsJson.value : this.inputsJson,
-    posteriorJson: posteriorJson.present
-        ? posteriorJson.value
-        : this.posteriorJson,
-    paramVersion: paramVersion ?? this.paramVersion,
-    signsJson: signsJson.present ? signsJson.value : this.signsJson,
-    engineVersion: engineVersion.present
-        ? engineVersion.value
-        : this.engineVersion,
-  );
-  CaseRecord copyWithCompanion(CasesCompanion data) {
-    return CaseRecord(
-      id: data.id.present ? data.id.value : this.id,
-      farmId: data.farmId.present ? data.farmId.value : this.farmId,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
-      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
-      trigger: data.trigger.present ? data.trigger.value : this.trigger,
-      alertDate: data.alertDate.present ? data.alertDate.value : this.alertDate,
-      status: data.status.present ? data.status.value : this.status,
-      evidenceJson: data.evidenceJson.present
-          ? data.evidenceJson.value
-          : this.evidenceJson,
-      inputsJson: data.inputsJson.present
-          ? data.inputsJson.value
-          : this.inputsJson,
-      posteriorJson: data.posteriorJson.present
-          ? data.posteriorJson.value
-          : this.posteriorJson,
-      paramVersion: data.paramVersion.present
-          ? data.paramVersion.value
-          : this.paramVersion,
-      signsJson: data.signsJson.present ? data.signsJson.value : this.signsJson,
-      engineVersion: data.engineVersion.present
-          ? data.engineVersion.value
-          : this.engineVersion,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CaseRecord(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('cohortId: $cohortId, ')
-          ..write('openedAt: $openedAt, ')
-          ..write('trigger: $trigger, ')
-          ..write('alertDate: $alertDate, ')
-          ..write('status: $status, ')
-          ..write('evidenceJson: $evidenceJson, ')
-          ..write('inputsJson: $inputsJson, ')
-          ..write('posteriorJson: $posteriorJson, ')
-          ..write('paramVersion: $paramVersion, ')
-          ..write('signsJson: $signsJson, ')
-          ..write('engineVersion: $engineVersion')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    cohortId,
-    openedAt,
-    trigger,
-    alertDate,
-    status,
-    evidenceJson,
-    inputsJson,
-    posteriorJson,
-    paramVersion,
-    signsJson,
-    engineVersion,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is CaseRecord &&
-          other.id == this.id &&
-          other.farmId == this.farmId &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.cohortId == this.cohortId &&
-          other.openedAt == this.openedAt &&
-          other.trigger == this.trigger &&
-          other.alertDate == this.alertDate &&
-          other.status == this.status &&
-          other.evidenceJson == this.evidenceJson &&
-          other.inputsJson == this.inputsJson &&
-          other.posteriorJson == this.posteriorJson &&
-          other.paramVersion == this.paramVersion &&
-          other.signsJson == this.signsJson &&
-          other.engineVersion == this.engineVersion);
-}
-
-class CasesCompanion extends UpdateCompanion<CaseRecord> {
-  final Value<String> id;
-  final Value<String> farmId;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<DateTime?> deletedAt;
-  final Value<String> cohortId;
-  final Value<DateTime> openedAt;
-  final Value<CaseTrigger> trigger;
-  final Value<DateTime?> alertDate;
-  final Value<CaseStatus> status;
-  final Value<String> evidenceJson;
-  final Value<String?> inputsJson;
-  final Value<String?> posteriorJson;
-  final Value<String> paramVersion;
-  final Value<String?> signsJson;
-  final Value<int?> engineVersion;
-  final Value<int> rowid;
-  const CasesCompanion({
-    this.id = const Value.absent(),
-    this.farmId = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.cohortId = const Value.absent(),
-    this.openedAt = const Value.absent(),
-    this.trigger = const Value.absent(),
-    this.alertDate = const Value.absent(),
-    this.status = const Value.absent(),
-    this.evidenceJson = const Value.absent(),
-    this.inputsJson = const Value.absent(),
-    this.posteriorJson = const Value.absent(),
-    this.paramVersion = const Value.absent(),
-    this.signsJson = const Value.absent(),
-    this.engineVersion = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  CasesCompanion.insert({
-    required String id,
-    required String farmId,
-    required DateTime createdAt,
-    required DateTime updatedAt,
-    this.deletedAt = const Value.absent(),
-    required String cohortId,
-    required DateTime openedAt,
-    required CaseTrigger trigger,
-    this.alertDate = const Value.absent(),
-    required CaseStatus status,
-    required String evidenceJson,
-    this.inputsJson = const Value.absent(),
-    this.posteriorJson = const Value.absent(),
-    required String paramVersion,
-    this.signsJson = const Value.absent(),
-    this.engineVersion = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       farmId = Value(farmId),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       cohortId = Value(cohortId),
-       openedAt = Value(openedAt),
-       trigger = Value(trigger),
-       status = Value(status),
-       evidenceJson = Value(evidenceJson),
-       paramVersion = Value(paramVersion);
-  static Insertable<CaseRecord> custom({
-    Expression<String>? id,
-    Expression<String>? farmId,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<DateTime>? deletedAt,
-    Expression<String>? cohortId,
-    Expression<DateTime>? openedAt,
-    Expression<String>? trigger,
-    Expression<String>? alertDate,
-    Expression<String>? status,
-    Expression<String>? evidenceJson,
-    Expression<String>? inputsJson,
-    Expression<String>? posteriorJson,
-    Expression<String>? paramVersion,
-    Expression<String>? signsJson,
-    Expression<int>? engineVersion,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (farmId != null) 'farm_id': farmId,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (cohortId != null) 'cohort_id': cohortId,
-      if (openedAt != null) 'opened_at': openedAt,
-      if (trigger != null) 'trigger': trigger,
-      if (alertDate != null) 'alert_date': alertDate,
-      if (status != null) 'status': status,
-      if (evidenceJson != null) 'evidence_json': evidenceJson,
-      if (inputsJson != null) 'inputs_json': inputsJson,
-      if (posteriorJson != null) 'posterior_json': posteriorJson,
-      if (paramVersion != null) 'param_version': paramVersion,
-      if (signsJson != null) 'signs_json': signsJson,
-      if (engineVersion != null) 'engine_version': engineVersion,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  CasesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? farmId,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-    Value<DateTime?>? deletedAt,
-    Value<String>? cohortId,
-    Value<DateTime>? openedAt,
-    Value<CaseTrigger>? trigger,
-    Value<DateTime?>? alertDate,
-    Value<CaseStatus>? status,
-    Value<String>? evidenceJson,
-    Value<String?>? inputsJson,
-    Value<String?>? posteriorJson,
-    Value<String>? paramVersion,
-    Value<String?>? signsJson,
-    Value<int?>? engineVersion,
-    Value<int>? rowid,
-  }) {
-    return CasesCompanion(
-      id: id ?? this.id,
-      farmId: farmId ?? this.farmId,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      cohortId: cohortId ?? this.cohortId,
-      openedAt: openedAt ?? this.openedAt,
-      trigger: trigger ?? this.trigger,
-      alertDate: alertDate ?? this.alertDate,
-      status: status ?? this.status,
-      evidenceJson: evidenceJson ?? this.evidenceJson,
-      inputsJson: inputsJson ?? this.inputsJson,
-      posteriorJson: posteriorJson ?? this.posteriorJson,
-      paramVersion: paramVersion ?? this.paramVersion,
-      signsJson: signsJson ?? this.signsJson,
-      engineVersion: engineVersion ?? this.engineVersion,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (farmId.present) {
-      map['farm_id'] = Variable<String>(farmId.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
-    }
-    if (cohortId.present) {
-      map['cohort_id'] = Variable<String>(cohortId.value);
-    }
-    if (openedAt.present) {
-      map['opened_at'] = Variable<DateTime>(
-        $CasesTable.$converteropenedAt.toSql(openedAt.value),
-      );
-    }
-    if (trigger.present) {
-      map['trigger'] = Variable<String>(
-        $CasesTable.$convertertrigger.toSql(trigger.value),
-      );
-    }
-    if (alertDate.present) {
-      map['alert_date'] = Variable<String>(
-        $CasesTable.$converteralertDaten.toSql(alertDate.value),
-      );
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(
-        $CasesTable.$converterstatus.toSql(status.value),
-      );
-    }
-    if (evidenceJson.present) {
-      map['evidence_json'] = Variable<String>(evidenceJson.value);
-    }
-    if (inputsJson.present) {
-      map['inputs_json'] = Variable<String>(inputsJson.value);
-    }
-    if (posteriorJson.present) {
-      map['posterior_json'] = Variable<String>(posteriorJson.value);
-    }
-    if (paramVersion.present) {
-      map['param_version'] = Variable<String>(paramVersion.value);
-    }
-    if (signsJson.present) {
-      map['signs_json'] = Variable<String>(signsJson.value);
-    }
-    if (engineVersion.present) {
-      map['engine_version'] = Variable<int>(engineVersion.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CasesCompanion(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('cohortId: $cohortId, ')
-          ..write('openedAt: $openedAt, ')
-          ..write('trigger: $trigger, ')
-          ..write('alertDate: $alertDate, ')
-          ..write('status: $status, ')
-          ..write('evidenceJson: $evidenceJson, ')
-          ..write('inputsJson: $inputsJson, ')
-          ..write('posteriorJson: $posteriorJson, ')
-          ..write('paramVersion: $paramVersion, ')
-          ..write('signsJson: $signsJson, ')
-          ..write('engineVersion: $engineVersion, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $CaseRevisionsTable extends CaseRevisions
-    with TableInfo<$CaseRevisionsTable, CaseRevision> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $CaseRevisionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
-  @override
-  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
-    'farm_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES farm (id)',
-    ),
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _caseIdMeta = const VerificationMeta('caseId');
-  @override
-  late final GeneratedColumn<String> caseId = GeneratedColumn<String>(
-    'case_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES cases (id)',
-    ),
-  );
-  static const VerificationMeta _inputsJsonMeta = const VerificationMeta(
-    'inputsJson',
-  );
-  @override
-  late final GeneratedColumn<String> inputsJson = GeneratedColumn<String>(
-    'inputs_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _posteriorJsonMeta = const VerificationMeta(
-    'posteriorJson',
-  );
-  @override
-  late final GeneratedColumn<String> posteriorJson = GeneratedColumn<String>(
-    'posterior_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
-    'paramVersion',
-  );
-  @override
-  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
-    'param_version',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
-    'engineVersion',
-  );
-  @override
-  late final GeneratedColumn<int> engineVersion = GeneratedColumn<int>(
-    'engine_version',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    caseId,
-    inputsJson,
-    posteriorJson,
-    paramVersion,
-    engineVersion,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'case_revision';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<CaseRevision> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('farm_id')) {
-      context.handle(
-        _farmIdMeta,
-        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_farmIdMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
-    }
-    if (data.containsKey('case_id')) {
-      context.handle(
-        _caseIdMeta,
-        caseId.isAcceptableOrUnknown(data['case_id']!, _caseIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_caseIdMeta);
-    }
-    if (data.containsKey('inputs_json')) {
-      context.handle(
-        _inputsJsonMeta,
-        inputsJson.isAcceptableOrUnknown(data['inputs_json']!, _inputsJsonMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_inputsJsonMeta);
-    }
-    if (data.containsKey('posterior_json')) {
-      context.handle(
-        _posteriorJsonMeta,
-        posteriorJson.isAcceptableOrUnknown(
-          data['posterior_json']!,
-          _posteriorJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_posteriorJsonMeta);
-    }
-    if (data.containsKey('param_version')) {
-      context.handle(
-        _paramVersionMeta,
-        paramVersion.isAcceptableOrUnknown(
-          data['param_version']!,
-          _paramVersionMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_paramVersionMeta);
-    }
-    if (data.containsKey('engine_version')) {
-      context.handle(
-        _engineVersionMeta,
-        engineVersion.isAcceptableOrUnknown(
-          data['engine_version']!,
-          _engineVersionMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_engineVersionMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  CaseRevision map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return CaseRevision(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      farmId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}farm_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      caseId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}case_id'],
-      )!,
-      inputsJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}inputs_json'],
-      )!,
-      posteriorJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}posterior_json'],
-      )!,
-      paramVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}param_version'],
-      )!,
-      engineVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}engine_version'],
-      )!,
-    );
-  }
-
-  @override
-  $CaseRevisionsTable createAlias(String alias) {
-    return $CaseRevisionsTable(attachedDatabase, alias);
-  }
-}
-
-class CaseRevision extends DataClass implements Insertable<CaseRevision> {
-  final String id;
-  final String farmId;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final DateTime? deletedAt;
-  final String caseId;
-  final String inputsJson;
-  final String posteriorJson;
-  final String paramVersion;
-  final int engineVersion;
-  const CaseRevision({
-    required this.id,
-    required this.farmId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.caseId,
-    required this.inputsJson,
-    required this.posteriorJson,
-    required this.paramVersion,
-    required this.engineVersion,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['farm_id'] = Variable<String>(farmId);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt);
-    }
-    map['case_id'] = Variable<String>(caseId);
-    map['inputs_json'] = Variable<String>(inputsJson);
-    map['posterior_json'] = Variable<String>(posteriorJson);
-    map['param_version'] = Variable<String>(paramVersion);
-    map['engine_version'] = Variable<int>(engineVersion);
-    return map;
-  }
-
-  CaseRevisionsCompanion toCompanion(bool nullToAbsent) {
-    return CaseRevisionsCompanion(
-      id: Value(id),
-      farmId: Value(farmId),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      caseId: Value(caseId),
-      inputsJson: Value(inputsJson),
-      posteriorJson: Value(posteriorJson),
-      paramVersion: Value(paramVersion),
-      engineVersion: Value(engineVersion),
-    );
-  }
-
-  factory CaseRevision.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return CaseRevision(
-      id: serializer.fromJson<String>(json['id']),
-      farmId: serializer.fromJson<String>(json['farmId']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      caseId: serializer.fromJson<String>(json['caseId']),
-      inputsJson: serializer.fromJson<String>(json['inputsJson']),
-      posteriorJson: serializer.fromJson<String>(json['posteriorJson']),
-      paramVersion: serializer.fromJson<String>(json['paramVersion']),
-      engineVersion: serializer.fromJson<int>(json['engineVersion']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'farmId': serializer.toJson<String>(farmId),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'caseId': serializer.toJson<String>(caseId),
-      'inputsJson': serializer.toJson<String>(inputsJson),
-      'posteriorJson': serializer.toJson<String>(posteriorJson),
-      'paramVersion': serializer.toJson<String>(paramVersion),
-      'engineVersion': serializer.toJson<int>(engineVersion),
-    };
-  }
-
-  CaseRevision copyWith({
-    String? id,
-    String? farmId,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    Value<DateTime?> deletedAt = const Value.absent(),
-    String? caseId,
-    String? inputsJson,
-    String? posteriorJson,
-    String? paramVersion,
-    int? engineVersion,
-  }) => CaseRevision(
-    id: id ?? this.id,
-    farmId: farmId ?? this.farmId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    caseId: caseId ?? this.caseId,
-    inputsJson: inputsJson ?? this.inputsJson,
-    posteriorJson: posteriorJson ?? this.posteriorJson,
-    paramVersion: paramVersion ?? this.paramVersion,
-    engineVersion: engineVersion ?? this.engineVersion,
-  );
-  CaseRevision copyWithCompanion(CaseRevisionsCompanion data) {
-    return CaseRevision(
-      id: data.id.present ? data.id.value : this.id,
-      farmId: data.farmId.present ? data.farmId.value : this.farmId,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      caseId: data.caseId.present ? data.caseId.value : this.caseId,
-      inputsJson: data.inputsJson.present
-          ? data.inputsJson.value
-          : this.inputsJson,
-      posteriorJson: data.posteriorJson.present
-          ? data.posteriorJson.value
-          : this.posteriorJson,
-      paramVersion: data.paramVersion.present
-          ? data.paramVersion.value
-          : this.paramVersion,
-      engineVersion: data.engineVersion.present
-          ? data.engineVersion.value
-          : this.engineVersion,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CaseRevision(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('caseId: $caseId, ')
-          ..write('inputsJson: $inputsJson, ')
-          ..write('posteriorJson: $posteriorJson, ')
-          ..write('paramVersion: $paramVersion, ')
-          ..write('engineVersion: $engineVersion')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    caseId,
-    inputsJson,
-    posteriorJson,
-    paramVersion,
-    engineVersion,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is CaseRevision &&
-          other.id == this.id &&
-          other.farmId == this.farmId &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.caseId == this.caseId &&
-          other.inputsJson == this.inputsJson &&
-          other.posteriorJson == this.posteriorJson &&
-          other.paramVersion == this.paramVersion &&
-          other.engineVersion == this.engineVersion);
-}
-
-class CaseRevisionsCompanion extends UpdateCompanion<CaseRevision> {
-  final Value<String> id;
-  final Value<String> farmId;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<DateTime?> deletedAt;
-  final Value<String> caseId;
-  final Value<String> inputsJson;
-  final Value<String> posteriorJson;
-  final Value<String> paramVersion;
-  final Value<int> engineVersion;
-  final Value<int> rowid;
-  const CaseRevisionsCompanion({
-    this.id = const Value.absent(),
-    this.farmId = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.caseId = const Value.absent(),
-    this.inputsJson = const Value.absent(),
-    this.posteriorJson = const Value.absent(),
-    this.paramVersion = const Value.absent(),
-    this.engineVersion = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  CaseRevisionsCompanion.insert({
-    required String id,
-    required String farmId,
-    required DateTime createdAt,
-    required DateTime updatedAt,
-    this.deletedAt = const Value.absent(),
-    required String caseId,
-    required String inputsJson,
-    required String posteriorJson,
-    required String paramVersion,
-    required int engineVersion,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       farmId = Value(farmId),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       caseId = Value(caseId),
-       inputsJson = Value(inputsJson),
-       posteriorJson = Value(posteriorJson),
-       paramVersion = Value(paramVersion),
-       engineVersion = Value(engineVersion);
-  static Insertable<CaseRevision> custom({
-    Expression<String>? id,
-    Expression<String>? farmId,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<DateTime>? deletedAt,
-    Expression<String>? caseId,
-    Expression<String>? inputsJson,
-    Expression<String>? posteriorJson,
-    Expression<String>? paramVersion,
-    Expression<int>? engineVersion,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (farmId != null) 'farm_id': farmId,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (caseId != null) 'case_id': caseId,
-      if (inputsJson != null) 'inputs_json': inputsJson,
-      if (posteriorJson != null) 'posterior_json': posteriorJson,
-      if (paramVersion != null) 'param_version': paramVersion,
-      if (engineVersion != null) 'engine_version': engineVersion,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  CaseRevisionsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? farmId,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-    Value<DateTime?>? deletedAt,
-    Value<String>? caseId,
-    Value<String>? inputsJson,
-    Value<String>? posteriorJson,
-    Value<String>? paramVersion,
-    Value<int>? engineVersion,
-    Value<int>? rowid,
-  }) {
-    return CaseRevisionsCompanion(
-      id: id ?? this.id,
-      farmId: farmId ?? this.farmId,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      caseId: caseId ?? this.caseId,
-      inputsJson: inputsJson ?? this.inputsJson,
-      posteriorJson: posteriorJson ?? this.posteriorJson,
-      paramVersion: paramVersion ?? this.paramVersion,
-      engineVersion: engineVersion ?? this.engineVersion,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (farmId.present) {
-      map['farm_id'] = Variable<String>(farmId.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
-    }
-    if (caseId.present) {
-      map['case_id'] = Variable<String>(caseId.value);
-    }
-    if (inputsJson.present) {
-      map['inputs_json'] = Variable<String>(inputsJson.value);
-    }
-    if (posteriorJson.present) {
-      map['posterior_json'] = Variable<String>(posteriorJson.value);
-    }
-    if (paramVersion.present) {
-      map['param_version'] = Variable<String>(paramVersion.value);
-    }
-    if (engineVersion.present) {
-      map['engine_version'] = Variable<int>(engineVersion.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('CaseRevisionsCompanion(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('caseId: $caseId, ')
-          ..write('inputsJson: $inputsJson, ')
-          ..write('posteriorJson: $posteriorJson, ')
-          ..write('paramVersion: $paramVersion, ')
-          ..write('engineVersion: $engineVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7910,6 +6897,2890 @@ class IndicatorDaysCompanion extends UpdateCompanion<IndicatorDay> {
           ..write('residual: $residual, ')
           ..write('ewma: $ewma, ')
           ..write('status: $status, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ParamSetsTable extends ParamSets
+    with TableInfo<$ParamSetsTable, ParamSet> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ParamSetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ParamKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ParamKind>($ParamSetsTable.$converterkind);
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _changedByMeta = const VerificationMeta(
+    'changedBy',
+  );
+  @override
+  late final GeneratedColumn<String> changedBy = GeneratedColumn<String>(
+    'changed_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    version,
+    json,
+    active,
+    changedBy,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'param_set';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ParamSet> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('changed_by')) {
+      context.handle(
+        _changedByMeta,
+        changedBy.isAcceptableOrUnknown(data['changed_by']!, _changedByMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {farmId, kind, version},
+  ];
+  @override
+  ParamSet map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ParamSet(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      kind: $ParamSetsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      changedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}changed_by'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $ParamSetsTable createAlias(String alias) {
+    return $ParamSetsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<ParamKind, String> $converterkind = const CodedConverter(
+    ParamKind.values,
+  );
+}
+
+class ParamSet extends DataClass implements Insertable<ParamSet> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final ParamKind kind;
+  final int version;
+  final String json;
+  final bool active;
+  final String? changedBy;
+  final String? note;
+  const ParamSet({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    required this.version,
+    required this.json,
+    required this.active,
+    this.changedBy,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    {
+      map['kind'] = Variable<String>(
+        $ParamSetsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['version'] = Variable<int>(version);
+    map['json'] = Variable<String>(json);
+    map['active'] = Variable<bool>(active);
+    if (!nullToAbsent || changedBy != null) {
+      map['changed_by'] = Variable<String>(changedBy);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  ParamSetsCompanion toCompanion(bool nullToAbsent) {
+    return ParamSetsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      version: Value(version),
+      json: Value(json),
+      active: Value(active),
+      changedBy: changedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(changedBy),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory ParamSet.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ParamSet(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      kind: serializer.fromJson<ParamKind>(json['kind']),
+      version: serializer.fromJson<int>(json['version']),
+      json: serializer.fromJson<String>(json['json']),
+      active: serializer.fromJson<bool>(json['active']),
+      changedBy: serializer.fromJson<String?>(json['changedBy']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'kind': serializer.toJson<ParamKind>(kind),
+      'version': serializer.toJson<int>(version),
+      'json': serializer.toJson<String>(json),
+      'active': serializer.toJson<bool>(active),
+      'changedBy': serializer.toJson<String?>(changedBy),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  ParamSet copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    ParamKind? kind,
+    int? version,
+    String? json,
+    bool? active,
+    Value<String?> changedBy = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+  }) => ParamSet(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    version: version ?? this.version,
+    json: json ?? this.json,
+    active: active ?? this.active,
+    changedBy: changedBy.present ? changedBy.value : this.changedBy,
+    note: note.present ? note.value : this.note,
+  );
+  ParamSet copyWithCompanion(ParamSetsCompanion data) {
+    return ParamSet(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      version: data.version.present ? data.version.value : this.version,
+      json: data.json.present ? data.json.value : this.json,
+      active: data.active.present ? data.active.value : this.active,
+      changedBy: data.changedBy.present ? data.changedBy.value : this.changedBy,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ParamSet(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('json: $json, ')
+          ..write('active: $active, ')
+          ..write('changedBy: $changedBy, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    version,
+    json,
+    active,
+    changedBy,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ParamSet &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.version == this.version &&
+          other.json == this.json &&
+          other.active == this.active &&
+          other.changedBy == this.changedBy &&
+          other.note == this.note);
+}
+
+class ParamSetsCompanion extends UpdateCompanion<ParamSet> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<ParamKind> kind;
+  final Value<int> version;
+  final Value<String> json;
+  final Value<bool> active;
+  final Value<String?> changedBy;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const ParamSetsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.version = const Value.absent(),
+    this.json = const Value.absent(),
+    this.active = const Value.absent(),
+    this.changedBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ParamSetsCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required ParamKind kind,
+    required int version,
+    required String json,
+    this.active = const Value.absent(),
+    this.changedBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       version = Value(version),
+       json = Value(json);
+  static Insertable<ParamSet> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? kind,
+    Expression<int>? version,
+    Expression<String>? json,
+    Expression<bool>? active,
+    Expression<String>? changedBy,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (version != null) 'version': version,
+      if (json != null) 'json': json,
+      if (active != null) 'active': active,
+      if (changedBy != null) 'changed_by': changedBy,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ParamSetsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<ParamKind>? kind,
+    Value<int>? version,
+    Value<String>? json,
+    Value<bool>? active,
+    Value<String?>? changedBy,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return ParamSetsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      version: version ?? this.version,
+      json: json ?? this.json,
+      active: active ?? this.active,
+      changedBy: changedBy ?? this.changedBy,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ParamSetsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (changedBy.present) {
+      map['changed_by'] = Variable<String>(changedBy.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ParamSetsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('version: $version, ')
+          ..write('json: $json, ')
+          ..write('active: $active, ')
+          ..write('changedBy: $changedBy, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AuditEntriesTable extends AuditEntries
+    with TableInfo<$AuditEntriesTable, AuditEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AuditEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, DateTime> ts =
+      GeneratedColumn<DateTime>(
+        'ts',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($AuditEntriesTable.$converterts);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _refIdMeta = const VerificationMeta('refId');
+  @override
+  late final GeneratedColumn<String> refId = GeneratedColumn<String>(
+    'ref_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadHashMeta = const VerificationMeta(
+    'payloadHash',
+  );
+  @override
+  late final GeneratedColumn<String> payloadHash = GeneratedColumn<String>(
+    'payload_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
+    'paramVersion',
+  );
+  @override
+  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
+    'param_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    ts,
+    kind,
+    refId,
+    payloadHash,
+    model,
+    paramVersion,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audit_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AuditEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('ref_id')) {
+      context.handle(
+        _refIdMeta,
+        refId.isAcceptableOrUnknown(data['ref_id']!, _refIdMeta),
+      );
+    }
+    if (data.containsKey('payload_hash')) {
+      context.handle(
+        _payloadHashMeta,
+        payloadHash.isAcceptableOrUnknown(
+          data['payload_hash']!,
+          _payloadHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadHashMeta);
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    }
+    if (data.containsKey('param_version')) {
+      context.handle(
+        _paramVersionMeta,
+        paramVersion.isAcceptableOrUnknown(
+          data['param_version']!,
+          _paramVersionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AuditEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AuditEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      ts: $AuditEntriesTable.$converterts.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}ts'],
+        )!,
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      refId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_id'],
+      ),
+      payloadHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_hash'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+      paramVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}param_version'],
+      ),
+    );
+  }
+
+  @override
+  $AuditEntriesTable createAlias(String alias) {
+    return $AuditEntriesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, DateTime> $converterts = const UtcConverter();
+}
+
+class AuditEntry extends DataClass implements Insertable<AuditEntry> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final DateTime ts;
+  final String kind;
+  final String? refId;
+  final String payloadHash;
+  final String? model;
+  final String? paramVersion;
+  const AuditEntry({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.ts,
+    required this.kind,
+    this.refId,
+    required this.payloadHash,
+    this.model,
+    this.paramVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    {
+      map['ts'] = Variable<DateTime>($AuditEntriesTable.$converterts.toSql(ts));
+    }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || refId != null) {
+      map['ref_id'] = Variable<String>(refId);
+    }
+    map['payload_hash'] = Variable<String>(payloadHash);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    if (!nullToAbsent || paramVersion != null) {
+      map['param_version'] = Variable<String>(paramVersion);
+    }
+    return map;
+  }
+
+  AuditEntriesCompanion toCompanion(bool nullToAbsent) {
+    return AuditEntriesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      ts: Value(ts),
+      kind: Value(kind),
+      refId: refId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refId),
+      payloadHash: Value(payloadHash),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+      paramVersion: paramVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paramVersion),
+    );
+  }
+
+  factory AuditEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AuditEntry(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      ts: serializer.fromJson<DateTime>(json['ts']),
+      kind: serializer.fromJson<String>(json['kind']),
+      refId: serializer.fromJson<String?>(json['refId']),
+      payloadHash: serializer.fromJson<String>(json['payloadHash']),
+      model: serializer.fromJson<String?>(json['model']),
+      paramVersion: serializer.fromJson<String?>(json['paramVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'ts': serializer.toJson<DateTime>(ts),
+      'kind': serializer.toJson<String>(kind),
+      'refId': serializer.toJson<String?>(refId),
+      'payloadHash': serializer.toJson<String>(payloadHash),
+      'model': serializer.toJson<String?>(model),
+      'paramVersion': serializer.toJson<String?>(paramVersion),
+    };
+  }
+
+  AuditEntry copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? ts,
+    String? kind,
+    Value<String?> refId = const Value.absent(),
+    String? payloadHash,
+    Value<String?> model = const Value.absent(),
+    Value<String?> paramVersion = const Value.absent(),
+  }) => AuditEntry(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    ts: ts ?? this.ts,
+    kind: kind ?? this.kind,
+    refId: refId.present ? refId.value : this.refId,
+    payloadHash: payloadHash ?? this.payloadHash,
+    model: model.present ? model.value : this.model,
+    paramVersion: paramVersion.present ? paramVersion.value : this.paramVersion,
+  );
+  AuditEntry copyWithCompanion(AuditEntriesCompanion data) {
+    return AuditEntry(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      ts: data.ts.present ? data.ts.value : this.ts,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      refId: data.refId.present ? data.refId.value : this.refId,
+      payloadHash: data.payloadHash.present
+          ? data.payloadHash.value
+          : this.payloadHash,
+      model: data.model.present ? data.model.value : this.model,
+      paramVersion: data.paramVersion.present
+          ? data.paramVersion.value
+          : this.paramVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEntry(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('ts: $ts, ')
+          ..write('kind: $kind, ')
+          ..write('refId: $refId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('model: $model, ')
+          ..write('paramVersion: $paramVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    ts,
+    kind,
+    refId,
+    payloadHash,
+    model,
+    paramVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AuditEntry &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.ts == this.ts &&
+          other.kind == this.kind &&
+          other.refId == this.refId &&
+          other.payloadHash == this.payloadHash &&
+          other.model == this.model &&
+          other.paramVersion == this.paramVersion);
+}
+
+class AuditEntriesCompanion extends UpdateCompanion<AuditEntry> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> ts;
+  final Value<String> kind;
+  final Value<String?> refId;
+  final Value<String> payloadHash;
+  final Value<String?> model;
+  final Value<String?> paramVersion;
+  final Value<int> rowid;
+  const AuditEntriesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.ts = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.refId = const Value.absent(),
+    this.payloadHash = const Value.absent(),
+    this.model = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AuditEntriesCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required DateTime ts,
+    required String kind,
+    this.refId = const Value.absent(),
+    required String payloadHash,
+    this.model = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       ts = Value(ts),
+       kind = Value(kind),
+       payloadHash = Value(payloadHash);
+  static Insertable<AuditEntry> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? ts,
+    Expression<String>? kind,
+    Expression<String>? refId,
+    Expression<String>? payloadHash,
+    Expression<String>? model,
+    Expression<String>? paramVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (ts != null) 'ts': ts,
+      if (kind != null) 'kind': kind,
+      if (refId != null) 'ref_id': refId,
+      if (payloadHash != null) 'payload_hash': payloadHash,
+      if (model != null) 'model': model,
+      if (paramVersion != null) 'param_version': paramVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AuditEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? ts,
+    Value<String>? kind,
+    Value<String?>? refId,
+    Value<String>? payloadHash,
+    Value<String?>? model,
+    Value<String?>? paramVersion,
+    Value<int>? rowid,
+  }) {
+    return AuditEntriesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      ts: ts ?? this.ts,
+      kind: kind ?? this.kind,
+      refId: refId ?? this.refId,
+      payloadHash: payloadHash ?? this.payloadHash,
+      model: model ?? this.model,
+      paramVersion: paramVersion ?? this.paramVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (ts.present) {
+      map['ts'] = Variable<DateTime>(
+        $AuditEntriesTable.$converterts.toSql(ts.value),
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (refId.present) {
+      map['ref_id'] = Variable<String>(refId.value);
+    }
+    if (payloadHash.present) {
+      map['payload_hash'] = Variable<String>(payloadHash.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (paramVersion.present) {
+      map['param_version'] = Variable<String>(paramVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('ts: $ts, ')
+          ..write('kind: $kind, ')
+          ..write('refId: $refId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('model: $model, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CasesTable extends Cases with TableInfo<$CasesTable, CaseRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cohortIdMeta = const VerificationMeta(
+    'cohortId',
+  );
+  @override
+  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
+    'cohort_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cohort (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, DateTime> openedAt =
+      GeneratedColumn<DateTime>(
+        'opened_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CasesTable.$converteropenedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<CaseTrigger, String> trigger =
+      GeneratedColumn<String>(
+        'trigger',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CaseTrigger>($CasesTable.$convertertrigger);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, String> alertDate =
+      GeneratedColumn<String>(
+        'alert_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($CasesTable.$converteralertDaten);
+  @override
+  late final GeneratedColumnWithTypeConverter<CaseStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CaseStatus>($CasesTable.$converterstatus);
+  static const VerificationMeta _evidenceJsonMeta = const VerificationMeta(
+    'evidenceJson',
+  );
+  @override
+  late final GeneratedColumn<String> evidenceJson = GeneratedColumn<String>(
+    'evidence_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inputsJsonMeta = const VerificationMeta(
+    'inputsJson',
+  );
+  @override
+  late final GeneratedColumn<String> inputsJson = GeneratedColumn<String>(
+    'inputs_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _posteriorJsonMeta = const VerificationMeta(
+    'posteriorJson',
+  );
+  @override
+  late final GeneratedColumn<String> posteriorJson = GeneratedColumn<String>(
+    'posterior_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
+    'paramVersion',
+  );
+  @override
+  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
+    'param_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _signsJsonMeta = const VerificationMeta(
+    'signsJson',
+  );
+  @override
+  late final GeneratedColumn<String> signsJson = GeneratedColumn<String>(
+    'signs_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
+    'engineVersion',
+  );
+  @override
+  late final GeneratedColumn<int> engineVersion = GeneratedColumn<int>(
+    'engine_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    openedAt,
+    trigger,
+    alertDate,
+    status,
+    evidenceJson,
+    inputsJson,
+    posteriorJson,
+    paramVersion,
+    signsJson,
+    engineVersion,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaseRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('cohort_id')) {
+      context.handle(
+        _cohortIdMeta,
+        cohortId.isAcceptableOrUnknown(data['cohort_id']!, _cohortIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cohortIdMeta);
+    }
+    if (data.containsKey('evidence_json')) {
+      context.handle(
+        _evidenceJsonMeta,
+        evidenceJson.isAcceptableOrUnknown(
+          data['evidence_json']!,
+          _evidenceJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_evidenceJsonMeta);
+    }
+    if (data.containsKey('inputs_json')) {
+      context.handle(
+        _inputsJsonMeta,
+        inputsJson.isAcceptableOrUnknown(data['inputs_json']!, _inputsJsonMeta),
+      );
+    }
+    if (data.containsKey('posterior_json')) {
+      context.handle(
+        _posteriorJsonMeta,
+        posteriorJson.isAcceptableOrUnknown(
+          data['posterior_json']!,
+          _posteriorJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('param_version')) {
+      context.handle(
+        _paramVersionMeta,
+        paramVersion.isAcceptableOrUnknown(
+          data['param_version']!,
+          _paramVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_paramVersionMeta);
+    }
+    if (data.containsKey('signs_json')) {
+      context.handle(
+        _signsJsonMeta,
+        signsJson.isAcceptableOrUnknown(data['signs_json']!, _signsJsonMeta),
+      );
+    }
+    if (data.containsKey('engine_version')) {
+      context.handle(
+        _engineVersionMeta,
+        engineVersion.isAcceptableOrUnknown(
+          data['engine_version']!,
+          _engineVersionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaseRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaseRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      openedAt: $CasesTable.$converteropenedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime,
+          data['${effectivePrefix}opened_at'],
+        )!,
+      ),
+      trigger: $CasesTable.$convertertrigger.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}trigger'],
+        )!,
+      ),
+      alertDate: $CasesTable.$converteralertDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}alert_date'],
+        ),
+      ),
+      status: $CasesTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+      evidenceJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}evidence_json'],
+      )!,
+      inputsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inputs_json'],
+      ),
+      posteriorJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posterior_json'],
+      ),
+      paramVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}param_version'],
+      )!,
+      signsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}signs_json'],
+      ),
+      engineVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}engine_version'],
+      ),
+    );
+  }
+
+  @override
+  $CasesTable createAlias(String alias) {
+    return $CasesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, DateTime> $converteropenedAt =
+      const UtcConverter();
+  static TypeConverter<CaseTrigger, String> $convertertrigger =
+      const CodedConverter(CaseTrigger.values);
+  static TypeConverter<DateTime, String> $converteralertDate =
+      const LocalDateConverter();
+  static TypeConverter<DateTime?, String?> $converteralertDaten =
+      NullAwareTypeConverter.wrap($converteralertDate);
+  static TypeConverter<CaseStatus, String> $converterstatus =
+      const CodedConverter(CaseStatus.values);
+}
+
+class CaseRecord extends DataClass implements Insertable<CaseRecord> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String cohortId;
+  final DateTime openedAt;
+  final CaseTrigger trigger;
+  final DateTime? alertDate;
+  final CaseStatus status;
+  final String evidenceJson;
+  final String? inputsJson;
+  final String? posteriorJson;
+  final String paramVersion;
+  final String? signsJson;
+  final int? engineVersion;
+  const CaseRecord({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cohortId,
+    required this.openedAt,
+    required this.trigger,
+    this.alertDate,
+    required this.status,
+    required this.evidenceJson,
+    this.inputsJson,
+    this.posteriorJson,
+    required this.paramVersion,
+    this.signsJson,
+    this.engineVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['cohort_id'] = Variable<String>(cohortId);
+    {
+      map['opened_at'] = Variable<DateTime>(
+        $CasesTable.$converteropenedAt.toSql(openedAt),
+      );
+    }
+    {
+      map['trigger'] = Variable<String>(
+        $CasesTable.$convertertrigger.toSql(trigger),
+      );
+    }
+    if (!nullToAbsent || alertDate != null) {
+      map['alert_date'] = Variable<String>(
+        $CasesTable.$converteralertDaten.toSql(alertDate),
+      );
+    }
+    {
+      map['status'] = Variable<String>(
+        $CasesTable.$converterstatus.toSql(status),
+      );
+    }
+    map['evidence_json'] = Variable<String>(evidenceJson);
+    if (!nullToAbsent || inputsJson != null) {
+      map['inputs_json'] = Variable<String>(inputsJson);
+    }
+    if (!nullToAbsent || posteriorJson != null) {
+      map['posterior_json'] = Variable<String>(posteriorJson);
+    }
+    map['param_version'] = Variable<String>(paramVersion);
+    if (!nullToAbsent || signsJson != null) {
+      map['signs_json'] = Variable<String>(signsJson);
+    }
+    if (!nullToAbsent || engineVersion != null) {
+      map['engine_version'] = Variable<int>(engineVersion);
+    }
+    return map;
+  }
+
+  CasesCompanion toCompanion(bool nullToAbsent) {
+    return CasesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cohortId: Value(cohortId),
+      openedAt: Value(openedAt),
+      trigger: Value(trigger),
+      alertDate: alertDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alertDate),
+      status: Value(status),
+      evidenceJson: Value(evidenceJson),
+      inputsJson: inputsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inputsJson),
+      posteriorJson: posteriorJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(posteriorJson),
+      paramVersion: Value(paramVersion),
+      signsJson: signsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(signsJson),
+      engineVersion: engineVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(engineVersion),
+    );
+  }
+
+  factory CaseRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaseRecord(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+      trigger: serializer.fromJson<CaseTrigger>(json['trigger']),
+      alertDate: serializer.fromJson<DateTime?>(json['alertDate']),
+      status: serializer.fromJson<CaseStatus>(json['status']),
+      evidenceJson: serializer.fromJson<String>(json['evidenceJson']),
+      inputsJson: serializer.fromJson<String?>(json['inputsJson']),
+      posteriorJson: serializer.fromJson<String?>(json['posteriorJson']),
+      paramVersion: serializer.fromJson<String>(json['paramVersion']),
+      signsJson: serializer.fromJson<String?>(json['signsJson']),
+      engineVersion: serializer.fromJson<int?>(json['engineVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+      'trigger': serializer.toJson<CaseTrigger>(trigger),
+      'alertDate': serializer.toJson<DateTime?>(alertDate),
+      'status': serializer.toJson<CaseStatus>(status),
+      'evidenceJson': serializer.toJson<String>(evidenceJson),
+      'inputsJson': serializer.toJson<String?>(inputsJson),
+      'posteriorJson': serializer.toJson<String?>(posteriorJson),
+      'paramVersion': serializer.toJson<String>(paramVersion),
+      'signsJson': serializer.toJson<String?>(signsJson),
+      'engineVersion': serializer.toJson<int?>(engineVersion),
+    };
+  }
+
+  CaseRecord copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? cohortId,
+    DateTime? openedAt,
+    CaseTrigger? trigger,
+    Value<DateTime?> alertDate = const Value.absent(),
+    CaseStatus? status,
+    String? evidenceJson,
+    Value<String?> inputsJson = const Value.absent(),
+    Value<String?> posteriorJson = const Value.absent(),
+    String? paramVersion,
+    Value<String?> signsJson = const Value.absent(),
+    Value<int?> engineVersion = const Value.absent(),
+  }) => CaseRecord(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cohortId: cohortId ?? this.cohortId,
+    openedAt: openedAt ?? this.openedAt,
+    trigger: trigger ?? this.trigger,
+    alertDate: alertDate.present ? alertDate.value : this.alertDate,
+    status: status ?? this.status,
+    evidenceJson: evidenceJson ?? this.evidenceJson,
+    inputsJson: inputsJson.present ? inputsJson.value : this.inputsJson,
+    posteriorJson: posteriorJson.present
+        ? posteriorJson.value
+        : this.posteriorJson,
+    paramVersion: paramVersion ?? this.paramVersion,
+    signsJson: signsJson.present ? signsJson.value : this.signsJson,
+    engineVersion: engineVersion.present
+        ? engineVersion.value
+        : this.engineVersion,
+  );
+  CaseRecord copyWithCompanion(CasesCompanion data) {
+    return CaseRecord(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+      trigger: data.trigger.present ? data.trigger.value : this.trigger,
+      alertDate: data.alertDate.present ? data.alertDate.value : this.alertDate,
+      status: data.status.present ? data.status.value : this.status,
+      evidenceJson: data.evidenceJson.present
+          ? data.evidenceJson.value
+          : this.evidenceJson,
+      inputsJson: data.inputsJson.present
+          ? data.inputsJson.value
+          : this.inputsJson,
+      posteriorJson: data.posteriorJson.present
+          ? data.posteriorJson.value
+          : this.posteriorJson,
+      paramVersion: data.paramVersion.present
+          ? data.paramVersion.value
+          : this.paramVersion,
+      signsJson: data.signsJson.present ? data.signsJson.value : this.signsJson,
+      engineVersion: data.engineVersion.present
+          ? data.engineVersion.value
+          : this.engineVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseRecord(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('trigger: $trigger, ')
+          ..write('alertDate: $alertDate, ')
+          ..write('status: $status, ')
+          ..write('evidenceJson: $evidenceJson, ')
+          ..write('inputsJson: $inputsJson, ')
+          ..write('posteriorJson: $posteriorJson, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('signsJson: $signsJson, ')
+          ..write('engineVersion: $engineVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    openedAt,
+    trigger,
+    alertDate,
+    status,
+    evidenceJson,
+    inputsJson,
+    posteriorJson,
+    paramVersion,
+    signsJson,
+    engineVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaseRecord &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cohortId == this.cohortId &&
+          other.openedAt == this.openedAt &&
+          other.trigger == this.trigger &&
+          other.alertDate == this.alertDate &&
+          other.status == this.status &&
+          other.evidenceJson == this.evidenceJson &&
+          other.inputsJson == this.inputsJson &&
+          other.posteriorJson == this.posteriorJson &&
+          other.paramVersion == this.paramVersion &&
+          other.signsJson == this.signsJson &&
+          other.engineVersion == this.engineVersion);
+}
+
+class CasesCompanion extends UpdateCompanion<CaseRecord> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> cohortId;
+  final Value<DateTime> openedAt;
+  final Value<CaseTrigger> trigger;
+  final Value<DateTime?> alertDate;
+  final Value<CaseStatus> status;
+  final Value<String> evidenceJson;
+  final Value<String?> inputsJson;
+  final Value<String?> posteriorJson;
+  final Value<String> paramVersion;
+  final Value<String?> signsJson;
+  final Value<int?> engineVersion;
+  final Value<int> rowid;
+  const CasesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.trigger = const Value.absent(),
+    this.alertDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.evidenceJson = const Value.absent(),
+    this.inputsJson = const Value.absent(),
+    this.posteriorJson = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.signsJson = const Value.absent(),
+    this.engineVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CasesCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cohortId,
+    required DateTime openedAt,
+    required CaseTrigger trigger,
+    this.alertDate = const Value.absent(),
+    required CaseStatus status,
+    required String evidenceJson,
+    this.inputsJson = const Value.absent(),
+    this.posteriorJson = const Value.absent(),
+    required String paramVersion,
+    this.signsJson = const Value.absent(),
+    this.engineVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cohortId = Value(cohortId),
+       openedAt = Value(openedAt),
+       trigger = Value(trigger),
+       status = Value(status),
+       evidenceJson = Value(evidenceJson),
+       paramVersion = Value(paramVersion);
+  static Insertable<CaseRecord> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? cohortId,
+    Expression<DateTime>? openedAt,
+    Expression<String>? trigger,
+    Expression<String>? alertDate,
+    Expression<String>? status,
+    Expression<String>? evidenceJson,
+    Expression<String>? inputsJson,
+    Expression<String>? posteriorJson,
+    Expression<String>? paramVersion,
+    Expression<String>? signsJson,
+    Expression<int>? engineVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (trigger != null) 'trigger': trigger,
+      if (alertDate != null) 'alert_date': alertDate,
+      if (status != null) 'status': status,
+      if (evidenceJson != null) 'evidence_json': evidenceJson,
+      if (inputsJson != null) 'inputs_json': inputsJson,
+      if (posteriorJson != null) 'posterior_json': posteriorJson,
+      if (paramVersion != null) 'param_version': paramVersion,
+      if (signsJson != null) 'signs_json': signsJson,
+      if (engineVersion != null) 'engine_version': engineVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CasesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? cohortId,
+    Value<DateTime>? openedAt,
+    Value<CaseTrigger>? trigger,
+    Value<DateTime?>? alertDate,
+    Value<CaseStatus>? status,
+    Value<String>? evidenceJson,
+    Value<String?>? inputsJson,
+    Value<String?>? posteriorJson,
+    Value<String>? paramVersion,
+    Value<String?>? signsJson,
+    Value<int?>? engineVersion,
+    Value<int>? rowid,
+  }) {
+    return CasesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cohortId: cohortId ?? this.cohortId,
+      openedAt: openedAt ?? this.openedAt,
+      trigger: trigger ?? this.trigger,
+      alertDate: alertDate ?? this.alertDate,
+      status: status ?? this.status,
+      evidenceJson: evidenceJson ?? this.evidenceJson,
+      inputsJson: inputsJson ?? this.inputsJson,
+      posteriorJson: posteriorJson ?? this.posteriorJson,
+      paramVersion: paramVersion ?? this.paramVersion,
+      signsJson: signsJson ?? this.signsJson,
+      engineVersion: engineVersion ?? this.engineVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(
+        $CasesTable.$converteropenedAt.toSql(openedAt.value),
+      );
+    }
+    if (trigger.present) {
+      map['trigger'] = Variable<String>(
+        $CasesTable.$convertertrigger.toSql(trigger.value),
+      );
+    }
+    if (alertDate.present) {
+      map['alert_date'] = Variable<String>(
+        $CasesTable.$converteralertDaten.toSql(alertDate.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $CasesTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (evidenceJson.present) {
+      map['evidence_json'] = Variable<String>(evidenceJson.value);
+    }
+    if (inputsJson.present) {
+      map['inputs_json'] = Variable<String>(inputsJson.value);
+    }
+    if (posteriorJson.present) {
+      map['posterior_json'] = Variable<String>(posteriorJson.value);
+    }
+    if (paramVersion.present) {
+      map['param_version'] = Variable<String>(paramVersion.value);
+    }
+    if (signsJson.present) {
+      map['signs_json'] = Variable<String>(signsJson.value);
+    }
+    if (engineVersion.present) {
+      map['engine_version'] = Variable<int>(engineVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CasesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('trigger: $trigger, ')
+          ..write('alertDate: $alertDate, ')
+          ..write('status: $status, ')
+          ..write('evidenceJson: $evidenceJson, ')
+          ..write('inputsJson: $inputsJson, ')
+          ..write('posteriorJson: $posteriorJson, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('signsJson: $signsJson, ')
+          ..write('engineVersion: $engineVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CaseRevisionsTable extends CaseRevisions
+    with TableInfo<$CaseRevisionsTable, CaseRevision> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CaseRevisionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _caseIdMeta = const VerificationMeta('caseId');
+  @override
+  late final GeneratedColumn<String> caseId = GeneratedColumn<String>(
+    'case_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cases (id)',
+    ),
+  );
+  static const VerificationMeta _inputsJsonMeta = const VerificationMeta(
+    'inputsJson',
+  );
+  @override
+  late final GeneratedColumn<String> inputsJson = GeneratedColumn<String>(
+    'inputs_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _posteriorJsonMeta = const VerificationMeta(
+    'posteriorJson',
+  );
+  @override
+  late final GeneratedColumn<String> posteriorJson = GeneratedColumn<String>(
+    'posterior_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paramVersionMeta = const VerificationMeta(
+    'paramVersion',
+  );
+  @override
+  late final GeneratedColumn<String> paramVersion = GeneratedColumn<String>(
+    'param_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
+    'engineVersion',
+  );
+  @override
+  late final GeneratedColumn<int> engineVersion = GeneratedColumn<int>(
+    'engine_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    caseId,
+    inputsJson,
+    posteriorJson,
+    paramVersion,
+    engineVersion,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'case_revision';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CaseRevision> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('case_id')) {
+      context.handle(
+        _caseIdMeta,
+        caseId.isAcceptableOrUnknown(data['case_id']!, _caseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caseIdMeta);
+    }
+    if (data.containsKey('inputs_json')) {
+      context.handle(
+        _inputsJsonMeta,
+        inputsJson.isAcceptableOrUnknown(data['inputs_json']!, _inputsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_inputsJsonMeta);
+    }
+    if (data.containsKey('posterior_json')) {
+      context.handle(
+        _posteriorJsonMeta,
+        posteriorJson.isAcceptableOrUnknown(
+          data['posterior_json']!,
+          _posteriorJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_posteriorJsonMeta);
+    }
+    if (data.containsKey('param_version')) {
+      context.handle(
+        _paramVersionMeta,
+        paramVersion.isAcceptableOrUnknown(
+          data['param_version']!,
+          _paramVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_paramVersionMeta);
+    }
+    if (data.containsKey('engine_version')) {
+      context.handle(
+        _engineVersionMeta,
+        engineVersion.isAcceptableOrUnknown(
+          data['engine_version']!,
+          _engineVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_engineVersionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CaseRevision map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CaseRevision(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      caseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}case_id'],
+      )!,
+      inputsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inputs_json'],
+      )!,
+      posteriorJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posterior_json'],
+      )!,
+      paramVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}param_version'],
+      )!,
+      engineVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}engine_version'],
+      )!,
+    );
+  }
+
+  @override
+  $CaseRevisionsTable createAlias(String alias) {
+    return $CaseRevisionsTable(attachedDatabase, alias);
+  }
+}
+
+class CaseRevision extends DataClass implements Insertable<CaseRevision> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String caseId;
+  final String inputsJson;
+  final String posteriorJson;
+  final String paramVersion;
+  final int engineVersion;
+  const CaseRevision({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.caseId,
+    required this.inputsJson,
+    required this.posteriorJson,
+    required this.paramVersion,
+    required this.engineVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['case_id'] = Variable<String>(caseId);
+    map['inputs_json'] = Variable<String>(inputsJson);
+    map['posterior_json'] = Variable<String>(posteriorJson);
+    map['param_version'] = Variable<String>(paramVersion);
+    map['engine_version'] = Variable<int>(engineVersion);
+    return map;
+  }
+
+  CaseRevisionsCompanion toCompanion(bool nullToAbsent) {
+    return CaseRevisionsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      caseId: Value(caseId),
+      inputsJson: Value(inputsJson),
+      posteriorJson: Value(posteriorJson),
+      paramVersion: Value(paramVersion),
+      engineVersion: Value(engineVersion),
+    );
+  }
+
+  factory CaseRevision.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CaseRevision(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      caseId: serializer.fromJson<String>(json['caseId']),
+      inputsJson: serializer.fromJson<String>(json['inputsJson']),
+      posteriorJson: serializer.fromJson<String>(json['posteriorJson']),
+      paramVersion: serializer.fromJson<String>(json['paramVersion']),
+      engineVersion: serializer.fromJson<int>(json['engineVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'caseId': serializer.toJson<String>(caseId),
+      'inputsJson': serializer.toJson<String>(inputsJson),
+      'posteriorJson': serializer.toJson<String>(posteriorJson),
+      'paramVersion': serializer.toJson<String>(paramVersion),
+      'engineVersion': serializer.toJson<int>(engineVersion),
+    };
+  }
+
+  CaseRevision copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? caseId,
+    String? inputsJson,
+    String? posteriorJson,
+    String? paramVersion,
+    int? engineVersion,
+  }) => CaseRevision(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    caseId: caseId ?? this.caseId,
+    inputsJson: inputsJson ?? this.inputsJson,
+    posteriorJson: posteriorJson ?? this.posteriorJson,
+    paramVersion: paramVersion ?? this.paramVersion,
+    engineVersion: engineVersion ?? this.engineVersion,
+  );
+  CaseRevision copyWithCompanion(CaseRevisionsCompanion data) {
+    return CaseRevision(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      caseId: data.caseId.present ? data.caseId.value : this.caseId,
+      inputsJson: data.inputsJson.present
+          ? data.inputsJson.value
+          : this.inputsJson,
+      posteriorJson: data.posteriorJson.present
+          ? data.posteriorJson.value
+          : this.posteriorJson,
+      paramVersion: data.paramVersion.present
+          ? data.paramVersion.value
+          : this.paramVersion,
+      engineVersion: data.engineVersion.present
+          ? data.engineVersion.value
+          : this.engineVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseRevision(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('caseId: $caseId, ')
+          ..write('inputsJson: $inputsJson, ')
+          ..write('posteriorJson: $posteriorJson, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('engineVersion: $engineVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    caseId,
+    inputsJson,
+    posteriorJson,
+    paramVersion,
+    engineVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaseRevision &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.caseId == this.caseId &&
+          other.inputsJson == this.inputsJson &&
+          other.posteriorJson == this.posteriorJson &&
+          other.paramVersion == this.paramVersion &&
+          other.engineVersion == this.engineVersion);
+}
+
+class CaseRevisionsCompanion extends UpdateCompanion<CaseRevision> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> caseId;
+  final Value<String> inputsJson;
+  final Value<String> posteriorJson;
+  final Value<String> paramVersion;
+  final Value<int> engineVersion;
+  final Value<int> rowid;
+  const CaseRevisionsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.caseId = const Value.absent(),
+    this.inputsJson = const Value.absent(),
+    this.posteriorJson = const Value.absent(),
+    this.paramVersion = const Value.absent(),
+    this.engineVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CaseRevisionsCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String caseId,
+    required String inputsJson,
+    required String posteriorJson,
+    required String paramVersion,
+    required int engineVersion,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       caseId = Value(caseId),
+       inputsJson = Value(inputsJson),
+       posteriorJson = Value(posteriorJson),
+       paramVersion = Value(paramVersion),
+       engineVersion = Value(engineVersion);
+  static Insertable<CaseRevision> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? caseId,
+    Expression<String>? inputsJson,
+    Expression<String>? posteriorJson,
+    Expression<String>? paramVersion,
+    Expression<int>? engineVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (caseId != null) 'case_id': caseId,
+      if (inputsJson != null) 'inputs_json': inputsJson,
+      if (posteriorJson != null) 'posterior_json': posteriorJson,
+      if (paramVersion != null) 'param_version': paramVersion,
+      if (engineVersion != null) 'engine_version': engineVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CaseRevisionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? caseId,
+    Value<String>? inputsJson,
+    Value<String>? posteriorJson,
+    Value<String>? paramVersion,
+    Value<int>? engineVersion,
+    Value<int>? rowid,
+  }) {
+    return CaseRevisionsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      caseId: caseId ?? this.caseId,
+      inputsJson: inputsJson ?? this.inputsJson,
+      posteriorJson: posteriorJson ?? this.posteriorJson,
+      paramVersion: paramVersion ?? this.paramVersion,
+      engineVersion: engineVersion ?? this.engineVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (caseId.present) {
+      map['case_id'] = Variable<String>(caseId.value);
+    }
+    if (inputsJson.present) {
+      map['inputs_json'] = Variable<String>(inputsJson.value);
+    }
+    if (posteriorJson.present) {
+      map['posterior_json'] = Variable<String>(posteriorJson.value);
+    }
+    if (paramVersion.present) {
+      map['param_version'] = Variable<String>(paramVersion.value);
+    }
+    if (engineVersion.present) {
+      map['engine_version'] = Variable<int>(engineVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CaseRevisionsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('caseId: $caseId, ')
+          ..write('inputsJson: $inputsJson, ')
+          ..write('posteriorJson: $posteriorJson, ')
+          ..write('paramVersion: $paramVersion, ')
+          ..write('engineVersion: $engineVersion, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12825,57 +14696,40 @@ class ExtractionRowsCompanion extends UpdateCompanion<ExtractionRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final KbUserFts kbUserFts = KbUserFts(this);
   late final $FarmsTable farms = $FarmsTable(this);
-  late final $AuditEntriesTable auditEntries = $AuditEntriesTable(this);
-  late final Trigger auditLogNoReplace = Trigger(
-    'CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
-    'audit_log_no_replace',
+  late final $KbUserSourcesTable kbUserSources = $KbUserSourcesTable(this);
+  late final $KbUserChunksTable kbUserChunks = $KbUserChunksTable(this);
+  late final Trigger kbUserChunkNoReplace = Trigger(
+    'CREATE TRIGGER kb_user_chunk_no_replace BEFORE INSERT ON kb_user_chunk WHEN EXISTS (SELECT 1 FROM kb_user_chunk WHERE rid = NEW.rid OR id = NEW.id OR(source_id = NEW.source_id AND ordinal = NEW.ordinal AND deleted_at IS NULL AND NEW.deleted_at IS NULL)) BEGIN SELECT RAISE (ABORT, \'kb_user_chunk rows cannot be replaced\');END',
+    'kb_user_chunk_no_replace',
   );
-  late final Trigger auditLogNoUpdate = Trigger(
-    'CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
-    'audit_log_no_update',
+  late final Trigger kbUserChunkNoReplacingUpdate = Trigger(
+    'CREATE TRIGGER kb_user_chunk_no_replacing_update BEFORE UPDATE OF rid, id, source_id, ordinal, deleted_at ON kb_user_chunk WHEN EXISTS (SELECT 1 FROM kb_user_chunk WHERE rid <> OLD.rid AND(rid = NEW.rid OR id = NEW.id OR(source_id = NEW.source_id AND ordinal = NEW.ordinal AND deleted_at IS NULL AND NEW.deleted_at IS NULL))) BEGIN SELECT RAISE (ABORT, \'kb_user_chunk rows cannot be replaced\');END',
+    'kb_user_chunk_no_replacing_update',
   );
-  late final Trigger auditLogNoDelete = Trigger(
-    'CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
-    'audit_log_no_delete',
+  late final Trigger kbUserChunkIndexed = Trigger(
+    'CREATE TRIGGER kb_user_chunk_indexed AFTER INSERT ON kb_user_chunk BEGIN INSERT INTO kb_user_fts ("rowid", title, heading, text, synonyms) SELECT NEW.rid, NEW.title, NEW.heading, NEW.text, NEW.synonyms WHERE NEW.excluded_from_answers = 0 AND NEW.deleted_at IS NULL;END',
+    'kb_user_chunk_indexed',
   );
-  late final $ParamSetsTable paramSets = $ParamSetsTable(this);
-  late final Trigger paramSetNoReplace = Trigger(
-    'CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set WHEN EXISTS (SELECT 1 FROM param_set WHERE id = NEW.id OR "rowid" = NEW."rowid" OR(farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)OR(NEW.active = 1 AND NEW.deleted_at IS NULL AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind)) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
-    'param_set_no_replace',
+  late final Trigger kbUserChunkReindexed = Trigger(
+    'CREATE TRIGGER kb_user_chunk_reindexed AFTER UPDATE OF rid, title, heading, text, synonyms, excluded_from_answers, deleted_at ON kb_user_chunk BEGIN DELETE FROM kb_user_fts WHERE "rowid" = OLD.rid;INSERT INTO kb_user_fts ("rowid", title, heading, text, synonyms) SELECT NEW.rid, NEW.title, NEW.heading, NEW.text, NEW.synonyms WHERE NEW.excluded_from_answers = 0 AND NEW.deleted_at IS NULL;END',
+    'kb_user_chunk_reindexed',
   );
-  late final Trigger paramSetImmutable = Trigger(
-    'CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set WHEN NEW."rowid" IS NOT OLD."rowid" OR NEW.id IS NOT OLD.id OR NEW.farm_id IS NOT OLD.farm_id OR NEW.kind IS NOT OLD.kind OR NEW.version IS NOT OLD.version OR NEW.json IS NOT OLD.json BEGIN SELECT RAISE (ABORT, \'param_set content is immutable; add a version\');END',
-    'param_set_immutable',
-  );
-  late final Trigger paramSetOneActive = Trigger(
-    'CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at ON param_set WHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (SELECT 1 FROM param_set WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
-    'param_set_one_active',
-  );
-  late final Trigger paramSetNoDelete = Trigger(
-    'CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set BEGIN SELECT RAISE (ABORT, \'param_set rows are never deleted\');END',
-    'param_set_no_delete',
+  late final Trigger kbUserChunkUnindexed = Trigger(
+    'CREATE TRIGGER kb_user_chunk_unindexed AFTER DELETE ON kb_user_chunk BEGIN DELETE FROM kb_user_fts WHERE "rowid" = OLD.rid;END',
+    'kb_user_chunk_unindexed',
   );
   late final $BreedProfilesTable breedProfiles = $BreedProfilesTable(this);
   late final $CohortsTable cohorts = $CohortsTable(this);
-  late final $CasesTable cases = $CasesTable(this);
-  late final $CaseRevisionsTable caseRevisions = $CaseRevisionsTable(this);
-  late final Trigger caseRevisionNoReplace = Trigger(
-    'CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision WHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
-    'case_revision_no_replace',
-  );
-  late final Trigger caseRevisionNoUpdate = Trigger(
-    'CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
-    'case_revision_no_update',
-  );
-  late final Trigger caseRevisionNoDelete = Trigger(
-    'CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
-    'case_revision_no_delete',
-  );
   late final $DailyRecordsTable dailyRecords = $DailyRecordsTable(this);
   late final $EventsTable events = $EventsTable(this);
   late final $WeatherDaysTable weatherDays = $WeatherDaysTable(this);
   late final $IndicatorDaysTable indicatorDays = $IndicatorDaysTable(this);
+  late final $ParamSetsTable paramSets = $ParamSetsTable(this);
+  late final $AuditEntriesTable auditEntries = $AuditEntriesTable(this);
+  late final $CasesTable cases = $CasesTable(this);
+  late final $CaseRevisionsTable caseRevisions = $CaseRevisionsTable(this);
   late final $RecommendationsTable recommendations = $RecommendationsTable(
     this,
   );
@@ -12930,32 +14784,74 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'extraction_message',
     'CREATE UNIQUE INDEX extraction_message ON extraction (message_id) WHERE deleted_at IS NULL',
   );
+  late final Index kbUserChunkPlace = Index(
+    'kb_user_chunk_place',
+    'CREATE UNIQUE INDEX kb_user_chunk_place ON kb_user_chunk (source_id, ordinal) WHERE deleted_at IS NULL',
+  );
+  late final Trigger auditLogNoReplace = Trigger(
+    'CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_replace',
+  );
+  late final Trigger auditLogNoUpdate = Trigger(
+    'CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_update',
+  );
+  late final Trigger auditLogNoDelete = Trigger(
+    'CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE (ABORT, \'audit_log is append-only\');END',
+    'audit_log_no_delete',
+  );
+  late final Trigger paramSetNoReplace = Trigger(
+    'CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set WHEN EXISTS (SELECT 1 FROM param_set WHERE id = NEW.id OR "rowid" = NEW."rowid" OR(farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)OR(NEW.active = 1 AND NEW.deleted_at IS NULL AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind)) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
+    'param_set_no_replace',
+  );
+  late final Trigger paramSetImmutable = Trigger(
+    'CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set WHEN NEW."rowid" IS NOT OLD."rowid" OR NEW.id IS NOT OLD.id OR NEW.farm_id IS NOT OLD.farm_id OR NEW.kind IS NOT OLD.kind OR NEW.version IS NOT OLD.version OR NEW.json IS NOT OLD.json BEGIN SELECT RAISE (ABORT, \'param_set content is immutable; add a version\');END',
+    'param_set_immutable',
+  );
+  late final Trigger paramSetOneActive = Trigger(
+    'CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at ON param_set WHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (SELECT 1 FROM param_set WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL AND farm_id = NEW.farm_id AND kind = NEW.kind) BEGIN SELECT RAISE (ABORT, \'param_set rows cannot be replaced\');END',
+    'param_set_one_active',
+  );
+  late final Trigger paramSetNoDelete = Trigger(
+    'CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set BEGIN SELECT RAISE (ABORT, \'param_set rows are never deleted\');END',
+    'param_set_no_delete',
+  );
+  late final Trigger caseRevisionNoReplace = Trigger(
+    'CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision WHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_replace',
+  );
+  late final Trigger caseRevisionNoUpdate = Trigger(
+    'CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_update',
+  );
+  late final Trigger caseRevisionNoDelete = Trigger(
+    'CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
+    'case_revision_no_delete',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    kbUserFts,
     farms,
-    auditEntries,
-    auditLogNoReplace,
-    auditLogNoUpdate,
-    auditLogNoDelete,
-    paramSets,
-    paramSetNoReplace,
-    paramSetImmutable,
-    paramSetOneActive,
-    paramSetNoDelete,
+    kbUserSources,
+    kbUserChunks,
+    kbUserChunkNoReplace,
+    kbUserChunkNoReplacingUpdate,
+    kbUserChunkIndexed,
+    kbUserChunkReindexed,
+    kbUserChunkUnindexed,
     breedProfiles,
     cohorts,
-    cases,
-    caseRevisions,
-    caseRevisionNoReplace,
-    caseRevisionNoUpdate,
-    caseRevisionNoDelete,
     dailyRecords,
     events,
     weatherDays,
     indicatorDays,
+    paramSets,
+    auditEntries,
+    cases,
+    caseRevisions,
     recommendations,
     referrals,
     decisions,
@@ -12975,9 +14871,58 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     llmUsageDay,
     learningCountPair,
     extractionMessage,
+    kbUserChunkPlace,
+    auditLogNoReplace,
+    auditLogNoUpdate,
+    auditLogNoDelete,
+    paramSetNoReplace,
+    paramSetImmutable,
+    paramSetOneActive,
+    paramSetNoDelete,
+    caseRevisionNoReplace,
+    caseRevisionNoUpdate,
+    caseRevisionNoDelete,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kb_user_chunk',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kb_user_chunk',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kb_user_chunk',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [TableUpdate('kb_user_fts', kind: UpdateKind.insert)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kb_user_chunk',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('kb_user_fts', kind: UpdateKind.delete),
+        TableUpdate('kb_user_fts', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kb_user_chunk',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('kb_user_fts', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'audit_log',
@@ -13054,6 +14999,185 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
+typedef $KbUserFtsCreateCompanionBuilder = KbUserFtsCompanion Function({
+  required String title,
+  required String heading,
+  required String text$,
+  required String synonyms,
+  Value<int> rowid,
+});
+typedef $KbUserFtsUpdateCompanionBuilder = KbUserFtsCompanion Function({
+  Value<String> title,
+  Value<String> heading,
+  Value<String> text$,
+  Value<String> synonyms,
+  Value<int> rowid,
+});
+
+class $KbUserFtsFilterComposer extends Composer<_$AppDatabase, KbUserFts> {
+  $KbUserFtsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get heading => $composableBuilder(
+    column: $table.heading,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get text$ => $composableBuilder(
+    column: $table.text$,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get synonyms => $composableBuilder(
+    column: $table.synonyms,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $KbUserFtsOrderingComposer extends Composer<_$AppDatabase, KbUserFts> {
+  $KbUserFtsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get heading => $composableBuilder(
+    column: $table.heading,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get text$ => $composableBuilder(
+    column: $table.text$,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get synonyms => $composableBuilder(
+    column: $table.synonyms,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $KbUserFtsAnnotationComposer extends Composer<_$AppDatabase, KbUserFts> {
+  $KbUserFtsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get heading =>
+      $composableBuilder(column: $table.heading, builder: (column) => column);
+
+  GeneratedColumn<String> get text$ =>
+      $composableBuilder(column: $table.text$, builder: (column) => column);
+
+  GeneratedColumn<String> get synonyms =>
+      $composableBuilder(column: $table.synonyms, builder: (column) => column);
+}
+
+class $KbUserFtsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          KbUserFts,
+          KbUserFt,
+          $KbUserFtsFilterComposer,
+          $KbUserFtsOrderingComposer,
+          $KbUserFtsAnnotationComposer,
+          $KbUserFtsCreateCompanionBuilder,
+          $KbUserFtsUpdateCompanionBuilder,
+          (KbUserFt, BaseReferences<_$AppDatabase, KbUserFts, KbUserFt>),
+          KbUserFt,
+          PrefetchHooks Function()
+        > {
+  $KbUserFtsTableManager(_$AppDatabase db, KbUserFts table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $KbUserFtsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $KbUserFtsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $KbUserFtsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> title = const Value.absent(),
+                Value<String> heading = const Value.absent(),
+                Value<String> text$ = const Value.absent(),
+                Value<String> synonyms = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KbUserFtsCompanion(
+                title: title,
+                heading: heading,
+                text$: text$,
+                synonyms: synonyms,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String title,
+                required String heading,
+                required String text$,
+                required String synonyms,
+                Value<int> rowid = const Value.absent(),
+              }) => KbUserFtsCompanion.insert(
+                title: title,
+                heading: heading,
+                text$: text$,
+                synonyms: synonyms,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<KbUserFts, KbUserFt>(table),
+                  BaseReferences<_$AppDatabase, KbUserFts, KbUserFt>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $KbUserFtsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      KbUserFts,
+      KbUserFt,
+      $KbUserFtsFilterComposer,
+      $KbUserFtsOrderingComposer,
+      $KbUserFtsAnnotationComposer,
+      $KbUserFtsCreateCompanionBuilder,
+      $KbUserFtsUpdateCompanionBuilder,
+      (KbUserFt, BaseReferences<_$AppDatabase, KbUserFts, KbUserFt>),
+      KbUserFt,
+      PrefetchHooks Function()
+    >;
 typedef $$FarmsTableCreateCompanionBuilder = FarmsCompanion Function({
   required String id,
   required String farmId,
@@ -13089,37 +15213,37 @@ final class $$FarmsTableReferences
     extends BaseReferences<_$AppDatabase, $FarmsTable, Farm> {
   $$FarmsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$AuditEntriesTable, List<AuditEntry>>
-  _auditEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.auditEntries,
-    aliasName: 'farm__id__audit_log__farm_id',
+  static MultiTypedResultKey<$KbUserSourcesTable, List<KbUserSource>>
+  _kbUserSourcesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.kbUserSources,
+    aliasName: 'farm__id__kb_user_source__farm_id',
   );
 
-  $$AuditEntriesTableProcessedTableManager get auditEntriesRefs {
-    final manager = $$AuditEntriesTableTableManager(
+  $$KbUserSourcesTableProcessedTableManager get kbUserSourcesRefs {
+    final manager = $$KbUserSourcesTableTableManager(
       $_db,
-      $_db.auditEntries,
+      $_db.kbUserSources,
     ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_auditEntriesRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_kbUserSourcesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
-  static MultiTypedResultKey<$ParamSetsTable, List<ParamSet>>
-  _paramSetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.paramSets,
-    aliasName: 'farm__id__param_set__farm_id',
+  static MultiTypedResultKey<$KbUserChunksTable, List<KbUserChunk>>
+  _kbUserChunksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.kbUserChunks,
+    aliasName: 'farm__id__kb_user_chunk__farm_id',
   );
 
-  $$ParamSetsTableProcessedTableManager get paramSetsRefs {
-    final manager = $$ParamSetsTableTableManager(
+  $$KbUserChunksTableProcessedTableManager get kbUserChunksRefs {
+    final manager = $$KbUserChunksTableTableManager(
       $_db,
-      $_db.paramSets,
+      $_db.kbUserChunks,
     ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_paramSetsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_kbUserChunksRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -13157,43 +15281,6 @@ final class $$FarmsTableReferences
     ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_cohortsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$CasesTable, List<CaseRecord>> _casesRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.cases,
-    aliasName: 'farm__id__cases__farm_id',
-  );
-
-  $$CasesTableProcessedTableManager get casesRefs {
-    final manager = $$CasesTableTableManager(
-      $_db,
-      $_db.cases,
-    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_casesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$CaseRevisionsTable, List<CaseRevision>>
-  _caseRevisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.caseRevisions,
-    aliasName: 'farm__id__case_revision__farm_id',
-  );
-
-  $$CaseRevisionsTableProcessedTableManager get caseRevisionsRefs {
-    final manager = $$CaseRevisionsTableTableManager(
-      $_db,
-      $_db.caseRevisions,
-    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_caseRevisionsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -13267,6 +15354,79 @@ final class $$FarmsTableReferences
     ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_indicatorDaysRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ParamSetsTable, List<ParamSet>>
+  _paramSetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.paramSets,
+    aliasName: 'farm__id__param_set__farm_id',
+  );
+
+  $$ParamSetsTableProcessedTableManager get paramSetsRefs {
+    final manager = $$ParamSetsTableTableManager(
+      $_db,
+      $_db.paramSets,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_paramSetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AuditEntriesTable, List<AuditEntry>>
+  _auditEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.auditEntries,
+    aliasName: 'farm__id__audit_log__farm_id',
+  );
+
+  $$AuditEntriesTableProcessedTableManager get auditEntriesRefs {
+    final manager = $$AuditEntriesTableTableManager(
+      $_db,
+      $_db.auditEntries,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_auditEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CasesTable, List<CaseRecord>> _casesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cases,
+    aliasName: 'farm__id__cases__farm_id',
+  );
+
+  $$CasesTableProcessedTableManager get casesRefs {
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_casesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CaseRevisionsTable, List<CaseRevision>>
+  _caseRevisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.caseRevisions,
+    aliasName: 'farm__id__case_revision__farm_id',
+  );
+
+  $$CaseRevisionsTableProcessedTableManager get caseRevisionsRefs {
+    final manager = $$CaseRevisionsTableTableManager(
+      $_db,
+      $_db.caseRevisions,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_caseRevisionsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -13488,22 +15648,22 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> auditEntriesRefs(
-    Expression<bool> Function($$AuditEntriesTableFilterComposer f) f,
+  Expression<bool> kbUserSourcesRefs(
+    Expression<bool> Function($$KbUserSourcesTableFilterComposer f) f,
   ) {
-    final $$AuditEntriesTableFilterComposer composer = $composerBuilder(
+    final $$KbUserSourcesTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.auditEntries,
+      referencedTable: $db.kbUserSources,
       getReferencedColumn: (t) => t.farmId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AuditEntriesTableFilterComposer(
+          }) => $$KbUserSourcesTableFilterComposer(
             $db: $db,
-            $table: $db.auditEntries,
+            $table: $db.kbUserSources,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13513,22 +15673,22 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
     return f(composer);
   }
 
-  Expression<bool> paramSetsRefs(
-    Expression<bool> Function($$ParamSetsTableFilterComposer f) f,
+  Expression<bool> kbUserChunksRefs(
+    Expression<bool> Function($$KbUserChunksTableFilterComposer f) f,
   ) {
-    final $$ParamSetsTableFilterComposer composer = $composerBuilder(
+    final $$KbUserChunksTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.paramSets,
+      referencedTable: $db.kbUserChunks,
       getReferencedColumn: (t) => t.farmId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ParamSetsTableFilterComposer(
+          }) => $$KbUserChunksTableFilterComposer(
             $db: $db,
-            $table: $db.paramSets,
+            $table: $db.kbUserChunks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13579,56 +15739,6 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
           }) => $$CohortsTableFilterComposer(
             $db: $db,
             $table: $db.cohorts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> casesRefs(
-    Expression<bool> Function($$CasesTableFilterComposer f) f,
-  ) {
-    final $$CasesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.farmId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableFilterComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> caseRevisionsRefs(
-    Expression<bool> Function($$CaseRevisionsTableFilterComposer f) f,
-  ) {
-    final $$CaseRevisionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.caseRevisions,
-      getReferencedColumn: (t) => t.farmId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CaseRevisionsTableFilterComposer(
-            $db: $db,
-            $table: $db.caseRevisions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13729,6 +15839,106 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
           }) => $$IndicatorDaysTableFilterComposer(
             $db: $db,
             $table: $db.indicatorDays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paramSetsRefs(
+    Expression<bool> Function($$ParamSetsTableFilterComposer f) f,
+  ) {
+    final $$ParamSetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paramSets,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParamSetsTableFilterComposer(
+            $db: $db,
+            $table: $db.paramSets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> auditEntriesRefs(
+    Expression<bool> Function($$AuditEntriesTableFilterComposer f) f,
+  ) {
+    final $$AuditEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.auditEntries,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AuditEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.auditEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> casesRefs(
+    Expression<bool> Function($$CasesTableFilterComposer f) f,
+  ) {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> caseRevisionsRefs(
+    Expression<bool> Function($$CaseRevisionsTableFilterComposer f) f,
+  ) {
+    final $$CaseRevisionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseRevisions,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseRevisionsTableFilterComposer(
+            $db: $db,
+            $table: $db.caseRevisions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14060,22 +16270,22 @@ class $$FarmsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  Expression<T> auditEntriesRefs<T extends Object>(
-    Expression<T> Function($$AuditEntriesTableAnnotationComposer a) f,
+  Expression<T> kbUserSourcesRefs<T extends Object>(
+    Expression<T> Function($$KbUserSourcesTableAnnotationComposer a) f,
   ) {
-    final $$AuditEntriesTableAnnotationComposer composer = $composerBuilder(
+    final $$KbUserSourcesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.auditEntries,
+      referencedTable: $db.kbUserSources,
       getReferencedColumn: (t) => t.farmId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$AuditEntriesTableAnnotationComposer(
+          }) => $$KbUserSourcesTableAnnotationComposer(
             $db: $db,
-            $table: $db.auditEntries,
+            $table: $db.kbUserSources,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14085,22 +16295,22 @@ class $$FarmsTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> paramSetsRefs<T extends Object>(
-    Expression<T> Function($$ParamSetsTableAnnotationComposer a) f,
+  Expression<T> kbUserChunksRefs<T extends Object>(
+    Expression<T> Function($$KbUserChunksTableAnnotationComposer a) f,
   ) {
-    final $$ParamSetsTableAnnotationComposer composer = $composerBuilder(
+    final $$KbUserChunksTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.paramSets,
+      referencedTable: $db.kbUserChunks,
       getReferencedColumn: (t) => t.farmId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ParamSetsTableAnnotationComposer(
+          }) => $$KbUserChunksTableAnnotationComposer(
             $db: $db,
-            $table: $db.paramSets,
+            $table: $db.kbUserChunks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14151,56 +16361,6 @@ class $$FarmsTableAnnotationComposer
           }) => $$CohortsTableAnnotationComposer(
             $db: $db,
             $table: $db.cohorts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> casesRefs<T extends Object>(
-    Expression<T> Function($$CasesTableAnnotationComposer a) f,
-  ) {
-    final $$CasesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.farmId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> caseRevisionsRefs<T extends Object>(
-    Expression<T> Function($$CaseRevisionsTableAnnotationComposer a) f,
-  ) {
-    final $$CaseRevisionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.caseRevisions,
-      getReferencedColumn: (t) => t.farmId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CaseRevisionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.caseRevisions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14301,6 +16461,106 @@ class $$FarmsTableAnnotationComposer
           }) => $$IndicatorDaysTableAnnotationComposer(
             $db: $db,
             $table: $db.indicatorDays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> paramSetsRefs<T extends Object>(
+    Expression<T> Function($$ParamSetsTableAnnotationComposer a) f,
+  ) {
+    final $$ParamSetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paramSets,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParamSetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paramSets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> auditEntriesRefs<T extends Object>(
+    Expression<T> Function($$AuditEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$AuditEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.auditEntries,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AuditEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.auditEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> casesRefs<T extends Object>(
+    Expression<T> Function($$CasesTableAnnotationComposer a) f,
+  ) {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> caseRevisionsRefs<T extends Object>(
+    Expression<T> Function($$CaseRevisionsTableAnnotationComposer a) f,
+  ) {
+    final $$CaseRevisionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseRevisions,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseRevisionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.caseRevisions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14525,16 +16785,18 @@ class $$FarmsTableTableManager
           (Farm, $$FarmsTableReferences),
           Farm,
           PrefetchHooks Function({
-            bool auditEntriesRefs,
-            bool paramSetsRefs,
+            bool kbUserSourcesRefs,
+            bool kbUserChunksRefs,
             bool breedProfilesRefs,
             bool cohortsRefs,
-            bool casesRefs,
-            bool caseRevisionsRefs,
             bool dailyRecordsRefs,
             bool eventsRefs,
             bool weatherDaysRefs,
             bool indicatorDaysRefs,
+            bool paramSetsRefs,
+            bool auditEntriesRefs,
+            bool casesRefs,
+            bool caseRevisionsRefs,
             bool recommendationsRefs,
             bool referralsRefs,
             bool decisionsRefs,
@@ -14626,16 +16888,18 @@ class $$FarmsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                auditEntriesRefs = false,
-                paramSetsRefs = false,
+                kbUserSourcesRefs = false,
+                kbUserChunksRefs = false,
                 breedProfilesRefs = false,
                 cohortsRefs = false,
-                casesRefs = false,
-                caseRevisionsRefs = false,
                 dailyRecordsRefs = false,
                 eventsRefs = false,
                 weatherDaysRefs = false,
                 indicatorDaysRefs = false,
+                paramSetsRefs = false,
+                auditEntriesRefs = false,
+                casesRefs = false,
+                caseRevisionsRefs = false,
                 recommendationsRefs = false,
                 referralsRefs = false,
                 decisionsRefs = false,
@@ -14648,16 +16912,18 @@ class $$FarmsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (auditEntriesRefs) db.auditEntries,
-                    if (paramSetsRefs) db.paramSets,
+                    if (kbUserSourcesRefs) db.kbUserSources,
+                    if (kbUserChunksRefs) db.kbUserChunks,
                     if (breedProfilesRefs) db.breedProfiles,
                     if (cohortsRefs) db.cohorts,
-                    if (casesRefs) db.cases,
-                    if (caseRevisionsRefs) db.caseRevisions,
                     if (dailyRecordsRefs) db.dailyRecords,
                     if (eventsRefs) db.events,
                     if (weatherDaysRefs) db.weatherDays,
                     if (indicatorDaysRefs) db.indicatorDays,
+                    if (paramSetsRefs) db.paramSets,
+                    if (auditEntriesRefs) db.auditEntries,
+                    if (casesRefs) db.cases,
+                    if (caseRevisionsRefs) db.caseRevisions,
                     if (recommendationsRefs) db.recommendations,
                     if (referralsRefs) db.referrals,
                     if (decisionsRefs) db.decisions,
@@ -14670,42 +16936,42 @@ class $$FarmsTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (auditEntriesRefs)
+                      if (kbUserSourcesRefs)
                         await $_getPrefetchedDataByColumns<
                           Farm,
                           $FarmsTable,
-                          AuditEntry,
-                          $AuditEntriesTable
+                          KbUserSource,
+                          $KbUserSourcesTable
                         >(
                           currentTable: table,
                           referencedTable: $$FarmsTableReferences
-                              ._auditEntriesRefsTable(db),
+                              ._kbUserSourcesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$FarmsTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).auditEntriesRefs,
+                              ).kbUserSourcesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'farm_id',
                           typedResults: items,
                         ),
-                      if (paramSetsRefs)
+                      if (kbUserChunksRefs)
                         await $_getPrefetchedDataByColumns<
                           Farm,
                           $FarmsTable,
-                          ParamSet,
-                          $ParamSetsTable
+                          KbUserChunk,
+                          $KbUserChunksTable
                         >(
                           currentTable: table,
                           referencedTable: $$FarmsTableReferences
-                              ._paramSetsRefsTable(db),
+                              ._kbUserChunksRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$FarmsTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).paramSetsRefs,
+                              ).kbUserChunksRefs,
                           currentColumn: 'id',
                           referencedColumn: 'farm_id',
                           typedResults: items,
@@ -14742,42 +17008,6 @@ class $$FarmsTableTableManager
                               ._cohortsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$FarmsTableReferences(db, table, p0).cohortsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'farm_id',
-                          typedResults: items,
-                        ),
-                      if (casesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Farm,
-                          $FarmsTable,
-                          CaseRecord,
-                          $CasesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$FarmsTableReferences
-                              ._casesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$FarmsTableReferences(db, table, p0).casesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'farm_id',
-                          typedResults: items,
-                        ),
-                      if (caseRevisionsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Farm,
-                          $FarmsTable,
-                          CaseRevision,
-                          $CaseRevisionsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$FarmsTableReferences
-                              ._caseRevisionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$FarmsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).caseRevisionsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'farm_id',
                           typedResults: items,
@@ -14854,6 +17084,82 @@ class $$FarmsTableTableManager
                                 table,
                                 p0,
                               ).indicatorDaysRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (paramSetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          ParamSet,
+                          $ParamSetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._paramSetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paramSetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (auditEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          AuditEntry,
+                          $AuditEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._auditEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).auditEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (casesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          CaseRecord,
+                          $CasesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._casesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(db, table, p0).casesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (caseRevisionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          CaseRevision,
+                          $CaseRevisionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._caseRevisionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).caseRevisionsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'farm_id',
                           typedResults: items,
@@ -15039,16 +17345,18 @@ typedef $$FarmsTableProcessedTableManager =
       (Farm, $$FarmsTableReferences),
       Farm,
       PrefetchHooks Function({
-        bool auditEntriesRefs,
-        bool paramSetsRefs,
+        bool kbUserSourcesRefs,
+        bool kbUserChunksRefs,
         bool breedProfilesRefs,
         bool cohortsRefs,
-        bool casesRefs,
-        bool caseRevisionsRefs,
         bool dailyRecordsRefs,
         bool eventsRefs,
         bool weatherDaysRefs,
         bool indicatorDaysRefs,
+        bool paramSetsRefs,
+        bool auditEntriesRefs,
+        bool casesRefs,
+        bool caseRevisionsRefs,
         bool recommendationsRefs,
         bool referralsRefs,
         bool decisionsRefs,
@@ -15059,43 +17367,45 @@ typedef $$FarmsTableProcessedTableManager =
         bool extractionRowsRefs,
       })
     >;
-typedef $$AuditEntriesTableCreateCompanionBuilder =
-    AuditEntriesCompanion Function({
+typedef $$KbUserSourcesTableCreateCompanionBuilder =
+    KbUserSourcesCompanion Function({
       required String id,
       required String farmId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
-      required DateTime ts,
-      required String kind,
-      Value<String?> refId,
-      required String payloadHash,
-      Value<String?> model,
-      Value<String?> paramVersion,
+      required String title,
+      Value<String?> publisher,
+      Value<String?> year,
+      required KbOrigin origin,
+      Value<bool> enabled,
       Value<int> rowid,
     });
-typedef $$AuditEntriesTableUpdateCompanionBuilder =
-    AuditEntriesCompanion Function({
+typedef $$KbUserSourcesTableUpdateCompanionBuilder =
+    KbUserSourcesCompanion Function({
       Value<String> id,
       Value<String> farmId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
-      Value<DateTime> ts,
-      Value<String> kind,
-      Value<String?> refId,
-      Value<String> payloadHash,
-      Value<String?> model,
-      Value<String?> paramVersion,
+      Value<String> title,
+      Value<String?> publisher,
+      Value<String?> year,
+      Value<KbOrigin> origin,
+      Value<bool> enabled,
       Value<int> rowid,
     });
 
-final class $$AuditEntriesTableReferences
-    extends BaseReferences<_$AppDatabase, $AuditEntriesTable, AuditEntry> {
-  $$AuditEntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$KbUserSourcesTableReferences
+    extends BaseReferences<_$AppDatabase, $KbUserSourcesTable, KbUserSource> {
+  $$KbUserSourcesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
 
   static $FarmsTable _farmIdTable(_$AppDatabase db) =>
-      db.farms.createAlias('audit_log__farm_id__farm__id');
+      db.farms.createAlias('kb_user_source__farm_id__farm__id');
 
   $$FarmsTableProcessedTableManager get farmId {
     final $_column = $_itemColumn<String>('farm_id')!;
@@ -15110,11 +17420,29 @@ final class $$AuditEntriesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$KbUserChunksTable, List<KbUserChunk>>
+  _kbUserChunksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.kbUserChunks,
+    aliasName: 'kb_user_source__id__kb_user_chunk__source_id',
+  );
+
+  $$KbUserChunksTableProcessedTableManager get kbUserChunksRefs {
+    final manager = $$KbUserChunksTableTableManager(
+      $_db,
+      $_db.kbUserChunks,
+    ).filter((f) => f.sourceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_kbUserChunksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
-class $$AuditEntriesTableFilterComposer
-    extends Composer<_$AppDatabase, $AuditEntriesTable> {
-  $$AuditEntriesTableFilterComposer({
+class $$KbUserSourcesTableFilterComposer
+    extends Composer<_$AppDatabase, $KbUserSourcesTable> {
+  $$KbUserSourcesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15141,34 +17469,29 @@ class $$AuditEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<DateTime, DateTime, DateTime> get ts =>
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publisher => $composableBuilder(
+    column: $table.publisher,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<KbOrigin, KbOrigin, String> get origin =>
       $composableBuilder(
-        column: $table.ts,
+        column: $table.origin,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
-  ColumnFilters<String> get kind => $composableBuilder(
-    column: $table.kind,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get refId => $composableBuilder(
-    column: $table.refId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get payloadHash => $composableBuilder(
-    column: $table.payloadHash,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get model => $composableBuilder(
-    column: $table.model,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15194,11 +17517,36 @@ class $$AuditEntriesTableFilterComposer
     );
     return composer;
   }
+
+  Expression<bool> kbUserChunksRefs(
+    Expression<bool> Function($$KbUserChunksTableFilterComposer f) f,
+  ) {
+    final $$KbUserChunksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kbUserChunks,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KbUserChunksTableFilterComposer(
+            $db: $db,
+            $table: $db.kbUserChunks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
-class $$AuditEntriesTableOrderingComposer
-    extends Composer<_$AppDatabase, $AuditEntriesTable> {
-  $$AuditEntriesTableOrderingComposer({
+class $$KbUserSourcesTableOrderingComposer
+    extends Composer<_$AppDatabase, $KbUserSourcesTable> {
+  $$KbUserSourcesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15225,33 +17573,28 @@ class $$AuditEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get ts => $composableBuilder(
-    column: $table.ts,
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
+  ColumnOrderings<String> get publisher => $composableBuilder(
+    column: $table.publisher,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get refId => $composableBuilder(
-    column: $table.refId,
+  ColumnOrderings<String> get year => $composableBuilder(
+    column: $table.year,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get payloadHash => $composableBuilder(
-    column: $table.payloadHash,
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get model => $composableBuilder(
-    column: $table.model,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -15279,9 +17622,9 @@ class $$AuditEntriesTableOrderingComposer
   }
 }
 
-class $$AuditEntriesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AuditEntriesTable> {
-  $$AuditEntriesTableAnnotationComposer({
+class $$KbUserSourcesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KbUserSourcesTable> {
+  $$KbUserSourcesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15300,27 +17643,20 @@ class $$AuditEntriesTableAnnotationComposer
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<DateTime, DateTime> get ts =>
-      $composableBuilder(column: $table.ts, builder: (column) => column);
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
 
-  GeneratedColumn<String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
+  GeneratedColumn<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => column);
 
-  GeneratedColumn<String> get refId =>
-      $composableBuilder(column: $table.refId, builder: (column) => column);
+  GeneratedColumn<String> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
 
-  GeneratedColumn<String> get payloadHash => $composableBuilder(
-    column: $table.payloadHash,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<KbOrigin, String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
 
-  GeneratedColumn<String> get model =>
-      $composableBuilder(column: $table.model, builder: (column) => column);
-
-  GeneratedColumn<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
 
   $$FarmsTableAnnotationComposer get farmId {
     final $$FarmsTableAnnotationComposer composer = $composerBuilder(
@@ -15344,34 +17680,59 @@ class $$AuditEntriesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> kbUserChunksRefs<T extends Object>(
+    Expression<T> Function($$KbUserChunksTableAnnotationComposer a) f,
+  ) {
+    final $$KbUserChunksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kbUserChunks,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KbUserChunksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kbUserChunks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
-class $$AuditEntriesTableTableManager
+class $$KbUserSourcesTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $AuditEntriesTable,
-          AuditEntry,
-          $$AuditEntriesTableFilterComposer,
-          $$AuditEntriesTableOrderingComposer,
-          $$AuditEntriesTableAnnotationComposer,
-          $$AuditEntriesTableCreateCompanionBuilder,
-          $$AuditEntriesTableUpdateCompanionBuilder,
-          (AuditEntry, $$AuditEntriesTableReferences),
-          AuditEntry,
-          PrefetchHooks Function({bool farmId})
+          $KbUserSourcesTable,
+          KbUserSource,
+          $$KbUserSourcesTableFilterComposer,
+          $$KbUserSourcesTableOrderingComposer,
+          $$KbUserSourcesTableAnnotationComposer,
+          $$KbUserSourcesTableCreateCompanionBuilder,
+          $$KbUserSourcesTableUpdateCompanionBuilder,
+          (KbUserSource, $$KbUserSourcesTableReferences),
+          KbUserSource,
+          PrefetchHooks Function({bool farmId, bool kbUserChunksRefs})
         > {
-  $$AuditEntriesTableTableManager(_$AppDatabase db, $AuditEntriesTable table)
+  $$KbUserSourcesTableTableManager(_$AppDatabase db, $KbUserSourcesTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$AuditEntriesTableFilterComposer($db: db, $table: table),
+              $$KbUserSourcesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$AuditEntriesTableOrderingComposer($db: db, $table: table),
+              $$KbUserSourcesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$AuditEntriesTableAnnotationComposer($db: db, $table: table),
+              $$KbUserSourcesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
@@ -15379,25 +17740,23 @@ class $$AuditEntriesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
-                Value<DateTime> ts = const Value.absent(),
-                Value<String> kind = const Value.absent(),
-                Value<String?> refId = const Value.absent(),
-                Value<String> payloadHash = const Value.absent(),
-                Value<String?> model = const Value.absent(),
-                Value<String?> paramVersion = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> year = const Value.absent(),
+                Value<KbOrigin> origin = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => AuditEntriesCompanion(
+              }) => KbUserSourcesCompanion(
                 id: id,
                 farmId: farmId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
-                ts: ts,
-                kind: kind,
-                refId: refId,
-                payloadHash: payloadHash,
-                model: model,
-                paramVersion: paramVersion,
+                title: title,
+                publisher: publisher,
+                year: year,
+                origin: origin,
+                enabled: enabled,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -15407,39 +17766,37 @@ class $$AuditEntriesTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
-                required DateTime ts,
-                required String kind,
-                Value<String?> refId = const Value.absent(),
-                required String payloadHash,
-                Value<String?> model = const Value.absent(),
-                Value<String?> paramVersion = const Value.absent(),
+                required String title,
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> year = const Value.absent(),
+                required KbOrigin origin,
+                Value<bool> enabled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => AuditEntriesCompanion.insert(
+              }) => KbUserSourcesCompanion.insert(
                 id: id,
                 farmId: farmId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
-                ts: ts,
-                kind: kind,
-                refId: refId,
-                payloadHash: payloadHash,
-                model: model,
-                paramVersion: paramVersion,
+                title: title,
+                publisher: publisher,
+                year: year,
+                origin: origin,
+                enabled: enabled,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$AuditEntriesTable, AuditEntry>(table),
-                  $$AuditEntriesTableReferences(db, table, e),
+                  e.readTable<$KbUserSourcesTable, KbUserSource>(table),
+                  $$KbUserSourcesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({farmId = false}) {
+          prefetchHooksCallback: ({farmId = false, kbUserChunksRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (kbUserChunksRefs) db.kbUserChunks],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -15460,9 +17817,9 @@ class $$AuditEntriesTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.farmId,
-                        referencedTable: $$AuditEntriesTableReferences
+                        referencedTable: $$KbUserSourcesTableReferences
                             ._farmIdTable(db),
-                        referencedColumn: $$AuditEntriesTableReferences
+                        referencedColumn: $$KbUserSourcesTableReferences
                             ._farmIdTable(db)
                             .id,
                       ) as T;
@@ -15471,7 +17828,28 @@ class $$AuditEntriesTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (kbUserChunksRefs)
+                    await $_getPrefetchedDataByColumns<
+                      KbUserSource,
+                      $KbUserSourcesTable,
+                      KbUserChunk,
+                      $KbUserChunksTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$KbUserSourcesTableReferences
+                          ._kbUserChunksRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$KbUserSourcesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).kbUserChunksRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'source_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -15479,55 +17857,67 @@ class $$AuditEntriesTableTableManager
       );
 }
 
-typedef $$AuditEntriesTableProcessedTableManager =
+typedef $$KbUserSourcesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $AuditEntriesTable,
-      AuditEntry,
-      $$AuditEntriesTableFilterComposer,
-      $$AuditEntriesTableOrderingComposer,
-      $$AuditEntriesTableAnnotationComposer,
-      $$AuditEntriesTableCreateCompanionBuilder,
-      $$AuditEntriesTableUpdateCompanionBuilder,
-      (AuditEntry, $$AuditEntriesTableReferences),
-      AuditEntry,
-      PrefetchHooks Function({bool farmId})
+      $KbUserSourcesTable,
+      KbUserSource,
+      $$KbUserSourcesTableFilterComposer,
+      $$KbUserSourcesTableOrderingComposer,
+      $$KbUserSourcesTableAnnotationComposer,
+      $$KbUserSourcesTableCreateCompanionBuilder,
+      $$KbUserSourcesTableUpdateCompanionBuilder,
+      (KbUserSource, $$KbUserSourcesTableReferences),
+      KbUserSource,
+      PrefetchHooks Function({bool farmId, bool kbUserChunksRefs})
     >;
-typedef $$ParamSetsTableCreateCompanionBuilder = ParamSetsCompanion Function({
-  required String id,
-  required String farmId,
-  required DateTime createdAt,
-  required DateTime updatedAt,
-  Value<DateTime?> deletedAt,
-  required ParamKind kind,
-  required int version,
-  required String json,
-  Value<bool> active,
-  Value<String?> changedBy,
-  Value<String?> note,
-  Value<int> rowid,
-});
-typedef $$ParamSetsTableUpdateCompanionBuilder = ParamSetsCompanion Function({
-  Value<String> id,
-  Value<String> farmId,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<DateTime?> deletedAt,
-  Value<ParamKind> kind,
-  Value<int> version,
-  Value<String> json,
-  Value<bool> active,
-  Value<String?> changedBy,
-  Value<String?> note,
-  Value<int> rowid,
-});
+typedef $$KbUserChunksTableCreateCompanionBuilder =
+    KbUserChunksCompanion Function({
+      required String id,
+      required String farmId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rid,
+      required String sourceId,
+      required int ordinal,
+      required String title,
+      required String heading,
+      required String body,
+      required String topics,
+      required String synonyms,
+      required String hash,
+      Value<Uint8List?> embedding,
+      Value<String?> embedModel,
+      required bool excludedFromAnswers,
+    });
+typedef $$KbUserChunksTableUpdateCompanionBuilder =
+    KbUserChunksCompanion Function({
+      Value<String> id,
+      Value<String> farmId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rid,
+      Value<String> sourceId,
+      Value<int> ordinal,
+      Value<String> title,
+      Value<String> heading,
+      Value<String> body,
+      Value<String> topics,
+      Value<String> synonyms,
+      Value<String> hash,
+      Value<Uint8List?> embedding,
+      Value<String?> embedModel,
+      Value<bool> excludedFromAnswers,
+    });
 
-final class $$ParamSetsTableReferences
-    extends BaseReferences<_$AppDatabase, $ParamSetsTable, ParamSet> {
-  $$ParamSetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$KbUserChunksTableReferences
+    extends BaseReferences<_$AppDatabase, $KbUserChunksTable, KbUserChunk> {
+  $$KbUserChunksTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $FarmsTable _farmIdTable(_$AppDatabase db) =>
-      db.farms.createAlias('param_set__farm_id__farm__id');
+      db.farms.createAlias('kb_user_chunk__farm_id__farm__id');
 
   $$FarmsTableProcessedTableManager get farmId {
     final $_column = $_itemColumn<String>('farm_id')!;
@@ -15542,11 +17932,29 @@ final class $$ParamSetsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $KbUserSourcesTable _sourceIdTable(_$AppDatabase db) => db
+      .kbUserSources
+      .createAlias('kb_user_chunk__source_id__kb_user_source__id');
+
+  $$KbUserSourcesTableProcessedTableManager get sourceId {
+    final $_column = $_itemColumn<String>('source_id')!;
+
+    final manager = $$KbUserSourcesTableTableManager(
+      $_db,
+      $_db.kbUserSources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
-class $$ParamSetsTableFilterComposer
-    extends Composer<_$AppDatabase, $ParamSetsTable> {
-  $$ParamSetsTableFilterComposer({
+class $$KbUserChunksTableFilterComposer
+    extends Composer<_$AppDatabase, $KbUserChunksTable> {
+  $$KbUserChunksTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15573,34 +17981,58 @@ class $$ParamSetsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<ParamKind, ParamKind, String> get kind =>
-      $composableBuilder(
-        column: $table.kind,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<int> get version => $composableBuilder(
-    column: $table.version,
+  ColumnFilters<int> get rid => $composableBuilder(
+    column: $table.rid,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get json => $composableBuilder(
-    column: $table.json,
+  ColumnFilters<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get active => $composableBuilder(
-    column: $table.active,
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get changedBy => $composableBuilder(
-    column: $table.changedBy,
+  ColumnFilters<String> get heading => $composableBuilder(
+    column: $table.heading,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get note => $composableBuilder(
-    column: $table.note,
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get topics => $composableBuilder(
+    column: $table.topics,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get synonyms => $composableBuilder(
+    column: $table.synonyms,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get embedding => $composableBuilder(
+    column: $table.embedding,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get embedModel => $composableBuilder(
+    column: $table.embedModel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get excludedFromAnswers => $composableBuilder(
+    column: $table.excludedFromAnswers,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15626,11 +18058,34 @@ class $$ParamSetsTableFilterComposer
     );
     return composer;
   }
+
+  $$KbUserSourcesTableFilterComposer get sourceId {
+    final $$KbUserSourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.kbUserSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KbUserSourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.kbUserSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
-class $$ParamSetsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ParamSetsTable> {
-  $$ParamSetsTableOrderingComposer({
+class $$KbUserChunksTableOrderingComposer
+    extends Composer<_$AppDatabase, $KbUserChunksTable> {
+  $$KbUserChunksTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15657,33 +18112,58 @@ class $$ParamSetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get kind => $composableBuilder(
-    column: $table.kind,
+  ColumnOrderings<int> get rid => $composableBuilder(
+    column: $table.rid,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get version => $composableBuilder(
-    column: $table.version,
+  ColumnOrderings<int> get ordinal => $composableBuilder(
+    column: $table.ordinal,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get json => $composableBuilder(
-    column: $table.json,
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get active => $composableBuilder(
-    column: $table.active,
+  ColumnOrderings<String> get heading => $composableBuilder(
+    column: $table.heading,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get changedBy => $composableBuilder(
-    column: $table.changedBy,
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get note => $composableBuilder(
-    column: $table.note,
+  ColumnOrderings<String> get topics => $composableBuilder(
+    column: $table.topics,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get synonyms => $composableBuilder(
+    column: $table.synonyms,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get embedding => $composableBuilder(
+    column: $table.embedding,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get embedModel => $composableBuilder(
+    column: $table.embedModel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get excludedFromAnswers => $composableBuilder(
+    column: $table.excludedFromAnswers,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -15709,11 +18189,34 @@ class $$ParamSetsTableOrderingComposer
     );
     return composer;
   }
+
+  $$KbUserSourcesTableOrderingComposer get sourceId {
+    final $$KbUserSourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.kbUserSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KbUserSourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.kbUserSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
-class $$ParamSetsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ParamSetsTable> {
-  $$ParamSetsTableAnnotationComposer({
+class $$KbUserChunksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KbUserChunksTable> {
+  $$KbUserChunksTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -15732,23 +18235,42 @@ class $$ParamSetsTableAnnotationComposer
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<ParamKind, String> get kind =>
-      $composableBuilder(column: $table.kind, builder: (column) => column);
+  GeneratedColumn<int> get rid =>
+      $composableBuilder(column: $table.rid, builder: (column) => column);
 
-  GeneratedColumn<int> get version =>
-      $composableBuilder(column: $table.version, builder: (column) => column);
+  GeneratedColumn<int> get ordinal =>
+      $composableBuilder(column: $table.ordinal, builder: (column) => column);
 
-  GeneratedColumn<String> get json =>
-      $composableBuilder(column: $table.json, builder: (column) => column);
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
 
-  GeneratedColumn<bool> get active =>
-      $composableBuilder(column: $table.active, builder: (column) => column);
+  GeneratedColumn<String> get heading =>
+      $composableBuilder(column: $table.heading, builder: (column) => column);
 
-  GeneratedColumn<String> get changedBy =>
-      $composableBuilder(column: $table.changedBy, builder: (column) => column);
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
 
-  GeneratedColumn<String> get note =>
-      $composableBuilder(column: $table.note, builder: (column) => column);
+  GeneratedColumn<String> get topics =>
+      $composableBuilder(column: $table.topics, builder: (column) => column);
+
+  GeneratedColumn<String> get synonyms =>
+      $composableBuilder(column: $table.synonyms, builder: (column) => column);
+
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get embedding =>
+      $composableBuilder(column: $table.embedding, builder: (column) => column);
+
+  GeneratedColumn<String> get embedModel => $composableBuilder(
+    column: $table.embedModel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get excludedFromAnswers => $composableBuilder(
+    column: $table.excludedFromAnswers,
+    builder: (column) => column,
+  );
 
   $$FarmsTableAnnotationComposer get farmId {
     final $$FarmsTableAnnotationComposer composer = $composerBuilder(
@@ -15772,34 +18294,57 @@ class $$ParamSetsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$KbUserSourcesTableAnnotationComposer get sourceId {
+    final $$KbUserSourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.kbUserSources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KbUserSourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kbUserSources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
-class $$ParamSetsTableTableManager
+class $$KbUserChunksTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $ParamSetsTable,
-          ParamSet,
-          $$ParamSetsTableFilterComposer,
-          $$ParamSetsTableOrderingComposer,
-          $$ParamSetsTableAnnotationComposer,
-          $$ParamSetsTableCreateCompanionBuilder,
-          $$ParamSetsTableUpdateCompanionBuilder,
-          (ParamSet, $$ParamSetsTableReferences),
-          ParamSet,
-          PrefetchHooks Function({bool farmId})
+          $KbUserChunksTable,
+          KbUserChunk,
+          $$KbUserChunksTableFilterComposer,
+          $$KbUserChunksTableOrderingComposer,
+          $$KbUserChunksTableAnnotationComposer,
+          $$KbUserChunksTableCreateCompanionBuilder,
+          $$KbUserChunksTableUpdateCompanionBuilder,
+          (KbUserChunk, $$KbUserChunksTableReferences),
+          KbUserChunk,
+          PrefetchHooks Function({bool farmId, bool sourceId})
         > {
-  $$ParamSetsTableTableManager(_$AppDatabase db, $ParamSetsTable table)
+  $$KbUserChunksTableTableManager(_$AppDatabase db, $KbUserChunksTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$ParamSetsTableFilterComposer($db: db, $table: table),
+              $$KbUserChunksTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$ParamSetsTableOrderingComposer($db: db, $table: table),
+              $$KbUserChunksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$ParamSetsTableAnnotationComposer($db: db, $table: table),
+              $$KbUserChunksTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
@@ -15807,26 +18352,36 @@ class $$ParamSetsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
-                Value<ParamKind> kind = const Value.absent(),
-                Value<int> version = const Value.absent(),
-                Value<String> json = const Value.absent(),
-                Value<bool> active = const Value.absent(),
-                Value<String?> changedBy = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ParamSetsCompanion(
+                Value<int> rid = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<int> ordinal = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> heading = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> topics = const Value.absent(),
+                Value<String> synonyms = const Value.absent(),
+                Value<String> hash = const Value.absent(),
+                Value<Uint8List?> embedding = const Value.absent(),
+                Value<String?> embedModel = const Value.absent(),
+                Value<bool> excludedFromAnswers = const Value.absent(),
+              }) => KbUserChunksCompanion(
                 id: id,
                 farmId: farmId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
-                kind: kind,
-                version: version,
-                json: json,
-                active: active,
-                changedBy: changedBy,
-                note: note,
-                rowid: rowid,
+                rid: rid,
+                sourceId: sourceId,
+                ordinal: ordinal,
+                title: title,
+                heading: heading,
+                body: body,
+                topics: topics,
+                synonyms: synonyms,
+                hash: hash,
+                embedding: embedding,
+                embedModel: embedModel,
+                excludedFromAnswers: excludedFromAnswers,
               ),
           createCompanionCallback:
               ({
@@ -15835,36 +18390,46 @@ class $$ParamSetsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
-                required ParamKind kind,
-                required int version,
-                required String json,
-                Value<bool> active = const Value.absent(),
-                Value<String?> changedBy = const Value.absent(),
-                Value<String?> note = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ParamSetsCompanion.insert(
+                Value<int> rid = const Value.absent(),
+                required String sourceId,
+                required int ordinal,
+                required String title,
+                required String heading,
+                required String body,
+                required String topics,
+                required String synonyms,
+                required String hash,
+                Value<Uint8List?> embedding = const Value.absent(),
+                Value<String?> embedModel = const Value.absent(),
+                required bool excludedFromAnswers,
+              }) => KbUserChunksCompanion.insert(
                 id: id,
                 farmId: farmId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
-                kind: kind,
-                version: version,
-                json: json,
-                active: active,
-                changedBy: changedBy,
-                note: note,
-                rowid: rowid,
+                rid: rid,
+                sourceId: sourceId,
+                ordinal: ordinal,
+                title: title,
+                heading: heading,
+                body: body,
+                topics: topics,
+                synonyms: synonyms,
+                hash: hash,
+                embedding: embedding,
+                embedModel: embedModel,
+                excludedFromAnswers: excludedFromAnswers,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ParamSetsTable, ParamSet>(table),
-                  $$ParamSetsTableReferences(db, table, e),
+                  e.readTable<$KbUserChunksTable, KbUserChunk>(table),
+                  $$KbUserChunksTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({farmId = false}) {
+          prefetchHooksCallback: ({farmId = false, sourceId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -15888,10 +18453,21 @@ class $$ParamSetsTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.farmId,
-                        referencedTable: $$ParamSetsTableReferences
+                        referencedTable: $$KbUserChunksTableReferences
                             ._farmIdTable(db),
-                        referencedColumn: $$ParamSetsTableReferences
+                        referencedColumn: $$KbUserChunksTableReferences
                             ._farmIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (sourceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sourceId,
+                        referencedTable: $$KbUserChunksTableReferences
+                            ._sourceIdTable(db),
+                        referencedColumn: $$KbUserChunksTableReferences
+                            ._sourceIdTable(db)
                             .id,
                       ) as T;
                     }
@@ -15907,19 +18483,19 @@ class $$ParamSetsTableTableManager
       );
 }
 
-typedef $$ParamSetsTableProcessedTableManager =
+typedef $$KbUserChunksTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $ParamSetsTable,
-      ParamSet,
-      $$ParamSetsTableFilterComposer,
-      $$ParamSetsTableOrderingComposer,
-      $$ParamSetsTableAnnotationComposer,
-      $$ParamSetsTableCreateCompanionBuilder,
-      $$ParamSetsTableUpdateCompanionBuilder,
-      (ParamSet, $$ParamSetsTableReferences),
-      ParamSet,
-      PrefetchHooks Function({bool farmId})
+      $KbUserChunksTable,
+      KbUserChunk,
+      $$KbUserChunksTableFilterComposer,
+      $$KbUserChunksTableOrderingComposer,
+      $$KbUserChunksTableAnnotationComposer,
+      $$KbUserChunksTableCreateCompanionBuilder,
+      $$KbUserChunksTableUpdateCompanionBuilder,
+      (KbUserChunk, $$KbUserChunksTableReferences),
+      KbUserChunk,
+      PrefetchHooks Function({bool farmId, bool sourceId})
     >;
 typedef $$BreedProfilesTableCreateCompanionBuilder =
     BreedProfilesCompanion Function({
@@ -16457,25 +19033,6 @@ final class $$CohortsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$CasesTable, List<CaseRecord>> _casesRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.cases,
-    aliasName: 'cohort__id__cases__cohort_id',
-  );
-
-  $$CasesTableProcessedTableManager get casesRefs {
-    final manager = $$CasesTableTableManager(
-      $_db,
-      $_db.cases,
-    ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_casesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$DailyRecordsTable, List<DailyRecord>>
   _dailyRecordsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.dailyRecords,
@@ -16526,6 +19083,25 @@ final class $$CohortsTableReferences
     ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_indicatorDaysRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CasesTable, List<CaseRecord>> _casesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cases,
+    aliasName: 'cohort__id__cases__cohort_id',
+  );
+
+  $$CasesTableProcessedTableManager get casesRefs {
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_casesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -16634,31 +19210,6 @@ class $$CohortsTableFilterComposer
     return composer;
   }
 
-  Expression<bool> casesRefs(
-    Expression<bool> Function($$CasesTableFilterComposer f) f,
-  ) {
-    final $$CasesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.cohortId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableFilterComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<bool> dailyRecordsRefs(
     Expression<bool> Function($$DailyRecordsTableFilterComposer f) f,
   ) {
@@ -16725,6 +19276,31 @@ class $$CohortsTableFilterComposer
           }) => $$IndicatorDaysTableFilterComposer(
             $db: $db,
             $table: $db.indicatorDays,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> casesRefs(
+    Expression<bool> Function($$CasesTableFilterComposer f) f,
+  ) {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16925,31 +19501,6 @@ class $$CohortsTableAnnotationComposer
     return composer;
   }
 
-  Expression<T> casesRefs<T extends Object>(
-    Expression<T> Function($$CasesTableAnnotationComposer a) f,
-  ) {
-    final $$CasesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.cohortId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> dailyRecordsRefs<T extends Object>(
     Expression<T> Function($$DailyRecordsTableAnnotationComposer a) f,
   ) {
@@ -17024,6 +19575,31 @@ class $$CohortsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> casesRefs<T extends Object>(
+    Expression<T> Function($$CasesTableAnnotationComposer a) f,
+  ) {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CohortsTableTableManager
@@ -17042,10 +19618,10 @@ class $$CohortsTableTableManager
           PrefetchHooks Function({
             bool farmId,
             bool breedProfileId,
-            bool casesRefs,
             bool dailyRecordsRefs,
             bool eventsRefs,
             bool indicatorDaysRefs,
+            bool casesRefs,
           })
         > {
   $$CohortsTableTableManager(_$AppDatabase db, $CohortsTable table)
@@ -17127,18 +19703,18 @@ class $$CohortsTableTableManager
               ({
                 farmId = false,
                 breedProfileId = false,
-                casesRefs = false,
                 dailyRecordsRefs = false,
                 eventsRefs = false,
                 indicatorDaysRefs = false,
+                casesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (casesRefs) db.cases,
                     if (dailyRecordsRefs) db.dailyRecords,
                     if (eventsRefs) db.events,
                     if (indicatorDaysRefs) db.indicatorDays,
+                    if (casesRefs) db.cases,
                   ],
                   addJoins:
                       <
@@ -17183,22 +19759,6 @@ class $$CohortsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (casesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Cohort,
-                          $CohortsTable,
-                          CaseRecord,
-                          $CasesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CohortsTableReferences
-                              ._casesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CohortsTableReferences(db, table, p0).casesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'cohort_id',
-                          typedResults: items,
-                        ),
                       if (dailyRecordsRefs)
                         await $_getPrefetchedDataByColumns<
                           Cohort,
@@ -17259,6 +19819,22 @@ class $$CohortsTableTableManager
                           referencedColumn: 'cohort_id',
                           typedResults: items,
                         ),
+                      if (casesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cohort,
+                          $CohortsTable,
+                          CaseRecord,
+                          $CasesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CohortsTableReferences
+                              ._casesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CohortsTableReferences(db, table, p0).casesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cohort_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -17282,1610 +19858,11 @@ typedef $$CohortsTableProcessedTableManager =
       PrefetchHooks Function({
         bool farmId,
         bool breedProfileId,
-        bool casesRefs,
         bool dailyRecordsRefs,
         bool eventsRefs,
         bool indicatorDaysRefs,
+        bool casesRefs,
       })
-    >;
-typedef $$CasesTableCreateCompanionBuilder = CasesCompanion Function({
-  required String id,
-  required String farmId,
-  required DateTime createdAt,
-  required DateTime updatedAt,
-  Value<DateTime?> deletedAt,
-  required String cohortId,
-  required DateTime openedAt,
-  required CaseTrigger trigger,
-  Value<DateTime?> alertDate,
-  required CaseStatus status,
-  required String evidenceJson,
-  Value<String?> inputsJson,
-  Value<String?> posteriorJson,
-  required String paramVersion,
-  Value<String?> signsJson,
-  Value<int?> engineVersion,
-  Value<int> rowid,
-});
-typedef $$CasesTableUpdateCompanionBuilder = CasesCompanion Function({
-  Value<String> id,
-  Value<String> farmId,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<DateTime?> deletedAt,
-  Value<String> cohortId,
-  Value<DateTime> openedAt,
-  Value<CaseTrigger> trigger,
-  Value<DateTime?> alertDate,
-  Value<CaseStatus> status,
-  Value<String> evidenceJson,
-  Value<String?> inputsJson,
-  Value<String?> posteriorJson,
-  Value<String> paramVersion,
-  Value<String?> signsJson,
-  Value<int?> engineVersion,
-  Value<int> rowid,
-});
-
-final class $$CasesTableReferences
-    extends BaseReferences<_$AppDatabase, $CasesTable, CaseRecord> {
-  $$CasesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
-      db.farms.createAlias('cases__farm_id__farm__id');
-
-  $$FarmsTableProcessedTableManager get farmId {
-    final $_column = $_itemColumn<String>('farm_id')!;
-
-    final manager = $$FarmsTableTableManager(
-      $_db,
-      $_db.farms,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $CohortsTable _cohortIdTable(_$AppDatabase db) =>
-      db.cohorts.createAlias('cases__cohort_id__cohort__id');
-
-  $$CohortsTableProcessedTableManager get cohortId {
-    final $_column = $_itemColumn<String>('cohort_id')!;
-
-    final manager = $$CohortsTableTableManager(
-      $_db,
-      $_db.cohorts,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_cohortIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static MultiTypedResultKey<$CaseRevisionsTable, List<CaseRevision>>
-  _caseRevisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.caseRevisions,
-    aliasName: 'cases__id__case_revision__case_id',
-  );
-
-  $$CaseRevisionsTableProcessedTableManager get caseRevisionsRefs {
-    final manager = $$CaseRevisionsTableTableManager(
-      $_db,
-      $_db.caseRevisions,
-    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_caseRevisionsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$RecommendationsTable, List<Recommendation>>
-  _recommendationsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.recommendations,
-    aliasName: 'cases__id__recommendation__case_id',
-  );
-
-  $$RecommendationsTableProcessedTableManager get recommendationsRefs {
-    final manager = $$RecommendationsTableTableManager(
-      $_db,
-      $_db.recommendations,
-    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _recommendationsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$ReferralsTable, List<ReferralRow>>
-  _referralsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.referrals,
-    aliasName: 'cases__id__referral__case_id',
-  );
-
-  $$ReferralsTableProcessedTableManager get referralsRefs {
-    final manager = $$ReferralsTableTableManager(
-      $_db,
-      $_db.referrals,
-    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_referralsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$DecisionsTable, List<Decision>>
-  _decisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.decisions,
-    aliasName: 'cases__id__decision__case_id',
-  );
-
-  $$DecisionsTableProcessedTableManager get decisionsRefs {
-    final manager = $$DecisionsTableTableManager(
-      $_db,
-      $_db.decisions,
-    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_decisionsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$MessagesTable, List<ChatMessage>>
-  _messagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.messages,
-    aliasName: 'cases__id__message__case_id',
-  );
-
-  $$MessagesTableProcessedTableManager get messagesRefs {
-    final manager = $$MessagesTableTableManager(
-      $_db,
-      $_db.messages,
-    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_messagesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
-  $$CasesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<DateTime, DateTime, DateTime> get openedAt =>
-      $composableBuilder(
-        column: $table.openedAt,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnWithTypeConverterFilters<CaseTrigger, CaseTrigger, String>
-  get trigger => $composableBuilder(
-    column: $table.trigger,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get alertDate =>
-      $composableBuilder(
-        column: $table.alertDate,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnWithTypeConverterFilters<CaseStatus, CaseStatus, String> get status =>
-      $composableBuilder(
-        column: $table.status,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<String> get evidenceJson => $composableBuilder(
-    column: $table.evidenceJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get signsJson => $composableBuilder(
-    column: $table.signsJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$FarmsTableFilterComposer get farmId {
-    final $$FarmsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableFilterComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CohortsTableFilterComposer get cohortId {
-    final $$CohortsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.cohortId,
-      referencedTable: $db.cohorts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CohortsTableFilterComposer(
-            $db: $db,
-            $table: $db.cohorts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> caseRevisionsRefs(
-    Expression<bool> Function($$CaseRevisionsTableFilterComposer f) f,
-  ) {
-    final $$CaseRevisionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.caseRevisions,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CaseRevisionsTableFilterComposer(
-            $db: $db,
-            $table: $db.caseRevisions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> recommendationsRefs(
-    Expression<bool> Function($$RecommendationsTableFilterComposer f) f,
-  ) {
-    final $$RecommendationsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.recommendations,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$RecommendationsTableFilterComposer(
-            $db: $db,
-            $table: $db.recommendations,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> referralsRefs(
-    Expression<bool> Function($$ReferralsTableFilterComposer f) f,
-  ) {
-    final $$ReferralsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.referrals,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ReferralsTableFilterComposer(
-            $db: $db,
-            $table: $db.referrals,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> decisionsRefs(
-    Expression<bool> Function($$DecisionsTableFilterComposer f) f,
-  ) {
-    final $$DecisionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.decisions,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$DecisionsTableFilterComposer(
-            $db: $db,
-            $table: $db.decisions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> messagesRefs(
-    Expression<bool> Function($$MessagesTableFilterComposer f) f,
-  ) {
-    final $$MessagesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.messages,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$MessagesTableFilterComposer(
-            $db: $db,
-            $table: $db.messages,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$CasesTableOrderingComposer
-    extends Composer<_$AppDatabase, $CasesTable> {
-  $$CasesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
-    column: $table.openedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get trigger => $composableBuilder(
-    column: $table.trigger,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get alertDate => $composableBuilder(
-    column: $table.alertDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get evidenceJson => $composableBuilder(
-    column: $table.evidenceJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get signsJson => $composableBuilder(
-    column: $table.signsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$FarmsTableOrderingComposer get farmId {
-    final $$FarmsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableOrderingComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CohortsTableOrderingComposer get cohortId {
-    final $$CohortsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.cohortId,
-      referencedTable: $db.cohorts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CohortsTableOrderingComposer(
-            $db: $db,
-            $table: $db.cohorts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CasesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CasesTable> {
-  $$CasesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get deletedAt =>
-      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<DateTime, DateTime> get openedAt =>
-      $composableBuilder(column: $table.openedAt, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<CaseTrigger, String> get trigger =>
-      $composableBuilder(column: $table.trigger, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<DateTime?, String> get alertDate =>
-      $composableBuilder(column: $table.alertDate, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<CaseStatus, String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<String> get evidenceJson => $composableBuilder(
-    column: $table.evidenceJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get signsJson =>
-      $composableBuilder(column: $table.signsJson, builder: (column) => column);
-
-  GeneratedColumn<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => column,
-  );
-
-  $$FarmsTableAnnotationComposer get farmId {
-    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CohortsTableAnnotationComposer get cohortId {
-    final $$CohortsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.cohortId,
-      referencedTable: $db.cohorts,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CohortsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.cohorts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> caseRevisionsRefs<T extends Object>(
-    Expression<T> Function($$CaseRevisionsTableAnnotationComposer a) f,
-  ) {
-    final $$CaseRevisionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.caseRevisions,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CaseRevisionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.caseRevisions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> recommendationsRefs<T extends Object>(
-    Expression<T> Function($$RecommendationsTableAnnotationComposer a) f,
-  ) {
-    final $$RecommendationsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.recommendations,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$RecommendationsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.recommendations,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> referralsRefs<T extends Object>(
-    Expression<T> Function($$ReferralsTableAnnotationComposer a) f,
-  ) {
-    final $$ReferralsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.referrals,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ReferralsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.referrals,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> decisionsRefs<T extends Object>(
-    Expression<T> Function($$DecisionsTableAnnotationComposer a) f,
-  ) {
-    final $$DecisionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.decisions,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$DecisionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.decisions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> messagesRefs<T extends Object>(
-    Expression<T> Function($$MessagesTableAnnotationComposer a) f,
-  ) {
-    final $$MessagesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.messages,
-      getReferencedColumn: (t) => t.caseId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$MessagesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.messages,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$CasesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $CasesTable,
-          CaseRecord,
-          $$CasesTableFilterComposer,
-          $$CasesTableOrderingComposer,
-          $$CasesTableAnnotationComposer,
-          $$CasesTableCreateCompanionBuilder,
-          $$CasesTableUpdateCompanionBuilder,
-          (CaseRecord, $$CasesTableReferences),
-          CaseRecord,
-          PrefetchHooks Function({
-            bool farmId,
-            bool cohortId,
-            bool caseRevisionsRefs,
-            bool recommendationsRefs,
-            bool referralsRefs,
-            bool decisionsRefs,
-            bool messagesRefs,
-          })
-        > {
-  $$CasesTableTableManager(_$AppDatabase db, $CasesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$CasesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$CasesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$CasesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> farmId = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<DateTime?> deletedAt = const Value.absent(),
-                Value<String> cohortId = const Value.absent(),
-                Value<DateTime> openedAt = const Value.absent(),
-                Value<CaseTrigger> trigger = const Value.absent(),
-                Value<DateTime?> alertDate = const Value.absent(),
-                Value<CaseStatus> status = const Value.absent(),
-                Value<String> evidenceJson = const Value.absent(),
-                Value<String?> inputsJson = const Value.absent(),
-                Value<String?> posteriorJson = const Value.absent(),
-                Value<String> paramVersion = const Value.absent(),
-                Value<String?> signsJson = const Value.absent(),
-                Value<int?> engineVersion = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => CasesCompanion(
-                id: id,
-                farmId: farmId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                cohortId: cohortId,
-                openedAt: openedAt,
-                trigger: trigger,
-                alertDate: alertDate,
-                status: status,
-                evidenceJson: evidenceJson,
-                inputsJson: inputsJson,
-                posteriorJson: posteriorJson,
-                paramVersion: paramVersion,
-                signsJson: signsJson,
-                engineVersion: engineVersion,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String farmId,
-                required DateTime createdAt,
-                required DateTime updatedAt,
-                Value<DateTime?> deletedAt = const Value.absent(),
-                required String cohortId,
-                required DateTime openedAt,
-                required CaseTrigger trigger,
-                Value<DateTime?> alertDate = const Value.absent(),
-                required CaseStatus status,
-                required String evidenceJson,
-                Value<String?> inputsJson = const Value.absent(),
-                Value<String?> posteriorJson = const Value.absent(),
-                required String paramVersion,
-                Value<String?> signsJson = const Value.absent(),
-                Value<int?> engineVersion = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => CasesCompanion.insert(
-                id: id,
-                farmId: farmId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                cohortId: cohortId,
-                openedAt: openedAt,
-                trigger: trigger,
-                alertDate: alertDate,
-                status: status,
-                evidenceJson: evidenceJson,
-                inputsJson: inputsJson,
-                posteriorJson: posteriorJson,
-                paramVersion: paramVersion,
-                signsJson: signsJson,
-                engineVersion: engineVersion,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$CasesTable, CaseRecord>(table),
-                  $$CasesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({
-                farmId = false,
-                cohortId = false,
-                caseRevisionsRefs = false,
-                recommendationsRefs = false,
-                referralsRefs = false,
-                decisionsRefs = false,
-                messagesRefs = false,
-              }) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (caseRevisionsRefs) db.caseRevisions,
-                    if (recommendationsRefs) db.recommendations,
-                    if (referralsRefs) db.referrals,
-                    if (decisionsRefs) db.decisions,
-                    if (messagesRefs) db.messages,
-                  ],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (farmId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.farmId,
-                            referencedTable: $$CasesTableReferences
-                                ._farmIdTable(db),
-                            referencedColumn: $$CasesTableReferences
-                                ._farmIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-                        if (cohortId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.cohortId,
-                            referencedTable: $$CasesTableReferences
-                                ._cohortIdTable(db),
-                            referencedColumn: $$CasesTableReferences
-                                ._cohortIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-
-                        return state;
-                      },
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (caseRevisionsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          CaseRecord,
-                          $CasesTable,
-                          CaseRevision,
-                          $CaseRevisionsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CasesTableReferences
-                              ._caseRevisionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CasesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).caseRevisionsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'case_id',
-                          typedResults: items,
-                        ),
-                      if (recommendationsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          CaseRecord,
-                          $CasesTable,
-                          Recommendation,
-                          $RecommendationsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CasesTableReferences
-                              ._recommendationsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CasesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).recommendationsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'case_id',
-                          typedResults: items,
-                        ),
-                      if (referralsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          CaseRecord,
-                          $CasesTable,
-                          ReferralRow,
-                          $ReferralsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CasesTableReferences
-                              ._referralsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CasesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).referralsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'case_id',
-                          typedResults: items,
-                        ),
-                      if (decisionsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          CaseRecord,
-                          $CasesTable,
-                          Decision,
-                          $DecisionsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CasesTableReferences
-                              ._decisionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CasesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).decisionsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'case_id',
-                          typedResults: items,
-                        ),
-                      if (messagesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          CaseRecord,
-                          $CasesTable,
-                          ChatMessage,
-                          $MessagesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$CasesTableReferences
-                              ._messagesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$CasesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).messagesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'case_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$CasesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $CasesTable,
-      CaseRecord,
-      $$CasesTableFilterComposer,
-      $$CasesTableOrderingComposer,
-      $$CasesTableAnnotationComposer,
-      $$CasesTableCreateCompanionBuilder,
-      $$CasesTableUpdateCompanionBuilder,
-      (CaseRecord, $$CasesTableReferences),
-      CaseRecord,
-      PrefetchHooks Function({
-        bool farmId,
-        bool cohortId,
-        bool caseRevisionsRefs,
-        bool recommendationsRefs,
-        bool referralsRefs,
-        bool decisionsRefs,
-        bool messagesRefs,
-      })
-    >;
-typedef $$CaseRevisionsTableCreateCompanionBuilder =
-    CaseRevisionsCompanion Function({
-      required String id,
-      required String farmId,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<DateTime?> deletedAt,
-      required String caseId,
-      required String inputsJson,
-      required String posteriorJson,
-      required String paramVersion,
-      required int engineVersion,
-      Value<int> rowid,
-    });
-typedef $$CaseRevisionsTableUpdateCompanionBuilder =
-    CaseRevisionsCompanion Function({
-      Value<String> id,
-      Value<String> farmId,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<String> caseId,
-      Value<String> inputsJson,
-      Value<String> posteriorJson,
-      Value<String> paramVersion,
-      Value<int> engineVersion,
-      Value<int> rowid,
-    });
-
-final class $$CaseRevisionsTableReferences
-    extends BaseReferences<_$AppDatabase, $CaseRevisionsTable, CaseRevision> {
-  $$CaseRevisionsTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
-      db.farms.createAlias('case_revision__farm_id__farm__id');
-
-  $$FarmsTableProcessedTableManager get farmId {
-    final $_column = $_itemColumn<String>('farm_id')!;
-
-    final manager = $$FarmsTableTableManager(
-      $_db,
-      $_db.farms,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $CasesTable _caseIdTable(_$AppDatabase db) =>
-      db.cases.createAlias('case_revision__case_id__cases__id');
-
-  $$CasesTableProcessedTableManager get caseId {
-    final $_column = $_itemColumn<String>('case_id')!;
-
-    final manager = $$CasesTableTableManager(
-      $_db,
-      $_db.cases,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$CaseRevisionsTableFilterComposer
-    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
-  $$CaseRevisionsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$FarmsTableFilterComposer get farmId {
-    final $$FarmsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableFilterComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CasesTableFilterComposer get caseId {
-    final $$CasesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.caseId,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableFilterComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CaseRevisionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
-  $$CaseRevisionsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$FarmsTableOrderingComposer get farmId {
-    final $$FarmsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableOrderingComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CasesTableOrderingComposer get caseId {
-    final $$CasesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.caseId,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableOrderingComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CaseRevisionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
-  $$CaseRevisionsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get deletedAt =>
-      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  GeneratedColumn<String> get inputsJson => $composableBuilder(
-    column: $table.inputsJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get posteriorJson => $composableBuilder(
-    column: $table.posteriorJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get paramVersion => $composableBuilder(
-    column: $table.paramVersion,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get engineVersion => $composableBuilder(
-    column: $table.engineVersion,
-    builder: (column) => column,
-  );
-
-  $$FarmsTableAnnotationComposer get farmId {
-    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.farmId,
-      referencedTable: $db.farms,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FarmsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.farms,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$CasesTableAnnotationComposer get caseId {
-    final $$CasesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.caseId,
-      referencedTable: $db.cases,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CasesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.cases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$CaseRevisionsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $CaseRevisionsTable,
-          CaseRevision,
-          $$CaseRevisionsTableFilterComposer,
-          $$CaseRevisionsTableOrderingComposer,
-          $$CaseRevisionsTableAnnotationComposer,
-          $$CaseRevisionsTableCreateCompanionBuilder,
-          $$CaseRevisionsTableUpdateCompanionBuilder,
-          (CaseRevision, $$CaseRevisionsTableReferences),
-          CaseRevision,
-          PrefetchHooks Function({bool farmId, bool caseId})
-        > {
-  $$CaseRevisionsTableTableManager(_$AppDatabase db, $CaseRevisionsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$CaseRevisionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$CaseRevisionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$CaseRevisionsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> farmId = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<DateTime?> deletedAt = const Value.absent(),
-                Value<String> caseId = const Value.absent(),
-                Value<String> inputsJson = const Value.absent(),
-                Value<String> posteriorJson = const Value.absent(),
-                Value<String> paramVersion = const Value.absent(),
-                Value<int> engineVersion = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => CaseRevisionsCompanion(
-                id: id,
-                farmId: farmId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                caseId: caseId,
-                inputsJson: inputsJson,
-                posteriorJson: posteriorJson,
-                paramVersion: paramVersion,
-                engineVersion: engineVersion,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String farmId,
-                required DateTime createdAt,
-                required DateTime updatedAt,
-                Value<DateTime?> deletedAt = const Value.absent(),
-                required String caseId,
-                required String inputsJson,
-                required String posteriorJson,
-                required String paramVersion,
-                required int engineVersion,
-                Value<int> rowid = const Value.absent(),
-              }) => CaseRevisionsCompanion.insert(
-                id: id,
-                farmId: farmId,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                caseId: caseId,
-                inputsJson: inputsJson,
-                posteriorJson: posteriorJson,
-                paramVersion: paramVersion,
-                engineVersion: engineVersion,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$CaseRevisionsTable, CaseRevision>(table),
-                  $$CaseRevisionsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({farmId = false, caseId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (farmId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.farmId,
-                        referencedTable: $$CaseRevisionsTableReferences
-                            ._farmIdTable(db),
-                        referencedColumn: $$CaseRevisionsTableReferences
-                            ._farmIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (caseId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.caseId,
-                        referencedTable: $$CaseRevisionsTableReferences
-                            ._caseIdTable(db),
-                        referencedColumn: $$CaseRevisionsTableReferences
-                            ._caseIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$CaseRevisionsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $CaseRevisionsTable,
-      CaseRevision,
-      $$CaseRevisionsTableFilterComposer,
-      $$CaseRevisionsTableOrderingComposer,
-      $$CaseRevisionsTableAnnotationComposer,
-      $$CaseRevisionsTableCreateCompanionBuilder,
-      $$CaseRevisionsTableUpdateCompanionBuilder,
-      (CaseRevision, $$CaseRevisionsTableReferences),
-      CaseRevision,
-      PrefetchHooks Function({bool farmId, bool caseId})
     >;
 typedef $$DailyRecordsTableCreateCompanionBuilder =
     DailyRecordsCompanion Function({
@@ -21060,6 +22037,2467 @@ typedef $$IndicatorDaysTableProcessedTableManager =
       (IndicatorDay, $$IndicatorDaysTableReferences),
       IndicatorDay,
       PrefetchHooks Function({bool farmId, bool cohortId})
+    >;
+typedef $$ParamSetsTableCreateCompanionBuilder = ParamSetsCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required ParamKind kind,
+  required int version,
+  required String json,
+  Value<bool> active,
+  Value<String?> changedBy,
+  Value<String?> note,
+  Value<int> rowid,
+});
+typedef $$ParamSetsTableUpdateCompanionBuilder = ParamSetsCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<ParamKind> kind,
+  Value<int> version,
+  Value<String> json,
+  Value<bool> active,
+  Value<String?> changedBy,
+  Value<String?> note,
+  Value<int> rowid,
+});
+
+final class $$ParamSetsTableReferences
+    extends BaseReferences<_$AppDatabase, $ParamSetsTable, ParamSet> {
+  $$ParamSetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('param_set__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ParamSetsTableFilterComposer
+    extends Composer<_$AppDatabase, $ParamSetsTable> {
+  $$ParamSetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ParamKind, ParamKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get changedBy => $composableBuilder(
+    column: $table.changedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ParamSetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ParamSetsTable> {
+  $$ParamSetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get changedBy => $composableBuilder(
+    column: $table.changedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ParamSetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ParamSetsTable> {
+  $$ParamSetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ParamKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<String> get changedBy =>
+      $composableBuilder(column: $table.changedBy, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ParamSetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ParamSetsTable,
+          ParamSet,
+          $$ParamSetsTableFilterComposer,
+          $$ParamSetsTableOrderingComposer,
+          $$ParamSetsTableAnnotationComposer,
+          $$ParamSetsTableCreateCompanionBuilder,
+          $$ParamSetsTableUpdateCompanionBuilder,
+          (ParamSet, $$ParamSetsTableReferences),
+          ParamSet,
+          PrefetchHooks Function({bool farmId})
+        > {
+  $$ParamSetsTableTableManager(_$AppDatabase db, $ParamSetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ParamSetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ParamSetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ParamSetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<ParamKind> kind = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<String?> changedBy = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ParamSetsCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                version: version,
+                json: json,
+                active: active,
+                changedBy: changedBy,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required ParamKind kind,
+                required int version,
+                required String json,
+                Value<bool> active = const Value.absent(),
+                Value<String?> changedBy = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ParamSetsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                version: version,
+                json: json,
+                active: active,
+                changedBy: changedBy,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ParamSetsTable, ParamSet>(table),
+                  $$ParamSetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({farmId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (farmId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.farmId,
+                        referencedTable: $$ParamSetsTableReferences
+                            ._farmIdTable(db),
+                        referencedColumn: $$ParamSetsTableReferences
+                            ._farmIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ParamSetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ParamSetsTable,
+      ParamSet,
+      $$ParamSetsTableFilterComposer,
+      $$ParamSetsTableOrderingComposer,
+      $$ParamSetsTableAnnotationComposer,
+      $$ParamSetsTableCreateCompanionBuilder,
+      $$ParamSetsTableUpdateCompanionBuilder,
+      (ParamSet, $$ParamSetsTableReferences),
+      ParamSet,
+      PrefetchHooks Function({bool farmId})
+    >;
+typedef $$AuditEntriesTableCreateCompanionBuilder =
+    AuditEntriesCompanion Function({
+      required String id,
+      required String farmId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required DateTime ts,
+      required String kind,
+      Value<String?> refId,
+      required String payloadHash,
+      Value<String?> model,
+      Value<String?> paramVersion,
+      Value<int> rowid,
+    });
+typedef $$AuditEntriesTableUpdateCompanionBuilder =
+    AuditEntriesCompanion Function({
+      Value<String> id,
+      Value<String> farmId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> ts,
+      Value<String> kind,
+      Value<String?> refId,
+      Value<String> payloadHash,
+      Value<String?> model,
+      Value<String?> paramVersion,
+      Value<int> rowid,
+    });
+
+final class $$AuditEntriesTableReferences
+    extends BaseReferences<_$AppDatabase, $AuditEntriesTable, AuditEntry> {
+  $$AuditEntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('audit_log__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AuditEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, DateTime> get ts =>
+      $composableBuilder(
+        column: $table.ts,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refId => $composableBuilder(
+    column: $table.refId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AuditEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get ts => $composableBuilder(
+    column: $table.ts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refId => $composableBuilder(
+    column: $table.refId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AuditEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AuditEntriesTable> {
+  $$AuditEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, DateTime> get ts =>
+      $composableBuilder(column: $table.ts, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get refId =>
+      $composableBuilder(column: $table.refId, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => column,
+  );
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AuditEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AuditEntriesTable,
+          AuditEntry,
+          $$AuditEntriesTableFilterComposer,
+          $$AuditEntriesTableOrderingComposer,
+          $$AuditEntriesTableAnnotationComposer,
+          $$AuditEntriesTableCreateCompanionBuilder,
+          $$AuditEntriesTableUpdateCompanionBuilder,
+          (AuditEntry, $$AuditEntriesTableReferences),
+          AuditEntry,
+          PrefetchHooks Function({bool farmId})
+        > {
+  $$AuditEntriesTableTableManager(_$AppDatabase db, $AuditEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AuditEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AuditEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AuditEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> ts = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> refId = const Value.absent(),
+                Value<String> payloadHash = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<String?> paramVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEntriesCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                ts: ts,
+                kind: kind,
+                refId: refId,
+                payloadHash: payloadHash,
+                model: model,
+                paramVersion: paramVersion,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required DateTime ts,
+                required String kind,
+                Value<String?> refId = const Value.absent(),
+                required String payloadHash,
+                Value<String?> model = const Value.absent(),
+                Value<String?> paramVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEntriesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                ts: ts,
+                kind: kind,
+                refId: refId,
+                payloadHash: payloadHash,
+                model: model,
+                paramVersion: paramVersion,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AuditEntriesTable, AuditEntry>(table),
+                  $$AuditEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({farmId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (farmId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.farmId,
+                        referencedTable: $$AuditEntriesTableReferences
+                            ._farmIdTable(db),
+                        referencedColumn: $$AuditEntriesTableReferences
+                            ._farmIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AuditEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AuditEntriesTable,
+      AuditEntry,
+      $$AuditEntriesTableFilterComposer,
+      $$AuditEntriesTableOrderingComposer,
+      $$AuditEntriesTableAnnotationComposer,
+      $$AuditEntriesTableCreateCompanionBuilder,
+      $$AuditEntriesTableUpdateCompanionBuilder,
+      (AuditEntry, $$AuditEntriesTableReferences),
+      AuditEntry,
+      PrefetchHooks Function({bool farmId})
+    >;
+typedef $$CasesTableCreateCompanionBuilder = CasesCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required String cohortId,
+  required DateTime openedAt,
+  required CaseTrigger trigger,
+  Value<DateTime?> alertDate,
+  required CaseStatus status,
+  required String evidenceJson,
+  Value<String?> inputsJson,
+  Value<String?> posteriorJson,
+  required String paramVersion,
+  Value<String?> signsJson,
+  Value<int?> engineVersion,
+  Value<int> rowid,
+});
+typedef $$CasesTableUpdateCompanionBuilder = CasesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> cohortId,
+  Value<DateTime> openedAt,
+  Value<CaseTrigger> trigger,
+  Value<DateTime?> alertDate,
+  Value<CaseStatus> status,
+  Value<String> evidenceJson,
+  Value<String?> inputsJson,
+  Value<String?> posteriorJson,
+  Value<String> paramVersion,
+  Value<String?> signsJson,
+  Value<int?> engineVersion,
+  Value<int> rowid,
+});
+
+final class $$CasesTableReferences
+    extends BaseReferences<_$AppDatabase, $CasesTable, CaseRecord> {
+  $$CasesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('cases__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CohortsTable _cohortIdTable(_$AppDatabase db) =>
+      db.cohorts.createAlias('cases__cohort_id__cohort__id');
+
+  $$CohortsTableProcessedTableManager get cohortId {
+    final $_column = $_itemColumn<String>('cohort_id')!;
+
+    final manager = $$CohortsTableTableManager(
+      $_db,
+      $_db.cohorts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cohortIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$CaseRevisionsTable, List<CaseRevision>>
+  _caseRevisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.caseRevisions,
+    aliasName: 'cases__id__case_revision__case_id',
+  );
+
+  $$CaseRevisionsTableProcessedTableManager get caseRevisionsRefs {
+    final manager = $$CaseRevisionsTableTableManager(
+      $_db,
+      $_db.caseRevisions,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_caseRevisionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecommendationsTable, List<Recommendation>>
+  _recommendationsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recommendations,
+    aliasName: 'cases__id__recommendation__case_id',
+  );
+
+  $$RecommendationsTableProcessedTableManager get recommendationsRefs {
+    final manager = $$RecommendationsTableTableManager(
+      $_db,
+      $_db.recommendations,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _recommendationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ReferralsTable, List<ReferralRow>>
+  _referralsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.referrals,
+    aliasName: 'cases__id__referral__case_id',
+  );
+
+  $$ReferralsTableProcessedTableManager get referralsRefs {
+    final manager = $$ReferralsTableTableManager(
+      $_db,
+      $_db.referrals,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_referralsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DecisionsTable, List<Decision>>
+  _decisionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.decisions,
+    aliasName: 'cases__id__decision__case_id',
+  );
+
+  $$DecisionsTableProcessedTableManager get decisionsRefs {
+    final manager = $$DecisionsTableTableManager(
+      $_db,
+      $_db.decisions,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_decisionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MessagesTable, List<ChatMessage>>
+  _messagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.messages,
+    aliasName: 'cases__id__message__case_id',
+  );
+
+  $$MessagesTableProcessedTableManager get messagesRefs {
+    final manager = $$MessagesTableTableManager(
+      $_db,
+      $_db.messages,
+    ).filter((f) => f.caseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_messagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
+  $$CasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, DateTime> get openedAt =>
+      $composableBuilder(
+        column: $table.openedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<CaseTrigger, CaseTrigger, String>
+  get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get alertDate =>
+      $composableBuilder(
+        column: $table.alertDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<CaseStatus, CaseStatus, String> get status =>
+      $composableBuilder(
+        column: $table.status,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get evidenceJson => $composableBuilder(
+    column: $table.evidenceJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get signsJson => $composableBuilder(
+    column: $table.signsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableFilterComposer get cohortId {
+    final $$CohortsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableFilterComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> caseRevisionsRefs(
+    Expression<bool> Function($$CaseRevisionsTableFilterComposer f) f,
+  ) {
+    final $$CaseRevisionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseRevisions,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseRevisionsTableFilterComposer(
+            $db: $db,
+            $table: $db.caseRevisions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recommendationsRefs(
+    Expression<bool> Function($$RecommendationsTableFilterComposer f) f,
+  ) {
+    final $$RecommendationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recommendations,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecommendationsTableFilterComposer(
+            $db: $db,
+            $table: $db.recommendations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> referralsRefs(
+    Expression<bool> Function($$ReferralsTableFilterComposer f) f,
+  ) {
+    final $$ReferralsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.referrals,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReferralsTableFilterComposer(
+            $db: $db,
+            $table: $db.referrals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> decisionsRefs(
+    Expression<bool> Function($$DecisionsTableFilterComposer f) f,
+  ) {
+    final $$DecisionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decisions,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionsTableFilterComposer(
+            $db: $db,
+            $table: $db.decisions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> messagesRefs(
+    Expression<bool> Function($$MessagesTableFilterComposer f) f,
+  ) {
+    final $$MessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CasesTable> {
+  $$CasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alertDate => $composableBuilder(
+    column: $table.alertDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get evidenceJson => $composableBuilder(
+    column: $table.evidenceJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get signsJson => $composableBuilder(
+    column: $table.signsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableOrderingComposer get cohortId {
+    final $$CohortsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CasesTable> {
+  $$CasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CaseTrigger, String> get trigger =>
+      $composableBuilder(column: $table.trigger, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, String> get alertDate =>
+      $composableBuilder(column: $table.alertDate, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CaseStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get evidenceJson => $composableBuilder(
+    column: $table.evidenceJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get signsJson =>
+      $composableBuilder(column: $table.signsJson, builder: (column) => column);
+
+  GeneratedColumn<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => column,
+  );
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableAnnotationComposer get cohortId {
+    final $$CohortsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> caseRevisionsRefs<T extends Object>(
+    Expression<T> Function($$CaseRevisionsTableAnnotationComposer a) f,
+  ) {
+    final $$CaseRevisionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.caseRevisions,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CaseRevisionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.caseRevisions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> recommendationsRefs<T extends Object>(
+    Expression<T> Function($$RecommendationsTableAnnotationComposer a) f,
+  ) {
+    final $$RecommendationsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recommendations,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecommendationsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recommendations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> referralsRefs<T extends Object>(
+    Expression<T> Function($$ReferralsTableAnnotationComposer a) f,
+  ) {
+    final $$ReferralsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.referrals,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReferralsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.referrals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> decisionsRefs<T extends Object>(
+    Expression<T> Function($$DecisionsTableAnnotationComposer a) f,
+  ) {
+    final $$DecisionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decisions,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecisionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decisions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> messagesRefs<T extends Object>(
+    Expression<T> Function($$MessagesTableAnnotationComposer a) f,
+  ) {
+    final $$MessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.caseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CasesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CasesTable,
+          CaseRecord,
+          $$CasesTableFilterComposer,
+          $$CasesTableOrderingComposer,
+          $$CasesTableAnnotationComposer,
+          $$CasesTableCreateCompanionBuilder,
+          $$CasesTableUpdateCompanionBuilder,
+          (CaseRecord, $$CasesTableReferences),
+          CaseRecord,
+          PrefetchHooks Function({
+            bool farmId,
+            bool cohortId,
+            bool caseRevisionsRefs,
+            bool recommendationsRefs,
+            bool referralsRefs,
+            bool decisionsRefs,
+            bool messagesRefs,
+          })
+        > {
+  $$CasesTableTableManager(_$AppDatabase db, $CasesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> cohortId = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<CaseTrigger> trigger = const Value.absent(),
+                Value<DateTime?> alertDate = const Value.absent(),
+                Value<CaseStatus> status = const Value.absent(),
+                Value<String> evidenceJson = const Value.absent(),
+                Value<String?> inputsJson = const Value.absent(),
+                Value<String?> posteriorJson = const Value.absent(),
+                Value<String> paramVersion = const Value.absent(),
+                Value<String?> signsJson = const Value.absent(),
+                Value<int?> engineVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CasesCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cohortId: cohortId,
+                openedAt: openedAt,
+                trigger: trigger,
+                alertDate: alertDate,
+                status: status,
+                evidenceJson: evidenceJson,
+                inputsJson: inputsJson,
+                posteriorJson: posteriorJson,
+                paramVersion: paramVersion,
+                signsJson: signsJson,
+                engineVersion: engineVersion,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String cohortId,
+                required DateTime openedAt,
+                required CaseTrigger trigger,
+                Value<DateTime?> alertDate = const Value.absent(),
+                required CaseStatus status,
+                required String evidenceJson,
+                Value<String?> inputsJson = const Value.absent(),
+                Value<String?> posteriorJson = const Value.absent(),
+                required String paramVersion,
+                Value<String?> signsJson = const Value.absent(),
+                Value<int?> engineVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CasesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cohortId: cohortId,
+                openedAt: openedAt,
+                trigger: trigger,
+                alertDate: alertDate,
+                status: status,
+                evidenceJson: evidenceJson,
+                inputsJson: inputsJson,
+                posteriorJson: posteriorJson,
+                paramVersion: paramVersion,
+                signsJson: signsJson,
+                engineVersion: engineVersion,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CasesTable, CaseRecord>(table),
+                  $$CasesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                farmId = false,
+                cohortId = false,
+                caseRevisionsRefs = false,
+                recommendationsRefs = false,
+                referralsRefs = false,
+                decisionsRefs = false,
+                messagesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (caseRevisionsRefs) db.caseRevisions,
+                    if (recommendationsRefs) db.recommendations,
+                    if (referralsRefs) db.referrals,
+                    if (decisionsRefs) db.decisions,
+                    if (messagesRefs) db.messages,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (farmId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.farmId,
+                            referencedTable: $$CasesTableReferences
+                                ._farmIdTable(db),
+                            referencedColumn: $$CasesTableReferences
+                                ._farmIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (cohortId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cohortId,
+                            referencedTable: $$CasesTableReferences
+                                ._cohortIdTable(db),
+                            referencedColumn: $$CasesTableReferences
+                                ._cohortIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (caseRevisionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CaseRecord,
+                          $CasesTable,
+                          CaseRevision,
+                          $CaseRevisionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._caseRevisionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).caseRevisionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'case_id',
+                          typedResults: items,
+                        ),
+                      if (recommendationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CaseRecord,
+                          $CasesTable,
+                          Recommendation,
+                          $RecommendationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._recommendationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recommendationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'case_id',
+                          typedResults: items,
+                        ),
+                      if (referralsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CaseRecord,
+                          $CasesTable,
+                          ReferralRow,
+                          $ReferralsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._referralsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).referralsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'case_id',
+                          typedResults: items,
+                        ),
+                      if (decisionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CaseRecord,
+                          $CasesTable,
+                          Decision,
+                          $DecisionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._decisionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decisionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'case_id',
+                          typedResults: items,
+                        ),
+                      if (messagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CaseRecord,
+                          $CasesTable,
+                          ChatMessage,
+                          $MessagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CasesTableReferences
+                              ._messagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CasesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'case_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CasesTable,
+      CaseRecord,
+      $$CasesTableFilterComposer,
+      $$CasesTableOrderingComposer,
+      $$CasesTableAnnotationComposer,
+      $$CasesTableCreateCompanionBuilder,
+      $$CasesTableUpdateCompanionBuilder,
+      (CaseRecord, $$CasesTableReferences),
+      CaseRecord,
+      PrefetchHooks Function({
+        bool farmId,
+        bool cohortId,
+        bool caseRevisionsRefs,
+        bool recommendationsRefs,
+        bool referralsRefs,
+        bool decisionsRefs,
+        bool messagesRefs,
+      })
+    >;
+typedef $$CaseRevisionsTableCreateCompanionBuilder =
+    CaseRevisionsCompanion Function({
+      required String id,
+      required String farmId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String caseId,
+      required String inputsJson,
+      required String posteriorJson,
+      required String paramVersion,
+      required int engineVersion,
+      Value<int> rowid,
+    });
+typedef $$CaseRevisionsTableUpdateCompanionBuilder =
+    CaseRevisionsCompanion Function({
+      Value<String> id,
+      Value<String> farmId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> caseId,
+      Value<String> inputsJson,
+      Value<String> posteriorJson,
+      Value<String> paramVersion,
+      Value<int> engineVersion,
+      Value<int> rowid,
+    });
+
+final class $$CaseRevisionsTableReferences
+    extends BaseReferences<_$AppDatabase, $CaseRevisionsTable, CaseRevision> {
+  $$CaseRevisionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('case_revision__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CasesTable _caseIdTable(_$AppDatabase db) =>
+      db.cases.createAlias('case_revision__case_id__cases__id');
+
+  $$CasesTableProcessedTableManager get caseId {
+    final $_column = $_itemColumn<String>('case_id')!;
+
+    final manager = $$CasesTableTableManager(
+      $_db,
+      $_db.cases,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_caseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CaseRevisionsTableFilterComposer
+    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
+  $$CaseRevisionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CasesTableFilterComposer get caseId {
+    final $$CasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableFilterComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseRevisionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
+  $$CaseRevisionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CasesTableOrderingComposer get caseId {
+    final $$CasesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseRevisionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CaseRevisionsTable> {
+  $$CaseRevisionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get inputsJson => $composableBuilder(
+    column: $table.inputsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get posteriorJson => $composableBuilder(
+    column: $table.posteriorJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paramVersion => $composableBuilder(
+    column: $table.paramVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get engineVersion => $composableBuilder(
+    column: $table.engineVersion,
+    builder: (column) => column,
+  );
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CasesTableAnnotationComposer get caseId {
+    final $$CasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.caseId,
+      referencedTable: $db.cases,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CaseRevisionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CaseRevisionsTable,
+          CaseRevision,
+          $$CaseRevisionsTableFilterComposer,
+          $$CaseRevisionsTableOrderingComposer,
+          $$CaseRevisionsTableAnnotationComposer,
+          $$CaseRevisionsTableCreateCompanionBuilder,
+          $$CaseRevisionsTableUpdateCompanionBuilder,
+          (CaseRevision, $$CaseRevisionsTableReferences),
+          CaseRevision,
+          PrefetchHooks Function({bool farmId, bool caseId})
+        > {
+  $$CaseRevisionsTableTableManager(_$AppDatabase db, $CaseRevisionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CaseRevisionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CaseRevisionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CaseRevisionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> caseId = const Value.absent(),
+                Value<String> inputsJson = const Value.absent(),
+                Value<String> posteriorJson = const Value.absent(),
+                Value<String> paramVersion = const Value.absent(),
+                Value<int> engineVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CaseRevisionsCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                caseId: caseId,
+                inputsJson: inputsJson,
+                posteriorJson: posteriorJson,
+                paramVersion: paramVersion,
+                engineVersion: engineVersion,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String caseId,
+                required String inputsJson,
+                required String posteriorJson,
+                required String paramVersion,
+                required int engineVersion,
+                Value<int> rowid = const Value.absent(),
+              }) => CaseRevisionsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                caseId: caseId,
+                inputsJson: inputsJson,
+                posteriorJson: posteriorJson,
+                paramVersion: paramVersion,
+                engineVersion: engineVersion,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CaseRevisionsTable, CaseRevision>(table),
+                  $$CaseRevisionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({farmId = false, caseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (farmId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.farmId,
+                        referencedTable: $$CaseRevisionsTableReferences
+                            ._farmIdTable(db),
+                        referencedColumn: $$CaseRevisionsTableReferences
+                            ._farmIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (caseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.caseId,
+                        referencedTable: $$CaseRevisionsTableReferences
+                            ._caseIdTable(db),
+                        referencedColumn: $$CaseRevisionsTableReferences
+                            ._caseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CaseRevisionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CaseRevisionsTable,
+      CaseRevision,
+      $$CaseRevisionsTableFilterComposer,
+      $$CaseRevisionsTableOrderingComposer,
+      $$CaseRevisionsTableAnnotationComposer,
+      $$CaseRevisionsTableCreateCompanionBuilder,
+      $$CaseRevisionsTableUpdateCompanionBuilder,
+      (CaseRevision, $$CaseRevisionsTableReferences),
+      CaseRevision,
+      PrefetchHooks Function({bool farmId, bool caseId})
     >;
 typedef $$RecommendationsTableCreateCompanionBuilder =
     RecommendationsCompanion Function({
@@ -25070,20 +28508,18 @@ typedef $$ExtractionRowsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $KbUserFtsTableManager get kbUserFts =>
+      $KbUserFtsTableManager(_db, _db.kbUserFts);
   $$FarmsTableTableManager get farms =>
       $$FarmsTableTableManager(_db, _db.farms);
-  $$AuditEntriesTableTableManager get auditEntries =>
-      $$AuditEntriesTableTableManager(_db, _db.auditEntries);
-  $$ParamSetsTableTableManager get paramSets =>
-      $$ParamSetsTableTableManager(_db, _db.paramSets);
+  $$KbUserSourcesTableTableManager get kbUserSources =>
+      $$KbUserSourcesTableTableManager(_db, _db.kbUserSources);
+  $$KbUserChunksTableTableManager get kbUserChunks =>
+      $$KbUserChunksTableTableManager(_db, _db.kbUserChunks);
   $$BreedProfilesTableTableManager get breedProfiles =>
       $$BreedProfilesTableTableManager(_db, _db.breedProfiles);
   $$CohortsTableTableManager get cohorts =>
       $$CohortsTableTableManager(_db, _db.cohorts);
-  $$CasesTableTableManager get cases =>
-      $$CasesTableTableManager(_db, _db.cases);
-  $$CaseRevisionsTableTableManager get caseRevisions =>
-      $$CaseRevisionsTableTableManager(_db, _db.caseRevisions);
   $$DailyRecordsTableTableManager get dailyRecords =>
       $$DailyRecordsTableTableManager(_db, _db.dailyRecords);
   $$EventsTableTableManager get events =>
@@ -25092,6 +28528,14 @@ class $AppDatabaseManager {
       $$WeatherDaysTableTableManager(_db, _db.weatherDays);
   $$IndicatorDaysTableTableManager get indicatorDays =>
       $$IndicatorDaysTableTableManager(_db, _db.indicatorDays);
+  $$ParamSetsTableTableManager get paramSets =>
+      $$ParamSetsTableTableManager(_db, _db.paramSets);
+  $$AuditEntriesTableTableManager get auditEntries =>
+      $$AuditEntriesTableTableManager(_db, _db.auditEntries);
+  $$CasesTableTableManager get cases =>
+      $$CasesTableTableManager(_db, _db.cases);
+  $$CaseRevisionsTableTableManager get caseRevisions =>
+      $$CaseRevisionsTableTableManager(_db, _db.caseRevisions);
   $$RecommendationsTableTableManager get recommendations =>
       $$RecommendationsTableTableManager(_db, _db.recommendations);
   $$ReferralsTableTableManager get referrals =>

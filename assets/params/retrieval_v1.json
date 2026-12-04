@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "note": "M4 (T3-06): how passages are searched for in the starter base and in the farmer's own documents. A change is a new version in a new file, checked against test/fixtures/retrieval.",
+  "keyword_limit": { "v": 20, "source": "system design: top 20 by FTS5 BM25" },
+  "cosine_limit": { "v": 20, "source": "system design: top 20 by cosine similarity" },
+  "rrf_k": { "v": 60, "source": "system design: reciprocal rank fusion" },
+  "top": { "v": 5, "source": "system design: keep the top 5" },
+  "starter_weight": { "v": 1.0, "source": "starting guess: both stores count the same" },
+  "user_weight": { "v": 1.0, "source": "starting guess: both stores count the same" },
+  "min_matched_terms": { "v": 2, "source": "starting guess: one shared word does not make a passage relevant, unless the question has only one" },
+  "min_cosine": { "v": 0.64, "source": "T3-06: 24 invented questions on the starter base of 4 December 2026, gemini-embedding-2; the best passage scored 0.68 or more for farm questions and 0.59 or less for others. To be tuned again on the grounding set (T3-09)" },
+  "max_terms": { "v": 32, "source": "starting guess: bounds the work one question can ask for" },
+  "max_query_runes": { "v": 1000, "source": "the longest message that is kept (T3-03)" },
+  "enclitics": {
+    "source": "Indonesian and Javanese endings, also searched without",
+    "v": ["nya", "ne", "e", "ku", "mu", "lah", "kah"]
+  },
+  "stopwords": {
+    "source": "first draft: Indonesian, Javanese and English words that say nothing about the subject, and the duck words nearly every document has",
+    "v": [
+      "yang", "dan", "di", "ke", "dari", "ini", "itu", "untuk", "dengan", "pada", "atau", "juga", "saja", "sudah", "belum", "akan", "bisa", "dapat", "ada", "adalah", "karena", "kalau", "kalo", "jika", "agar", "supaya", "tapi", "tetapi", "namun", "oleh", "sebagai", "dalam", "para",
+      "saya", "aku", "kami", "kita", "anda", "dia", "mereka", "pak", "bu", "mas", "mbak",
+      "apa", "apakah", "kenapa", "mengapa", "bagaimana", "gimana", "berapa", "kapan", "dimana", "mana", "siapa",
+      "tidak", "tak", "nggak", "ngga", "enggak", "gak", "ga", "bukan", "jangan", "mau", "ingin", "perlu", "harus", "boleh",
+      "sangat", "sekali", "banyak", "sedikit", "banget", "agak", "lebih", "paling", "kurang", "baik", "bagus", "cara", "baru", "lagi", "masih", "sedang", "jadi", "menjadi", "setelah", "sebelum", "saat", "waktu", "hari", "minggu", "bulan", "sekarang", "kemarin", "tadi", "terus", "kok", "ya", "sih", "dong", "deh", "nih", "tuh", "mohon", "tolong", "tanya",
+      "sing", "lan", "dadi", "sithik", "iki", "iku", "kuwi", "opo", "piye", "pripun", "kepiye", "ngopo", "kenging", "menopo", "kulo", "kula", "panjenengan", "ora", "mboten", "wis", "sampun", "durung", "arep", "ajeng", "kanggo", "karo", "nang", "ning", "ing", "saka", "seko", "iso", "saged", "yen", "nek", "ananging", "neng", "wae", "mawon", "meneh", "maneh",
+      "the", "an", "and", "or", "of", "to", "in", "on", "for", "with", "is", "are", "be", "my", "what", "why", "how", "when", "do", "does", "not", "it", "this", "that",
+      "itik", "bebek", "duck", "ducks", "ternak"
+    ]
+  }
+}

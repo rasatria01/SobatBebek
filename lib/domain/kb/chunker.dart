@@ -286,3 +286,23 @@ bool _blockedAcross(String first, String second, Blocklist blocklist) {
         .any((m) => m.start < end.length && m.end > end.length + 1),
   );
 }
+
+/// Whether a blocked span runs from [first] into [second], two chunks that
+/// follow each other: the check made at a cut, for chunks as stored. A later
+/// part of a split section repeats its heading, which is not read between them.
+bool blockedAcrossChunks(
+  ({String heading, String text}) first,
+  ({String heading, String text}) second,
+  Blocklist blocklist,
+) {
+  var rest = second.text;
+  final line = rest.indexOf('\n');
+  if (line > 0) {
+    final label = rest.substring(0, line);
+    if ((first.heading == label || first.heading.endsWith(' · $label')) &&
+        (second.heading == label || second.heading.startsWith('$label · '))) {
+      rest = rest.substring(line + 1);
+    }
+  }
+  return _blockedAcross(first.text, rest, blocklist);
+}
