@@ -25,12 +25,14 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../domain/curve/curve.dart';
 import '../domain/evidence/evidence.dart';
+import '../domain/evidence/weather.dart';
 import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
 import '../domain/reasoning/referral.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
+import '../weather/weather_service.dart' show weatherRow;
 import 'case_service.dart';
 import 'converters.dart';
 import 'database.dart';
@@ -277,6 +279,9 @@ class DailyRunner {
       if (c.alertDate case final date?) (cased[c.cohortId] ??= {}).add(date);
     }
 
+    // D-05, for E6: what has been fetched; a day without a row is unobserved.
+    final weather = mergeWeather((await _db.weatherDao.all()).map(weatherRow));
+
     final today = _db.clock.today();
     final result = runDailyPipeline(
       today: today,
@@ -286,6 +291,7 @@ class DailyRunner {
       evidence: bn.evidence,
       alerts: alerts.alerts,
       cased: cased,
+      weather: weather,
     );
 
     for (final MapEntry(key: breedId, value: k) in result.fitted.entries) {
@@ -350,6 +356,7 @@ class DailyRunner {
         farmCohorts: [for (final c in result.cohorts) c.days],
         events: inputs.firstWhere((i) => i.id == cohortId).events,
         params: bn.evidence,
+        weather: weather,
       );
     }
 

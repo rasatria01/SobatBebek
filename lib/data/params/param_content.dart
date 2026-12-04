@@ -7,6 +7,7 @@ import 'dart:convert';
 import '../../background/reminder_rules.dart';
 import '../../domain/curve/curve.dart';
 import '../../domain/evidence/params.dart';
+import '../../domain/evidence/weather.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/indicators/indicators.dart';
 import '../../domain/orchestrator/daily_pipeline.dart';
@@ -50,6 +51,13 @@ final class AlertsContent extends ParamContent {
   const AlertsContent(this.alerts);
 
   final AlertParams alerts;
+}
+
+final class WeatherContent extends ParamContent {
+  const WeatherContent(this.weather);
+
+  /// D-05.
+  final WeatherParams weather;
 }
 
 final class RemindersContent extends ParamContent {
@@ -118,6 +126,7 @@ ParamContent parseParams(
     ),
     ParamKind.curves => CurvesContent(breedCurvesFromJson(json)),
     ParamKind.alerts => AlertsContent(AlertParams.fromJson(json)),
+    ParamKind.weather => WeatherContent(WeatherParams.fromJson(json)),
     ParamKind.reminders => RemindersContent(reminderParamsFromJson(json)),
     ParamKind.actions => ActionsContent(
       ActionCatalog.fromJson(

@@ -17,14 +17,20 @@ import '../../data/open.dart';
 import '../../data/params/param_assets.dart';
 import '../../data/params/param_store.dart';
 import '../../data/record_store.dart';
+import '../../domain/evidence/weather.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../domain/safety/blocklist.dart';
+import '../../weather/weather_http.dart';
+import '../../weather/weather_service.dart' as weather;
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = openAppDatabase();
   ref.onDispose(db.close);
   return db;
 });
+
+/// How the weather services are asked (D-05).
+final httpGetProvider = Provider<HttpGet>((ref) => httpGet);
 
 final paramFilesProvider = FutureProvider<List<ParamFile>>(
   (ref) => loadParamAssets(rootBundle),
@@ -118,6 +124,22 @@ final pricesProvider = FutureProvider.autoDispose<Prices>((ref) async {
   return (eggRp: farm.eggPriceRp, feedPerKgRp: farm.feedPriceRp);
 });
 
+/// Where the weather is asked for (D-05); null, or a value in another shape, is
+/// not set.
+typedef WeatherPlace = ({String? adm4, ({double lat, double lon})? at});
+
+final weatherPlaceProvider = FutureProvider.autoDispose<WeatherPlace>((
+  ref,
+) async {
+  final db = ref.watch(databaseProvider);
+  await ref.watch(farmProvider.future);
+  final farm = (await db.farmDao.current())!;
+  return (
+    adm4: validAdm4(farm.adm4Code),
+    at: validLocation(farm.lat, farm.lon),
+  );
+});
+
 final recordControllerProvider = Provider<RecordController>(
   RecordController.new,
 );
@@ -199,6 +221,16 @@ class RecordController {
     await _ref.read(databaseProvider).farmDao.edit(farm.id, change);
     _ref.invalidate(pricesProvider);
     unawaited(recompute());
+  }
+
+  /// D-05: used from the next daily job on.
+  Future<void> setWeatherPlace(WeatherPlace place) async {
+    await weather.setWeatherLocation(
+      _ref.read(databaseProvider),
+      adm4: place.adm4,
+      at: place.at,
+    );
+    _ref.invalidate(weatherPlaceProvider);
   }
 
   /// The daily run (O-01), once there is a farm; throws if it fails.

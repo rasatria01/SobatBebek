@@ -1,6 +1,6 @@
 // D-07 settings: the evening reminder time and the notification permission, the
-// egg and feed prices R2 ranks with, and the ways to the backup screen (T1-13)
-// and the expert settings (T2-09).
+// egg and feed prices R2 ranks with, the weather location (D-05), and the ways
+// to the backup screen (T1-13) and the expert settings (T2-09).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +10,7 @@ import '../../core/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/providers.dart';
 import '../record/widgets.dart';
+import 'weather_place_tile.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -143,6 +144,7 @@ class _Settings extends ConsumerWidget {
             title: Text(l10n.expertTitle),
             onTap: () => context.push('/expert'),
           ),
+          const WeatherPlaceTile(),
         ],
       ),
     );
