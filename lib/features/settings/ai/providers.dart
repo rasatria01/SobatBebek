@@ -35,8 +35,11 @@ final quotaGuardProvider = FutureProvider<QuotaGuard>((ref) async {
   final exhausted = ref.watch(forceExhaustedProvider);
   final store = await ref.watch(paramStoreProvider.future);
   final active = (await store.active(ParamKind.llm))!;
+  final shipped = await _shipped(store);
   return QuotaGuard(
     db,
+    shippedLite: shipped.flashLite,
+    shippedFlash: shipped.flash,
     params: (active.content as LlmContent).llm,
     paramVersion: active.row.version,
     forcedExhausted: exhausted,

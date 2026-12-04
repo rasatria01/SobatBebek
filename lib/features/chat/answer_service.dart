@@ -65,23 +65,27 @@ class AnswerService {
   /// [sources] are the passages found for the question (T3-06). [unjudged] gives
   /// the cases whose report the app could not take in; it is asked again at each
   /// check, since one may be added while the model is asked. [fuller] tries the
-  /// stronger model first.
+  /// stronger model first. [trace] names where the sources came from in the
+  /// audit log, and [lead] is said before the summary (T3-08).
   Future<CaseAnswer> answer(
     String caseId, {
     List<AnswerSource> sources = const [],
     Unjudged Function() unjudged = _none,
     bool fuller = false,
+    List<String> trace = const [],
+    String? lead,
   }) async {
     final (gate, facts, before) = await _read(caseId, sources, unjudged);
     if (facts == null) return _gated(caseId, gate!);
     final packet = facts.packet;
     final input = answerInput(packet);
     if (facts.view.assessment!.question != null) {
-      return _show(caseId, facts, input, reason: questionReason);
+      return _show(caseId, facts, input, trace, lead, reason: questionReason);
     }
 
     AnswerDraft? draft;
     String? reason, model;
+    var fellBack = false;
     try {
       final reply = await llm.generateJson(
         instruction: answerInstruction,
@@ -95,6 +99,7 @@ class AnswerService {
           reason = (error as LlmFailure).name;
         case Ok(:final value):
           model = value.model;
+          fellBack = value.fellBack;
           final read = parseAnswer(value.value);
           final fault = read == null
               ? AnswerFault.schema
@@ -116,15 +121,25 @@ class AnswerService {
     final (later, now, after) = await _read(caseId, sources, unjudged);
     if (now == null) return _gated(caseId, later!);
     if (after != before) {
-      return _show(caseId, now, answerInput(now.packet), reason: staleReason);
+      return _show(
+        caseId,
+        now,
+        answerInput(now.packet),
+        trace,
+        lead,
+        reason: staleReason,
+      );
     }
     return _show(
       caseId,
       now,
       input,
+      trace,
+      lead,
       draft: draft,
       reason: reason,
       model: model,
+      fellBack: fellBack,
     );
   }
 
@@ -138,6 +153,10 @@ class AnswerService {
     try {
       final row = (await _db.caseDao.byId(caseId))!;
       final others = await cases.cases(cohortId: row.cohortId);
+      // R4: a red flag not dealt with yet holds advice back (O-02).
+      if (await cases.held(row.cohortId)) {
+        return (ReferredAnswer(caseId), null, null);
+      }
       // R4: the cohort's, its own first, as on the case screen.
       for (final c in [row, ...others]) {
         if (sendsToVet(c, unjudged())) {
@@ -192,10 +211,13 @@ class AnswerService {
   Future<CaseAnswer> _show(
     String caseId,
     _Facts facts,
-    String input, {
+    String input,
+    List<String> trace,
+    String? lead, {
     AnswerDraft? draft,
     String? reason,
     String? model,
+    bool fellBack = false,
   }) async {
     AdviceAnswer compose(AnswerDraft? draft, String? reason) => composeAnswer(
       l10n,
@@ -204,6 +226,8 @@ class AnswerService {
       draft: draft,
       fallback: reason,
       model: draft == null ? null : model,
+      lead: lead,
+      fellBack: draft != null && fellBack,
     );
     if (reason != null) _log.warn('template answer: $reason');
     final answer = compose(draft, reason);
@@ -219,7 +243,7 @@ class AnswerService {
         ],
       }),
       model: model,
-      paramVersion: facts.view.row.paramVersion,
+      paramVersion: [facts.view.row.paramVersion, ...trace].join(','),
     );
     // Wording of the model is not shown without its trace.
     return logged || draft == null

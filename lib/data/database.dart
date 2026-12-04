@@ -74,7 +74,7 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final kbUserChunkDao = RecordDao(this, kbUserChunks);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -144,6 +144,22 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             schema.kbUserChunkReindexed,
             schema.kbUserChunkUnindexed,
           ]);
+        },
+        from7To8: (m, schema) async {
+          for (final column in [
+            schema.message.cohortId,
+            schema.message.heldSigns,
+            schema.message.releasedAt,
+          ]) {
+            final added = await customSelect(
+              "SELECT 1 FROM pragma_table_info('message') WHERE name = ?",
+              variables: [Variable(column.name)],
+            ).get();
+            if (added.isEmpty) await m.addColumn(schema.message, column);
+          }
+          // Cases opened by a question no longer take a day from an alert.
+          await customStatement('DROP INDEX IF EXISTS case_alert_day');
+          await m.create(schema.caseAlertDay);
         },
       )(m, from, to),
     ),

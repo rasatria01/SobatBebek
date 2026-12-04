@@ -25,10 +25,12 @@ import '../core/clock.dart';
 import '../core/logger.dart';
 import '../domain/curve/curve.dart';
 import '../domain/evidence/evidence.dart';
+import '../domain/evidence/extraction.dart';
 import '../domain/evidence/weather.dart';
 import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
+import '../domain/orchestrator/question_pipeline.dart' show RecordsReading;
 import '../domain/reasoning/referral.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
@@ -66,11 +68,19 @@ typedef ReferralNotice = ({
 
 typedef _Due = ({AlertNotice notice, String payload});
 
+typedef _EvidenceAt = EvidenceSet Function(
+  String cohortId,
+  DateTime date, {
+  Set<Symptom> symptoms,
+  bool? saysSuddenChange,
+});
+
 typedef _Run = ({
   List<_Due> due,
   List<NewCase> cases,
-  EvidenceSet Function(String cohortId, DateTime date) evidenceAt,
+  _EvidenceAt evidenceAt,
   String version,
+  int maxAgeDays,
 });
 
 const _date = LocalDateConverter();
@@ -106,16 +116,97 @@ class DailyRunner {
   /// The queue does not span isolates: beside the background job (D-07) an
   /// alert another run has logged is skipped, and the log keeps one entry. Two
   /// runs showing it at the same moment replace one notification, silently.
-  Future<void> run() {
-    final next = _last.then((_) => _run());
+  Future<void> run() => _queued(_run);
+
+  /// Runs, then opens and assesses the case of a question about a cohort
+  /// (O-02), with what the message said and what was said before. The evidence
+  /// is that of the latest day with an egg count, if it is recent enough for an
+  /// alert, else of today.
+  Future<String> openForQuestion(
+    String cohortId, {
+    Set<Symptom> symptoms = const {},
+    bool? saysSuddenChange,
+  }) => _queued(() async {
+    await _run();
+    final now = await _asked(cohortId, symptoms, saysSuddenChange);
+    final service = _cases();
+    final id = await service.openFromQuestion(
+      cohortId: cohortId,
+      date: now.counted,
+      evidence: now.evidence,
+      paramVersion: now.version,
+    );
+    await service.advance();
+    await _raiseReferrals();
+    return id;
+  });
+
+  /// What the records of a cohort say now (O-02), beside what the farmer says
+  /// in a message and said before.
+  Future<RecordsReading> readingFor(
+    String cohortId, {
+    Set<Symptom> symptoms = const {},
+    bool? saysSuddenChange,
+  }) => _queued(() async {
+    final now = await _asked(cohortId, symptoms, saysSuddenChange);
+    if (now.counted == null) return RecordsReading.missing;
+    final e = now.evidence;
+    // No drop: the week's change is known and not one, no warning stands, and
+    // production is not below the target. A cohort without a baseline yet has
+    // no "normal" status, so the change alone says it.
+    if (e.e1.abnormal == true ||
+        e.e1.inputs['d_hdp7'] == null ||
+        e.e1.inputs['status'] == CohortStatus.waspada.code ||
+        e.e2.abnormal == true) {
+      return RecordsReading.dropping;
+    }
+    return e.e7.abnormal == true ||
+            e.e9.abnormal == true ||
+            now.said.answers.any((a) => a.abnormal == true)
+        ? RecordsReading.steadyButReported
+        : RecordsReading.quiet;
+  });
+
+  Future<({DateTime? counted, EvidenceSet evidence, String version, Said said})>
+  _asked(String cohortId, Set<Symptom> symptoms, bool? saysSuddenChange) async {
+    final run = await _db.transaction(_recompute);
+    final today = _db.clock.today();
+    final since = today.subtract(Duration(days: run.maxAgeDays));
+    DateTime? counted;
+    for (final r in await _db.dailyRecordDao.forCohort(cohortId)) {
+      if (r.eggsWhole != null &&
+          !r.date.isBefore(since) &&
+          !r.date.isAfter(today) &&
+          (counted == null || r.date.isAfter(counted))) {
+        counted = r.date;
+      }
+    }
+    final said = await _cases().said(cohortId);
+    return (
+      counted: counted,
+      evidence: run.evidenceAt(
+        cohortId,
+        counted ?? today,
+        symptoms: {...symptoms, ...said.symptoms},
+        saysSuddenChange: saysSuddenChange ?? said.suddenChange,
+      ),
+      version: run.version,
+      said: said,
+    );
+  }
+
+  Future<T> _queued<T>(Future<T> Function() action) {
+    final next = _last.then((_) => action());
     _last = next.then<void>((_) {}, onError: (_) {});
     return next;
   }
 
+  CaseService _cases() =>
+      CaseService(_db, farmId: farmId, blocklist: blocklist, log: _log);
+
   Future<void> _run() async {
-    final (:due, :cases, :evidenceAt, :version) = await _db.transaction(
-      _recompute,
-    );
+    final (:due, :cases, :evidenceAt, :version, maxAgeDays: _) = await _db
+        .transaction(_recompute);
     // Before the warnings, so that a case is there when one is tapped.
     await _runCases(cases, evidenceAt, version);
     // After the cases have taken in what could refer them.
@@ -142,15 +233,10 @@ class DailyRunner {
 
   Future<void> _runCases(
     List<NewCase> found,
-    EvidenceSet Function(String cohortId, DateTime date) evidenceAt,
+    _EvidenceAt evidenceAt,
     String version,
   ) async {
-    final service = CaseService(
-      _db,
-      farmId: farmId,
-      blocklist: blocklist,
-      log: _log,
-    );
+    final service = _cases();
     for (final one in found) {
       try {
         await service.openFromAlert(one);
@@ -276,6 +362,8 @@ class DailyRunner {
 
     final cased = <String, Set<DateTime>>{};
     for (final c in await _db.caseDao.all()) {
+      // A question's case takes no day from an alert.
+      if (c.trigger == CaseTrigger.question) continue;
       if (c.alertDate case final date?) (cased[c.cohortId] ??= {}).add(date);
     }
 
@@ -347,7 +435,12 @@ class DailyRunner {
         }),
       ));
     }
-    EvidenceSet evidenceAt(String cohortId, DateTime date) {
+    EvidenceSet evidenceAt(
+      String cohortId,
+      DateTime date, {
+      Set<Symptom> symptoms = const {},
+      bool? saysSuddenChange,
+    }) {
       final c = result.cohorts.firstWhere((c) => c.id == cohortId);
       return computeEvidence(
         date: date,
@@ -357,10 +450,18 @@ class DailyRunner {
         events: inputs.firstWhere((i) => i.id == cohortId).events,
         params: bn.evidence,
         weather: weather,
+        symptoms: symptoms,
+        farmerSaysSuddenChange: saysSuddenChange,
       );
     }
 
-    return (due: due, cases: found, evidenceAt: evidenceAt, version: version);
+    return (
+      due: due,
+      cases: found,
+      evidenceAt: evidenceAt,
+      version: version,
+      maxAgeDays: alerts.alerts.maxAgeDays,
+    );
   }
 
   /// Writes the days that differ from the cache, so the rows before the

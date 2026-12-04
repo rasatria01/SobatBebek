@@ -20,6 +20,7 @@ class ReferralScreen extends StatelessWidget {
     this.note,
     this.onRetry,
     this.shareCaseId,
+    this.action,
   });
 
   /// Many birds died suddenly: also contact Puskeswan or Dinas today.
@@ -37,6 +38,9 @@ class ReferralScreen extends StatelessWidget {
 
   /// The referred case a summary can be shared of.
   final String? shareCaseId;
+
+  /// The way to deal with a red flag that holds advice back (O-02).
+  final ({String label, VoidCallback onPressed})? action;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,10 @@ class ReferralScreen extends StatelessWidget {
             if (onRetry case final retry?) ...[
               const SizedBox(height: 12),
               _RetryButton(retry),
+            ],
+            if (action case final held?) ...[
+              const SizedBox(height: 12),
+              FilledButton(onPressed: held.onPressed, child: Text(held.label)),
             ],
             if (vetAction case final action?) ...[
               const SizedBox(height: 16),

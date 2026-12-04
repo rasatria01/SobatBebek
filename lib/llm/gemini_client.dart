@@ -2,7 +2,9 @@
 // answers. Pure Dart. The key travels in the x-goog-api-key header only: never
 // in an address, a log line, an error or the audit log. Redirects are not
 // followed, and each request is bounded in time and size. Nothing is retried: a
-// retry costs quota.
+// retry costs quota. Only another model is tried: down from the stronger one,
+// or the shipped one in place of a refused choice (T3-08), within the budget of
+// requests if one is set.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -45,8 +47,13 @@ class GeminiClient implements LlmProvider {
     HttpClientAdapter? adapter,
     Logger? logger,
     this.timeout = const Duration(seconds: 60),
+    this.fullerTimeout = const Duration(seconds: 20),
     this.maxBytes = _maxAnswerBytes,
-  }) : _log = logger ?? Logger(),
+    int? maxRequests,
+    Set<String>? refused,
+  }) : _left = maxRequests,
+       _refused = refused ?? {},
+       _log = logger ?? Logger(),
        _dio = Dio(
          BaseOptions(
            baseUrl: _baseUrl,
@@ -67,7 +74,16 @@ class GeminiClient implements LlmProvider {
 
   /// For a whole request, from sending to the last byte.
   final Duration timeout;
+
+  /// The same for the stronger model, before the step down from it (T3-08).
+  final Duration fullerTimeout;
   final int maxBytes;
+
+  /// Requests that count against a quota still allowed; null: no limit.
+  int? _left;
+
+  /// Chosen models the service refused; the shipped one is asked instead.
+  final Set<String> _refused;
 
   LlmParams get _params => _guard.params;
 
@@ -123,24 +139,56 @@ class GeminiClient implements LlmProvider {
         },
       },
     };
-    // ponytail: a chosen model that is gone answers 400 or 404 here (rejected)
-    // and is only put back when the model list is next loaded (T3-02). T3-08
-    // should fall back to the shipped model.
-    for (final model in _guard.chain(fuller: fuller)) {
-      final result = await _call(
-        'generate',
-        model,
-        'generateContent',
-        body,
-        key,
-        _generated,
-        refId,
-      );
-      // Out of calls, by the app's count or by a 429: step down.
-      if (result case Err(error: LlmFailure.quota)) continue;
+    Future<Result<LlmReply<Map<String, dynamic>>>> ask(
+      String model, [
+      Duration? limit,
+    ]) => _call(
+      'generate',
+      model,
+      'generateContent',
+      body,
+      key,
+      _generated,
+      refId,
+      limit: limit,
+    );
+    Result<LlmReply<Map<String, dynamic>>> result = const Err(LlmFailure.quota);
+    final chain = _guard.chain(fuller: fuller);
+    for (final (i, chosen) in chain.indexed) {
+      final last = i == chain.length - 1;
+      final shipped = _guard.shippedFor(chosen);
+      var model = shipped != null && _refused.contains(chosen)
+          ? shipped
+          : chosen;
+      final limit = fuller && !last ? fullerTimeout : null;
+      var reply = await ask(model, limit);
+      // A chosen model the service refuses (400, 404): the shipped one, at once
+      // in the last role, else from the next question on.
+      if (reply case Err(error: LlmFailure.rejected)
+          when shipped != null && model != shipped) {
+        _refused.add(chosen);
+        if (last && _left != 0) reply = await ask(shipped);
+      }
+      result = reply;
+      if (reply case Err(:final error)) {
+        // Out of calls, by the app's count or by a 429: step down.
+        if (error == LlmFailure.quota) continue;
+        // So does a stronger model that fails or is refused.
+        if (!last &&
+            _left != 0 &&
+            (error == LlmFailure.server ||
+                error == LlmFailure.network ||
+                error == LlmFailure.rejected)) {
+          continue;
+        }
+      }
+      // The last model of a fuller answer is the normal one.
+      if (reply case Ok(:final value) when fuller && last) {
+        return Ok(LlmReply(value.value, value.model, fellBack: true));
+      }
       return result;
     }
-    return const Err(LlmFailure.quota);
+    return result;
   });
 
   @override
@@ -152,6 +200,10 @@ class GeminiClient implements LlmProvider {
   }) => _safely('embed', () async {
     if (texts.isEmpty || texts.length > maxEmbedTexts) {
       return const Err(LlmFailure.rejected);
+    }
+    // Under a budget the last request is kept for the answer.
+    if (_left case final left? when left < 2) {
+      return const Err(LlmFailure.quota);
     }
     final (key, noKey) = await _key();
     if (key == null) return Err(noKey!);
@@ -197,16 +249,20 @@ class GeminiClient implements LlmProvider {
     Map<String, Object?> body,
     String key,
     _Parsed<T> Function(Map<String, dynamic> json) parse,
-    String? refId,
-  ) async {
+    String? refId, {
+    Duration? limit,
+  }) async {
     final text = jsonEncode(body);
+    if (_left == 0) return const Err(LlmFailure.quota);
     final day = await _guard.reserve(model, request: text, refId: refId);
     if (day == null) return const Err(LlmFailure.quota);
+    if (_left case final left?) _left = left - 1;
     final answer = await _send(
       'POST',
       'models/$model:$method',
       key,
       body: text,
+      limit: limit,
     );
     var failure = answer.failure;
     final json = failure == null ? _object(answer.text!) : null;
@@ -252,6 +308,7 @@ class GeminiClient implements LlmProvider {
     String key, {
     String? body,
     Map<String, String>? query,
+    Duration? limit,
   }) async {
     final cancel = CancelToken();
     Future<_Answer> exchange() async {
@@ -288,7 +345,7 @@ class GeminiClient implements LlmProvider {
     }
 
     try {
-      return await exchange().timeout(timeout);
+      return await exchange().timeout(limit ?? timeout);
     } catch (_) {
       // The error is dropped unread: it may quote the request.
       return (status: null, text: null, failure: LlmFailure.network);

@@ -281,6 +281,82 @@ void main() {
     expect(net.requests.last.uri.pathSegments.last, '$lite:generateContent');
   });
 
+  test('O-02 a silent stronger model is left sooner', () async {
+    final net = FakeAdapter([
+      () => Completer<ResponseBody>().future,
+      answer(200, fixture('generate_ok')),
+    ]);
+    final llm = GeminiClient(
+      guard: guard(),
+      readKey: () async => key,
+      adapter: net,
+      logger: Logger(sink: lines.add),
+      fullerTimeout: const Duration(milliseconds: 100),
+    );
+    final reply = replyOf(await ask(llm, fuller: true));
+    expect((reply.model, reply.fellBack), (lite, true));
+    expect(llm.timeout, const Duration(seconds: 60));
+    expect(
+      GeminiClient(guard: guard(), readKey: () async => key).fullerTimeout,
+      const Duration(seconds: 20),
+    );
+  });
+
+  test('O-02 a refused choice falls back to the shipped model', () async {
+    final quota = QuotaGuard(
+      db,
+      params: LlmParams.fromJson({
+        ...shipped(),
+        'flash_lite_model': {'v': 'gemini-1.0-flash-lite'},
+        'flash_model': {'v': 'gemini-1.0-flash'},
+      }),
+      paramVersion: 1,
+      shippedLite: lite,
+      shippedFlash: flash,
+    );
+    final net = FakeAdapter([
+      answer(404, fixture('error_404')),
+      answer(400, '{}'),
+      answer(200, fixture('generate_ok')),
+      answer(200, fixture('generate_ok')),
+    ]);
+    final llm = client(net, quota: quota);
+
+    // Down from the stronger one, then the shipped one in the last role.
+    expect(replyOf(await ask(llm, fuller: true)).model, lite);
+    // Neither refused choice is asked again; the stronger role has its
+    // shipped model.
+    expect(replyOf(await ask(llm, fuller: true)).model, flash);
+    expect(net.requests.map((r) => r.uri.pathSegments.last.split(':').first), [
+      'gemini-1.0-flash',
+      'gemini-1.0-flash-lite',
+      lite,
+      flash,
+    ]);
+  });
+
+  test('O-02 a budget of requests is never passed', () async {
+    final net = FakeAdapter([
+      answer(503, fixture('error_503')),
+      answer(503, fixture('error_503')),
+    ]);
+    final llm = GeminiClient(
+      guard: guard(),
+      readKey: () async => key,
+      adapter: net,
+      logger: Logger(sink: lines.add),
+      maxRequests: 2,
+    );
+
+    expect(failureOf(await ask(llm, fuller: true)), LlmFailure.server);
+    expect(failureOf(await ask(llm)), LlmFailure.quota);
+    expect(
+      failureOf(await llm.embed(['x'], use: EmbedUse.query)),
+      LlmFailure.quota,
+    );
+    expect(net.requests, hasLength(2));
+  });
+
   test('O-06 soft budgets stop requests before they are sent', () async {
     final quota = guard(liteBudget: 2, flashBudget: 1);
     final net = FakeAdapter([

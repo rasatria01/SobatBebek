@@ -3,7 +3,11 @@
 // or not the app can judge the case. What is not ticked stays unasked, not "no".
 // What a message seemed to say (M-03) comes ticked, with the vet message above:
 // the case takes it only once the farmer saves it. A death it mentioned has no
-// box: the farmer is asked to record the count, which the gate reads.
+// box: the farmer is asked to record the count, which the gate reads. While red
+// flags of the chat hold advice back for the cohort (O-02), they come ticked
+// however the screen was reached, and saving with nothing ticked says that none
+// of them is so. Only the holds shown here end with a save. One of a sudden
+// death, which has no box, waits for a death count too. Backing out keeps all.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +44,9 @@ class _SignsScreenState extends ConsumerState<SignsScreen> {
   late final _picked = widget.suggested.where(_signs.contains).toSet();
   bool _busy = false;
 
+  /// The holds shown, their flags ticked once.
+  final _shown = <String>{};
+
   /// Set once a report failed: whether it was not even saved.
   bool? _unsaved;
 
@@ -47,12 +54,18 @@ class _SignsScreenState extends ConsumerState<SignsScreen> {
     setState(() => _busy = true);
     bool? told(RedFlag sign) => _picked.contains(sign) ? true : null;
     try {
-      await ref.read(caseControllerProvider).reportSigns(widget.caseId, (
-        nerve: told(RedFlag.nerve),
-        bleeding: told(RedFlag.bleeding),
-        breathing: told(RedFlag.breathing),
-        asksForTreatment: told(RedFlag.asksForTreatment),
-      ));
+      await ref
+          .read(caseControllerProvider)
+          .reportSigns(
+            widget.caseId,
+            (
+              nerve: told(RedFlag.nerve),
+              bleeding: told(RedFlag.bleeding),
+              breathing: told(RedFlag.breathing),
+              asksForTreatment: told(RedFlag.asksForTreatment),
+            ),
+            shown: {..._shown},
+          );
       // The case now shows its referral.
       if (mounted) context.pop();
       return;
@@ -77,23 +90,48 @@ class _SignsScreenState extends ConsumerState<SignsScreen> {
       );
     }
     // Not read, the vet message and the words still stand.
-    final cohortId = widget.suggested.contains(RedFlag.suddenDeath)
-        ? ref.watch(caseViewProvider(widget.caseId)).value?.row.cohortId
-        : null;
+    final cohortId = ref
+        .watch(casesProvider(null))
+        .value
+        ?.where((c) => c.id == widget.caseId)
+        .firstOrNull
+        ?.cohortId;
+    final holds = [
+      for (final h in ref.watch(holdsProvider).value ?? const <Hold>[])
+        if (cohortId != null && h.cohortId == cohortId) h,
+    ];
+    final held = holds.isNotEmpty;
+    final suggested = {...widget.suggested, for (final h in holds) ...h.flags};
+    for (final h in holds) {
+      if (_shown.add(h.id)) _picked.addAll(h.flags.where(_signs.contains));
+    }
+    final awaiting = holds.any((h) => h.awaitsDeaths);
+    // "Nothing ticked" answers a hold only if every flag of it has a box.
+    final allTickable = holds.every((h) => h.flags.every(_signs.contains));
+    // A save with nothing ticked must have a hold it can end.
+    final ends = holds.any((h) => !h.awaitsDeaths);
     return FormScaffold(
       title: l10n.signsReport,
       buttonLabel: l10n.signsSend,
-      onPressed: _busy || _picked.isEmpty ? null : _send,
+      onPressed: _busy || _picked.isEmpty && !ends ? null : _send,
       children: [
-        if (widget.suggested.isNotEmpty) ...[
+        if (suggested.isNotEmpty) ...[
           VetCard([l10n.referralMessage]),
           const SizedBox(height: 12),
         ],
-        if (widget.suggested.any(_signs.contains)) ...[
+        if (suggested.any(_signs.contains)) ...[
           Text(l10n.signsSuggested),
           const SizedBox(height: 12),
         ],
-        if (widget.suggested.contains(RedFlag.suddenDeath)) ...[
+        if (held && allTickable) ...[
+          Text(l10n.signsNoneHint),
+          const SizedBox(height: 12),
+        ],
+        if (awaiting) ...[
+          Text(l10n.signsDeathsFirst),
+          const SizedBox(height: 12),
+        ],
+        if (suggested.contains(RedFlag.suddenDeath)) ...[
           Text(l10n.signsDeathFound),
           if (cohortId != null)
             OutlinedButton(

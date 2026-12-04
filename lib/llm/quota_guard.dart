@@ -30,6 +30,8 @@ class QuotaGuard {
     required this.params,
     required this.paramVersion,
     this.forcedExhausted = false,
+    this.shippedLite,
+    this.shippedFlash,
   });
 
   final AppDatabase _db;
@@ -40,6 +42,21 @@ class QuotaGuard {
 
   /// Counts every model as used up, to check the app without one.
   final bool forcedExhausted;
+
+  /// The shipped models of the two answer roles, to fall back on when a chosen
+  /// one is refused (T3-08); null: no fallback.
+  final String? shippedLite;
+  final String? shippedFlash;
+
+  /// The shipped model of the role [model] was chosen for, if it is another.
+  String? shippedFor(String model) {
+    final shipped = model == params.flashLiteModel
+        ? shippedLite
+        : model == params.flashModel
+        ? shippedFlash
+        : null;
+    return shipped == model ? null : shipped;
+  }
 
   /// The models to try for an answer, strongest first. Never upwards: the
   /// stronger model's few calls are only spent when asked for.
@@ -166,9 +183,10 @@ class QuotaGuard {
       _hasLeft(model, await _row(await _farm(), _today(), model));
 
   bool _hasLeft(String model, LlmUsage? row) {
+    final flash = model == params.flashModel || model == shippedFlash;
+    final lite = model == params.flashLiteModel || model == shippedLite;
     if (forcedExhausted ||
-        params.saving &&
-            (model == params.flashModel || model == params.embeddingModel)) {
+        params.saving && (flash || model == params.embeddingModel)) {
       return false;
     }
     // ponytail: any 429 closes the model until Pacific midnight, so a
@@ -176,9 +194,9 @@ class QuotaGuard {
     // whether its body tells the two apart is still unknown.
     if ((row?.errors429 ?? 0) > 0) return false;
     // The embedding model has no soft budget; only a 429 stops it.
-    final budget = model == params.flashLiteModel
+    final budget = lite
         ? params.flashLiteBudget
-        : model == params.flashModel
+        : flash
         ? params.flashBudget
         : null;
     return budget == null || (row?.calls ?? 0) < budget;

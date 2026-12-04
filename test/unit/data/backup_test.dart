@@ -120,7 +120,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 7,
+    int schema = 8,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -169,7 +169,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 7,
+      'schema_version': 8,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -283,7 +283,7 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 7);
+    expect(version.data.values.single, 8);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -515,7 +515,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 8)}),
+        () => with_({manifestEntry: manifest(schema: 9)}),
         BackupProblem.newer,
       ),
       'a newer format': (
@@ -817,7 +817,7 @@ void main() {
     for (final MapEntry(key: name, value: change) in {
       'facts of another shape': "UPDATE extraction SET json = '{}'",
       'facts that are not JSON': "UPDATE extraction SET json = 'x'",
-      'an unknown role': "UPDATE message SET role = 'app'",
+      'an unknown role': "UPDATE message SET role = 'x'",
       'facts of no message': "UPDATE extraction SET message_id = 'none'",
     }.entries) {
       test('refuses $name', () async {
@@ -843,6 +843,37 @@ void main() {
         expect(jsonDecode(row.json!), jsonDecode(facts));
       },
     );
+
+    test('O-02 shows no reply of the app that a file holds', () async {
+      final bytes = await tampered(
+        "UPDATE message SET role = 'app', text = 'Telur turun'",
+      );
+      await (await prepare(bytes)).apply(db);
+      final message = (await db.messageDao.all()).single;
+      expect((message.role, message.body), (MessageRole.app, null));
+    });
+
+    test('R4 O-02 a hold comes back in force', () async {
+      final bytes = await tampered(
+        "UPDATE message SET role = 'vet', text = NULL, "
+        "held_signs = '[\"nerve\"]'",
+      );
+      await (await prepare(bytes)).apply(db);
+      final message = (await db.messageDao.all()).single;
+      expect((message.heldSigns, message.releasedAt), ('["nerve"]', null));
+    });
+
+    for (final (name, change) in [
+      ('flags that are none', "role = 'vet', held_signs = '[]'"),
+      ('an unknown flag', "role = 'vet', held_signs = '[\"x\"]'"),
+      ('a hold of a farmer message', "held_signs = '[\"nerve\"]'"),
+      ('a hold of no cohort', "role = 'vet', cohort_id = 'none'"),
+    ]) {
+      test('R4 O-02 refuses $name', () async {
+        final bytes = await tampered('UPDATE message SET $change');
+        await expectLater(prepare(bytes), throwsA(isA<BackupException>()));
+      });
+    }
 
     test('clears a message longer than the app writes', () async {
       final bytes = await tampered(

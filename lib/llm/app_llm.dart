@@ -12,14 +12,18 @@ import 'quota_guard.dart';
 const apiKeyName = 'gemini_api_key';
 
 /// [adapter] replaces the network in tests. [key] is a pasted key that is not
-/// stored yet, to be tested.
+/// stored yet, to be tested. [maxRequests] and [refused] as in [GeminiClient].
 LlmProvider appLlm(
   QuotaGuard guard, {
   HttpClientAdapter? adapter,
   String? key,
+  int? maxRequests,
+  Set<String>? refused,
 }) => GeminiClient(
   guard: guard,
   adapter: adapter,
+  maxRequests: maxRequests,
+  refused: refused,
   readKey: () async =>
       key ?? await const FlutterSecureStorage().read(key: apiKeyName),
 );

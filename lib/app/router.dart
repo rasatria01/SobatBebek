@@ -5,6 +5,7 @@ import '../domain/reasoning/param_edit.dart';
 import '../domain/reasoning/red_flags.dart';
 import '../features/backup/backup_screen.dart';
 import '../features/case/case_screen.dart';
+import '../features/chat/chat_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/decisions/decision_screen.dart';
@@ -32,6 +33,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SettingsScreen(),
           ),
           GoRoute(path: 'ai', builder: (context, state) => const AiScreen()),
+          GoRoute(
+            path: 'chat',
+            builder: (context, state) => const ChatScreen(),
+          ),
           GoRoute(
             path: 'expert',
             builder: (context, state) => const ExpertScreen(),
