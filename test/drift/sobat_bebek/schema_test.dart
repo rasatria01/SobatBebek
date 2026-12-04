@@ -12,12 +12,12 @@ import 'generated/schema.dart';
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
 
-  test('a fresh install creates exactly the committed v6 snapshot', () async {
+  test('a fresh install creates exactly the committed v7 snapshot', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     // Fails if the tables changed without a new schema version and snapshot.
-    expect(db.schemaVersion, 6);
-    await verifier.migrateAndValidate(db, 6);
+    expect(db.schemaVersion, 7);
+    await verifier.migrateAndValidate(db, 7);
   });
 
   const farm =
@@ -29,7 +29,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     final row = (await db.farmDao.current())!;
     expect(
@@ -48,7 +48,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 1');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
   });
 
   test('R3 v2 to v5 keeps the data and adds the empty case tables', () async {
@@ -57,7 +57,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET reminder_minute = 600');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     expect((await db.farmDao.current())!.reminderMinute, 600);
     for (final table in <TableInfo<Table, Object?>>[
@@ -77,7 +77,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 2');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
   });
 
   test('R2 v3 to v4 keeps the data and adds an unset feed price', () async {
@@ -86,7 +86,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET egg_price_rp = 2000');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     final row = (await db.farmDao.current())!;
     expect((row.eggPriceRp, row.feedPriceRp), (2000, null));
@@ -103,7 +103,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 3');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
   });
 
   test('O-06 v4 to v5 keeps the farm and adds the usage table', () async {
@@ -111,7 +111,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.llmUsageDao.all(), isEmpty);
@@ -134,7 +134,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 4');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
   });
 
   test('M-03 v5 to v6 keeps the farm and adds the message tables', () async {
@@ -142,7 +142,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.select(db.messages).get(), isEmpty);
@@ -168,6 +168,113 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 5');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
+  });
+
+  test('M4 v6 to v7 keeps the farm and adds the document store', () async {
+    final old = await verifier.schemaAt(6);
+    old.rawDatabase.execute(farm);
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+
+    expect((await db.farmDao.current())!.name, 'Uji');
+    expect(await db.kbUserSourceDao.all(), isEmpty);
+    expect(await db.kbUserChunkDao.all(), isEmpty);
+    const at = "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'";
+    await db.customStatement(
+      'INSERT INTO kb_user_source '
+      '(id, farm_id, created_at, updated_at, title, origin) '
+      "VALUES ('s', 'f', $at, 'Catatan', 'text')",
+    );
+    String chunk(String id, int ordinal, String embedding, int excluded) =>
+        'INSERT INTO kb_user_chunk (id, farm_id, created_at, updated_at, '
+        'source_id, ordinal, title, heading, text, topics, synonyms, hash, '
+        'embedding, embed_model, excluded_from_answers) '
+        "VALUES ('$id', 'f', $at, 's', $ordinal, 't', 'h', 'x', '', '', '$id', "
+        '$embedding, $excluded)';
+    Future<int> indexed() async =>
+        (await db
+                .customSelect('SELECT count(*) AS n FROM kb_user_fts')
+                .getSingle())
+            .read<int>('n');
+
+    await db.customStatement(chunk('a', 1, 'NULL, NULL', 0));
+    await db.customStatement(chunk('b', 2, 'NULL, NULL', 1));
+    expect(await indexed(), 1);
+    // An excluded chunk has no vector, a vector names its model, one chunk a
+    // place.
+    for (final refused in [
+      chunk('c', 3, "x'00000000', 'm'", 1),
+      chunk('c', 3, "x'00000000', NULL", 0),
+      chunk('c', 1, 'NULL, NULL', 0),
+    ]) {
+      await expectLater(db.customStatement(refused), throwsA(anything));
+    }
+    // Nothing is replaced, which would leave an entry behind in the index.
+    for (final replacing in [
+      chunk('a', 3, 'NULL, NULL', 0),
+      chunk('c', 1, 'NULL, NULL', 0),
+    ]) {
+      await expectLater(
+        db.customStatement(
+          replacing.replaceFirst('INSERT', 'INSERT OR REPLACE'),
+        ),
+        throwsA(anything),
+      );
+    }
+    for (final change in [
+      "ordinal = 1 WHERE id = 'b'",
+      "id = 'a' WHERE id = 'b'",
+      "rid = (SELECT rid FROM kb_user_chunk WHERE id = 'a') WHERE id = 'b'",
+    ]) {
+      await expectLater(
+        db.customStatement('UPDATE OR REPLACE kb_user_chunk SET $change'),
+        throwsA(anything),
+      );
+    }
+    expect(await db.kbUserChunkDao.all(), hasLength(2));
+    // Each entry is under its chunk's rid, also after VACUUM.
+    await db.customStatement('VACUUM');
+    Future<List<String>> entries() async => [
+      for (final row
+          in await db
+              .customSelect(
+                'SELECT c.id FROM kb_user_fts JOIN kb_user_chunk c '
+                'ON c.rid = kb_user_fts.rowid ORDER BY c.id',
+              )
+              .get())
+        row.read<String>('id'),
+    ];
+    expect(await entries(), ['a']);
+    // Storing a vector leaves the index as it is.
+    await db.customStatement('DELETE FROM kb_user_fts');
+    await db.customStatement(
+      "UPDATE kb_user_chunk SET embedding = x'00000000', embed_model = 'm' "
+      "WHERE id = 'a'",
+    );
+    expect(await indexed(), 0);
+    await db.customStatement("UPDATE kb_user_chunk SET text = 'y'");
+    expect(await entries(), ['a']);
+
+    // The index follows an edit, a soft delete and a removal.
+    await db.customStatement(
+      "UPDATE kb_user_chunk SET excluded_from_answers = 0 WHERE id = 'b'",
+    );
+    expect(await indexed(), 2);
+    await db.customStatement(
+      "UPDATE kb_user_chunk SET deleted_at = updated_at WHERE id = 'b'",
+    );
+    expect(await indexed(), 1);
+    await db.customStatement("DELETE FROM kb_user_chunk WHERE id = 'a'");
+    expect(await indexed(), 0);
+  });
+
+  test('M4 a v7 step another connection already ran is skipped', () async {
+    final old = await verifier.schemaAt(7);
+    old.rawDatabase.execute('PRAGMA user_version = 6');
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
   });
 }

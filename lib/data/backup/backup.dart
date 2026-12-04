@@ -20,6 +20,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../background/reminders.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
+import '../../domain/kb/chunker.dart';
 import '../../domain/reasoning/param_edit.dart';
 import '../../domain/record_types.dart';
 import '../../domain/safety/blocklist.dart';
@@ -295,6 +296,8 @@ Future<void> _copyRows(AppDatabase clean, File staged) async {
   await clean.customStatement('ATTACH DATABASE ? AS src', [staged.path]);
   await clean.transaction(() async {
     for (final table in clean.allTables) {
+      // A full-text index is not copied: its triggers fill it from the rows.
+      if (table is VirtualTableInfo) continue;
       final name = table.actualTableName;
       final found = await clean
           .customSelect(
@@ -365,6 +368,8 @@ Future<({String farmName, int cohorts, int records})> _verify(
     checkEdited(row.kind, row.version, row.json, base);
     parseParams(row.kind, row.version, row.json, blocklist: blocklist);
   }
+  // M4: the farmer's documents are scanned again, as at import.
+  await _rescanDocuments(clean, blocklist);
   // The stored JSON that only screens read.
   for (final record in await clean.dailyRecordDao.all()) {
     confirmedFlags(record);
@@ -391,6 +396,59 @@ Future<({String farmName, int cohorts, int records})> _verify(
     cohorts: (await clean.cohortDao.all()).length,
     records: (await clean.dailyRecordDao.all()).length,
   );
+}
+
+/// Hard rule 3: a chunk the scan hits, or of a document whose description it
+/// hits, or on either side of a cut a blocked phrase runs over, is kept but
+/// excluded from answers. It is not refused, so that a newer blocklist cannot
+/// make an old backup unrestorable.
+Future<void> _rescanDocuments(AppDatabase clean, Blocklist blocklist) async {
+  bool hit(List<String?> fields) =>
+      fields.any((f) => f != null && blocklist.isBlocked(f));
+  final refused = {
+    for (final s in await clean.select(clean.kbUserSources).get())
+      if (hit([s.title, s.publisher, s.year])) s.id,
+  };
+  final chunks =
+      await (clean.select(clean.kbUserChunks)..orderBy([
+            (t) => OrderingTerm(expression: t.sourceId),
+            (t) => OrderingTerm(expression: t.ordinal),
+          ]))
+          .get();
+  final hits = {
+    for (final c in chunks)
+      if (refused.contains(c.sourceId) ||
+          hit([c.title, c.heading, c.body, c.synonyms, c.topics]))
+        c.rid,
+  };
+  final live = [
+    for (final c in chunks)
+      if (c.deletedAt == null) c,
+  ];
+  for (var i = 1; i < live.length; i++) {
+    final first = live[i - 1], second = live[i];
+    if (first.sourceId == second.sourceId &&
+        blockedAcrossChunks(
+          (heading: first.heading, text: first.body),
+          (heading: second.heading, text: second.body),
+          blocklist,
+        )) {
+      hits.addAll([first.rid, second.rid]);
+    }
+  }
+  for (final c in chunks) {
+    if (c.excludedFromAnswers || !hits.contains(c.rid)) continue;
+    await (clean.update(
+      clean.kbUserChunks,
+    )..where((t) => t.rid.equals(c.rid))).write(
+      KbUserChunksCompanion(
+        excludedFromAnswers: const Value(true),
+        embedding: const Value(null),
+        embedModel: const Value(null),
+        updatedAt: Value(clean.clock.nowUtc()),
+      ),
+    );
+  }
 }
 
 // Top level for the same reason as [_write]; waiting for a lock blocks.

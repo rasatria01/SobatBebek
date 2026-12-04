@@ -1,0 +1,61 @@
+import '../tables.dart';
+
+-- M4 (T3-06, schema v7): the full-text index of the farmer's documents. Derived
+-- from kb_user_chunk and kept by the triggers below, so it is never written
+-- directly, and a restore rebuilds it as the chunks are copied in. As in the
+-- shipped base it holds only live chunks that may be answered from.
+CREATE VIRTUAL TABLE kb_user_fts USING fts5 (
+  title, heading, text, synonyms, tokenize = 'unicode61 remove_diacritics 2'
+);
+
+-- INSERT OR REPLACE and UPDATE OR REPLACE remove the conflicting row without
+-- firing delete triggers, which would leave its entry in the index, so every
+-- such conflict is refused up front.
+CREATE TRIGGER kb_user_chunk_no_replace BEFORE INSERT ON kb_user_chunk
+WHEN EXISTS (
+  SELECT 1 FROM kb_user_chunk
+  WHERE rid = NEW.rid
+    OR id = NEW.id
+    OR (source_id = NEW.source_id AND ordinal = NEW.ordinal
+      AND deleted_at IS NULL AND NEW.deleted_at IS NULL)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'kb_user_chunk rows cannot be replaced');
+END;
+
+CREATE TRIGGER kb_user_chunk_no_replacing_update
+BEFORE UPDATE OF rid, id, source_id, ordinal, deleted_at ON kb_user_chunk
+WHEN EXISTS (
+  SELECT 1 FROM kb_user_chunk
+  WHERE rid <> OLD.rid
+    AND (rid = NEW.rid
+      OR id = NEW.id
+      OR (source_id = NEW.source_id AND ordinal = NEW.ordinal
+        AND deleted_at IS NULL AND NEW.deleted_at IS NULL))
+)
+BEGIN
+  SELECT RAISE(ABORT, 'kb_user_chunk rows cannot be replaced');
+END;
+
+CREATE TRIGGER kb_user_chunk_indexed AFTER INSERT ON kb_user_chunk
+BEGIN
+  INSERT INTO kb_user_fts (rowid, title, heading, text, synonyms)
+  SELECT NEW.rid, NEW.title, NEW.heading, NEW.text, NEW.synonyms
+  WHERE NEW.excluded_from_answers = 0 AND NEW.deleted_at IS NULL;
+END;
+
+-- Only for what the index holds or depends on: storing a vector leaves it.
+CREATE TRIGGER kb_user_chunk_reindexed
+AFTER UPDATE OF rid, title, heading, text, synonyms, excluded_from_answers,
+  deleted_at ON kb_user_chunk
+BEGIN
+  DELETE FROM kb_user_fts WHERE rowid = OLD.rid;
+  INSERT INTO kb_user_fts (rowid, title, heading, text, synonyms)
+  SELECT NEW.rid, NEW.title, NEW.heading, NEW.text, NEW.synonyms
+  WHERE NEW.excluded_from_answers = 0 AND NEW.deleted_at IS NULL;
+END;
+
+CREATE TRIGGER kb_user_chunk_unindexed AFTER DELETE ON kb_user_chunk
+BEGIN
+  DELETE FROM kb_user_fts WHERE rowid = OLD.rid;
+END;

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "note": "M4 (T3-06): keyword searches over invented passages, with the shipped search and synonym parameters. Nothing here is copied from a real document. 'expect' lists every chunk the search gives, the best first; empty means it must give nothing.",
+  "documents": [
+    {
+      "id": "fx-lantai",
+      "title": "Lantai",
+      "body": "## Alas kandang\nAlas kandang yang basah membuat lantai becek dan berbau. Ganti sekam secara teratur agar itik nyaman."
+    },
+    {
+      "id": "fx-pakan",
+      "title": "Jadwal pakan",
+      "body": "## Waktu memberi pakan\nBerikan pakan pagi dan sore pada jam yang sama. Pakan yang diganti mendadak membuat telur turun."
+    },
+    {
+      "id": "fx-air",
+      "title": "Air minum",
+      "body": "## Tempat minum\nSediakan air minum bersih sepanjang hari di dekat naungan. Cuci wadah setiap pagi."
+    }
+  ],
+  "queries": [
+    { "q": "kenapa lantai kandange becek?", "expect": ["fx-lantai#1"] },
+    { "q": "pakan diganti mendadak, telurnya turun", "expect": ["fx-pakan#1"] },
+    { "q": "pakane diganti, endoge mudhun", "expect": ["fx-pakan#1"] },
+    { "q": "air minum untuk bebek saya", "expect": ["fx-air#1"] },
+    { "q": "sekam", "expect": ["fx-lantai#1"] },
+    { "q": "\"lantai\" AND (becek) NOT sekam*", "expect": ["fx-lantai#1"] },
+    { "q": "harga motor bekas di Semarang", "expect": [] },
+    { "q": "siapa juara sepak bola tahun ini", "expect": [] },
+    { "q": "pakan motor bekas", "expect": [] },
+    { "q": "apa kabar bebek saya hari ini", "expect": [] },
+    { "q": "yang dan di ke itu", "expect": [] },
+    { "q": "lampu", "expect": [] },
+    { "q": "?!... ()* \"\" -- :^", "expect": [] },
+    { "q": "", "expect": [] },
+    { "q": "NEAR(zzz yyy) OR text:qqq", "expect": [] }
+  ]
+}
