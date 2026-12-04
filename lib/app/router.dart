@@ -12,6 +12,8 @@ import '../features/decisions/decision_screen.dart';
 import '../features/expert_settings/edit_screen.dart';
 import '../features/expert_settings/expert_screen.dart';
 import '../features/import/import_screen.dart';
+import '../features/library/add_document_screen.dart';
+import '../features/library/library_screen.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
 import '../features/record/event_screen.dart';
@@ -33,6 +35,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SettingsScreen(),
           ),
           GoRoute(path: 'ai', builder: (context, state) => const AiScreen()),
+          GoRoute(
+            path: 'library',
+            builder: (context, state) => const LibraryScreen(),
+            routes: [
+              GoRoute(
+                path: 'add',
+                builder: (context, state) => const AddDocumentScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    DocumentScreen(state.pathParameters['id']!),
+              ),
+            ],
+          ),
           GoRoute(
             path: 'chat',
             builder: (context, state) => const ChatScreen(),

@@ -121,6 +121,57 @@ class Blocklist {
   );
   static final _basicLatin = RegExp(r'^[A-Za-z]$');
 
+  /// Whether imported [text], which may be ordinary prose with any typography,
+  /// holds what [find] cannot see through: an invisible character, a combining
+  /// mark, a private or unassigned one, or a letter from outside the Latin ones
+  /// it folds. A Greek symbol or a Roman numeral standing alone passes, as do the
+  /// ordinal signs of "25\u00BAC". Narrower than [hasForeignCharacter].
+  static bool hasLookalike(String text) {
+    if (_unseen.hasMatch(text)) return true;
+    final chars = [for (final r in text.runes) String.fromCharCode(r)];
+    bool letter(int i) =>
+        i >= 0 && i < chars.length && _letterLike.hasMatch(chars[i]);
+    for (final (i, char) in chars.indexed) {
+      if (!letter(i) || _basicLatin.hasMatch(char)) continue;
+      final rune = char.runes.first;
+      final plain =
+          _base.containsKey(char.toLowerCase().runes.first) ||
+          _otherLatin.contains(char) ||
+          rune >= 0xFB00 && rune <= 0xFB06 ||
+          rune >= 0xFF21 && rune <= 0xFF3A ||
+          rune >= 0xFF41 && rune <= 0xFF5A;
+      if (plain) continue;
+      if (char == '\u00AA' || char == '\u00BA') {
+        if (!letter(i + 1) || i > 0 && _digit.hasMatch(chars[i - 1])) continue;
+      } else if (_greekSymbols.contains(char) ||
+          rune >= 0x2160 && rune <= 0x2188) {
+        if (!letter(i - 1) && !letter(i + 1)) continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  static final _unseen = RegExp(
+    r'[\p{Cf}\p{M}\p{Co}\p{Cn}\u2800]',
+    unicode: true,
+  );
+  // Letters, Roman numerals and enclosed letters.
+  static final _letterLike = RegExp(
+    r'[\p{L}\u2160-\u2188\u249C-\u24E9\u{1F110}-\u{1F1FF}]',
+    unicode: true,
+  );
+  static final _digit = RegExp(r'\p{N}', unicode: true);
+  static const _otherLatin = '\u00C6\u00E6\u0152\u0153\u00DF\u02BC';
+  // Without those that look like a Latin letter.
+  static const _greekSymbols =
+      '\u03B1\u03B2\u03B3\u03B4\u03B5\u03B6\u03B7\u03B8\u03BA\u03BB\u03BC\u03C0\u03C1\u03C2'
+      '\u03C3\u03C4\u03C6\u03C7\u03C8\u03C9\u0393\u0394\u0398\u039B\u039E\u03A0\u03A3\u03A6'
+      '\u03A8\u03A9';
+
+  /// The scan of a document the farmer adds, and of what is shown of it.
+  bool refusesImported(String text) => isBlocked(text) || hasLookalike(text);
+
   static const _notAfterWord = r'(?<![\p{L}\p{N}])';
   static const _notBeforeWord = r'(?![\p{L}\p{N}])';
   // Doubled-word shorthand ("word2", "word2an"), then Indonesian and Javanese

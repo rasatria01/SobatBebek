@@ -535,7 +535,7 @@ class _Advice extends ConsumerWidget {
     contentPadding: EdgeInsets.zero,
     leading: const Icon(Icons.menu_book),
     title: Text(p.title),
-    subtitle: Text(_byline(p)),
+    subtitle: Text(_byline(AppLocalizations.of(context), p)),
     onTap: () => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -545,8 +545,13 @@ class _Advice extends ConsumerWidget {
   );
 }
 
-String _byline(Passage p) =>
-    [?p.publisher, ?p.year, if (p.heading.isNotEmpty) p.heading].join(' · ');
+String _byline(AppLocalizations l10n, Passage p) => [
+  // P-07: told apart from the shipped guides.
+  if (p.store == KbStoreKind.user) l10n.libraryFromYours,
+  ?p.publisher,
+  ?p.year,
+  if (p.heading.isNotEmpty) p.heading,
+].join(' · ');
 
 /// A passage as its document has it: reading matter, never the app's advice.
 class _Quote extends StatelessWidget {
@@ -568,7 +573,7 @@ class _Quote extends StatelessWidget {
           Text(l10n.chatQuoteNote, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           Text(p.title, style: theme.textTheme.titleSmall),
-          Text(_byline(p)),
+          Text(_byline(l10n, p)),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.only(left: 12),

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "note": "P-07 (T3-07): limits of a document added on the phone and the pace of its embedding queue. Chunk size and the free limits by the minute are in kb_v*.json.",
+  "max_pdf_bytes": { "v": 20971520, "source": "starting guess: a guide with pictures fits" },
+  "max_pages": { "v": 100, "source": "starting guess: longer than any extension guide expected" },
+  "max_text_runes": { "v": 300000, "source": "starting guess: about 100 full pages, and a queue of a few minutes" },
+  "max_field_runes": { "v": 120, "source": "starting guess: a title or a publisher on one or two lines" },
+  "max_photos": { "v": 10, "source": "starting guess: each photo is one request of the daily budget" },
+  "max_photo_bytes": { "v": 20971520, "source": "starting guess: a large phone photo; it is scaled down before it is sent" },
+  "max_photo_pixels": { "v": 64000000, "source": "starting guess: above the usual phone cameras; decoding takes 3 bytes or more a pixel" },
+  "photo_max_side": { "v": 2048, "source": "starting guess: small print of a page stays readable" },
+  "photo_jpeg_quality": { "v": 85, "source": "starting guess: no visible loss on text" },
+  "pdf_timeout_s": { "v": 60, "source": "starting guess: far longer than a guide of 100 pages should take" },
+  "min_page_words": { "v": 5, "source": "starting guess: a page with fewer has no usable text layer" },
+  "embed_requests_warning": { "v": 3, "source": "system design: warn before more than a few embedding requests" },
+  "embed_requests_per_run": { "v": 8, "source": "starting guess: at one request a minute, within the 10 minutes WorkManager allows a run" }
+}
