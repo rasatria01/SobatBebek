@@ -1,0 +1,22 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026). Replace with a real recording (S0-2).",
+  "models": [
+    {
+      "name": "models/gemini-3.5-flash-lite",
+      "version": "001",
+      "supportedGenerationMethods": [
+        "generateContent",
+        "countTokens"
+      ],
+      "displayName": "Gemini 3.5 Flash-Lite"
+    },
+    {
+      "name": "models/../../x?key=1",
+      "version": "001",
+      "supportedGenerationMethods": [
+        "generateContent"
+      ]
+    }
+  ],
+  "nextPageToken": "page-2"
+}

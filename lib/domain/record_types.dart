@@ -51,7 +51,8 @@ enum ParamKind implements Coded {
   weather('weather'),
   reminders('reminders'),
   plan('plan'),
-  learning('learning');
+  learning('learning'),
+  llm('llm');
 
   const ParamKind(this.code);
 

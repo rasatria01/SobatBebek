@@ -10993,6 +10993,661 @@ class LearningCountsCompanion extends UpdateCompanion<LearningCount> {
   }
 }
 
+class $LlmUsagesTable extends LlmUsages
+    with TableInfo<$LlmUsagesTable, LlmUsage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LlmUsagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, String> pacificDate =
+      GeneratedColumn<String>(
+        'pacific_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($LlmUsagesTable.$converterpacificDate);
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _callsMeta = const VerificationMeta('calls');
+  @override
+  late final GeneratedColumn<int> calls = GeneratedColumn<int>(
+    'calls',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tokensInMeta = const VerificationMeta(
+    'tokensIn',
+  );
+  @override
+  late final GeneratedColumn<int> tokensIn = GeneratedColumn<int>(
+    'tokens_in',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tokensOutMeta = const VerificationMeta(
+    'tokensOut',
+  );
+  @override
+  late final GeneratedColumn<int> tokensOut = GeneratedColumn<int>(
+    'tokens_out',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _errors429Meta = const VerificationMeta(
+    'errors429',
+  );
+  @override
+  late final GeneratedColumn<int> errors429 = GeneratedColumn<int>(
+    'errors_429',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    pacificDate,
+    model,
+    calls,
+    tokensIn,
+    tokensOut,
+    errors429,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'llm_usage';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LlmUsage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modelMeta);
+    }
+    if (data.containsKey('calls')) {
+      context.handle(
+        _callsMeta,
+        calls.isAcceptableOrUnknown(data['calls']!, _callsMeta),
+      );
+    }
+    if (data.containsKey('tokens_in')) {
+      context.handle(
+        _tokensInMeta,
+        tokensIn.isAcceptableOrUnknown(data['tokens_in']!, _tokensInMeta),
+      );
+    }
+    if (data.containsKey('tokens_out')) {
+      context.handle(
+        _tokensOutMeta,
+        tokensOut.isAcceptableOrUnknown(data['tokens_out']!, _tokensOutMeta),
+      );
+    }
+    if (data.containsKey('errors_429')) {
+      context.handle(
+        _errors429Meta,
+        errors429.isAcceptableOrUnknown(data['errors_429']!, _errors429Meta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LlmUsage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LlmUsage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      pacificDate: $LlmUsagesTable.$converterpacificDate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pacific_date'],
+        )!,
+      ),
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      )!,
+      calls: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}calls'],
+      )!,
+      tokensIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tokens_in'],
+      ),
+      tokensOut: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tokens_out'],
+      ),
+      errors429: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}errors_429'],
+      )!,
+    );
+  }
+
+  @override
+  $LlmUsagesTable createAlias(String alias) {
+    return $LlmUsagesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $converterpacificDate =
+      const LocalDateConverter();
+}
+
+class LlmUsage extends DataClass implements Insertable<LlmUsage> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final DateTime pacificDate;
+  final String model;
+  final int calls;
+  final int? tokensIn;
+  final int? tokensOut;
+  final int errors429;
+  const LlmUsage({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.pacificDate,
+    required this.model,
+    required this.calls,
+    this.tokensIn,
+    this.tokensOut,
+    required this.errors429,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    {
+      map['pacific_date'] = Variable<String>(
+        $LlmUsagesTable.$converterpacificDate.toSql(pacificDate),
+      );
+    }
+    map['model'] = Variable<String>(model);
+    map['calls'] = Variable<int>(calls);
+    if (!nullToAbsent || tokensIn != null) {
+      map['tokens_in'] = Variable<int>(tokensIn);
+    }
+    if (!nullToAbsent || tokensOut != null) {
+      map['tokens_out'] = Variable<int>(tokensOut);
+    }
+    map['errors_429'] = Variable<int>(errors429);
+    return map;
+  }
+
+  LlmUsagesCompanion toCompanion(bool nullToAbsent) {
+    return LlmUsagesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      pacificDate: Value(pacificDate),
+      model: Value(model),
+      calls: Value(calls),
+      tokensIn: tokensIn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tokensIn),
+      tokensOut: tokensOut == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tokensOut),
+      errors429: Value(errors429),
+    );
+  }
+
+  factory LlmUsage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LlmUsage(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      pacificDate: serializer.fromJson<DateTime>(json['pacificDate']),
+      model: serializer.fromJson<String>(json['model']),
+      calls: serializer.fromJson<int>(json['calls']),
+      tokensIn: serializer.fromJson<int?>(json['tokensIn']),
+      tokensOut: serializer.fromJson<int?>(json['tokensOut']),
+      errors429: serializer.fromJson<int>(json['errors429']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'pacificDate': serializer.toJson<DateTime>(pacificDate),
+      'model': serializer.toJson<String>(model),
+      'calls': serializer.toJson<int>(calls),
+      'tokensIn': serializer.toJson<int?>(tokensIn),
+      'tokensOut': serializer.toJson<int?>(tokensOut),
+      'errors429': serializer.toJson<int>(errors429),
+    };
+  }
+
+  LlmUsage copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? pacificDate,
+    String? model,
+    int? calls,
+    Value<int?> tokensIn = const Value.absent(),
+    Value<int?> tokensOut = const Value.absent(),
+    int? errors429,
+  }) => LlmUsage(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    pacificDate: pacificDate ?? this.pacificDate,
+    model: model ?? this.model,
+    calls: calls ?? this.calls,
+    tokensIn: tokensIn.present ? tokensIn.value : this.tokensIn,
+    tokensOut: tokensOut.present ? tokensOut.value : this.tokensOut,
+    errors429: errors429 ?? this.errors429,
+  );
+  LlmUsage copyWithCompanion(LlmUsagesCompanion data) {
+    return LlmUsage(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      pacificDate: data.pacificDate.present
+          ? data.pacificDate.value
+          : this.pacificDate,
+      model: data.model.present ? data.model.value : this.model,
+      calls: data.calls.present ? data.calls.value : this.calls,
+      tokensIn: data.tokensIn.present ? data.tokensIn.value : this.tokensIn,
+      tokensOut: data.tokensOut.present ? data.tokensOut.value : this.tokensOut,
+      errors429: data.errors429.present ? data.errors429.value : this.errors429,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LlmUsage(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('pacificDate: $pacificDate, ')
+          ..write('model: $model, ')
+          ..write('calls: $calls, ')
+          ..write('tokensIn: $tokensIn, ')
+          ..write('tokensOut: $tokensOut, ')
+          ..write('errors429: $errors429')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    pacificDate,
+    model,
+    calls,
+    tokensIn,
+    tokensOut,
+    errors429,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LlmUsage &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.pacificDate == this.pacificDate &&
+          other.model == this.model &&
+          other.calls == this.calls &&
+          other.tokensIn == this.tokensIn &&
+          other.tokensOut == this.tokensOut &&
+          other.errors429 == this.errors429);
+}
+
+class LlmUsagesCompanion extends UpdateCompanion<LlmUsage> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> pacificDate;
+  final Value<String> model;
+  final Value<int> calls;
+  final Value<int?> tokensIn;
+  final Value<int?> tokensOut;
+  final Value<int> errors429;
+  final Value<int> rowid;
+  const LlmUsagesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.pacificDate = const Value.absent(),
+    this.model = const Value.absent(),
+    this.calls = const Value.absent(),
+    this.tokensIn = const Value.absent(),
+    this.tokensOut = const Value.absent(),
+    this.errors429 = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LlmUsagesCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required DateTime pacificDate,
+    required String model,
+    this.calls = const Value.absent(),
+    this.tokensIn = const Value.absent(),
+    this.tokensOut = const Value.absent(),
+    this.errors429 = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       pacificDate = Value(pacificDate),
+       model = Value(model);
+  static Insertable<LlmUsage> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? pacificDate,
+    Expression<String>? model,
+    Expression<int>? calls,
+    Expression<int>? tokensIn,
+    Expression<int>? tokensOut,
+    Expression<int>? errors429,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (pacificDate != null) 'pacific_date': pacificDate,
+      if (model != null) 'model': model,
+      if (calls != null) 'calls': calls,
+      if (tokensIn != null) 'tokens_in': tokensIn,
+      if (tokensOut != null) 'tokens_out': tokensOut,
+      if (errors429 != null) 'errors_429': errors429,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LlmUsagesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? pacificDate,
+    Value<String>? model,
+    Value<int>? calls,
+    Value<int?>? tokensIn,
+    Value<int?>? tokensOut,
+    Value<int>? errors429,
+    Value<int>? rowid,
+  }) {
+    return LlmUsagesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      pacificDate: pacificDate ?? this.pacificDate,
+      model: model ?? this.model,
+      calls: calls ?? this.calls,
+      tokensIn: tokensIn ?? this.tokensIn,
+      tokensOut: tokensOut ?? this.tokensOut,
+      errors429: errors429 ?? this.errors429,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (pacificDate.present) {
+      map['pacific_date'] = Variable<String>(
+        $LlmUsagesTable.$converterpacificDate.toSql(pacificDate.value),
+      );
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (calls.present) {
+      map['calls'] = Variable<int>(calls.value);
+    }
+    if (tokensIn.present) {
+      map['tokens_in'] = Variable<int>(tokensIn.value);
+    }
+    if (tokensOut.present) {
+      map['tokens_out'] = Variable<int>(tokensOut.value);
+    }
+    if (errors429.present) {
+      map['errors_429'] = Variable<int>(errors429.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LlmUsagesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('pacificDate: $pacificDate, ')
+          ..write('model: $model, ')
+          ..write('calls: $calls, ')
+          ..write('tokensIn: $tokensIn, ')
+          ..write('tokensOut: $tokensOut, ')
+          ..write('errors429: $errors429, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11054,6 +11709,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DecisionsTable decisions = $DecisionsTable(this);
   late final $OutcomesTable outcomes = $OutcomesTable(this);
   late final $LearningCountsTable learningCounts = $LearningCountsTable(this);
+  late final $LlmUsagesTable llmUsages = $LlmUsagesTable(this);
   late final Index dailyRecordDay = Index(
     'daily_record_day',
     'CREATE UNIQUE INDEX daily_record_day ON daily_record (cohort_id, date) WHERE deleted_at IS NULL',
@@ -11085,6 +11741,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index outcomeCheck = Index(
     'outcome_check',
     'CREATE UNIQUE INDEX outcome_check ON outcome (decision_id, check_day) WHERE deleted_at IS NULL',
+  );
+  late final Index llmUsageDay = Index(
+    'llm_usage_day',
+    'CREATE UNIQUE INDEX llm_usage_day ON llm_usage (farm_id, pacific_date, model) WHERE deleted_at IS NULL',
   );
   late final Index learningCountPair = Index(
     'learning_count_pair',
@@ -11121,6 +11781,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     decisions,
     outcomes,
     learningCounts,
+    llmUsages,
     dailyRecordDay,
     weatherDailyDay,
     indicatorDailyDay,
@@ -11129,6 +11790,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recommendationRank,
     referralCase,
     outcomeCheck,
+    llmUsageDay,
     learningCountPair,
   ];
   @override
@@ -11515,6 +12177,24 @@ final class $$FarmsTableReferences
     ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_learningCountsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LlmUsagesTable, List<LlmUsage>>
+  _llmUsagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.llmUsages,
+    aliasName: 'farm__id__llm_usage__farm_id',
+  );
+
+  $$LlmUsagesTableProcessedTableManager get llmUsagesRefs {
+    final manager = $$LlmUsagesTableTableManager(
+      $_db,
+      $_db.llmUsages,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_llmUsagesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -11955,6 +12635,31 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
           }) => $$LearningCountsTableFilterComposer(
             $db: $db,
             $table: $db.learningCounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> llmUsagesRefs(
+    Expression<bool> Function($$LlmUsagesTableFilterComposer f) f,
+  ) {
+    final $$LlmUsagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.llmUsages,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LlmUsagesTableFilterComposer(
+            $db: $db,
+            $table: $db.llmUsages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12460,6 +13165,31 @@ class $$FarmsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> llmUsagesRefs<T extends Object>(
+    Expression<T> Function($$LlmUsagesTableAnnotationComposer a) f,
+  ) {
+    final $$LlmUsagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.llmUsages,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LlmUsagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.llmUsages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FarmsTableTableManager
@@ -12491,6 +13221,7 @@ class $$FarmsTableTableManager
             bool decisionsRefs,
             bool outcomesRefs,
             bool learningCountsRefs,
+            bool llmUsagesRefs,
           })
         > {
   $$FarmsTableTableManager(_$AppDatabase db, $FarmsTable table)
@@ -12589,6 +13320,7 @@ class $$FarmsTableTableManager
                 decisionsRefs = false,
                 outcomesRefs = false,
                 learningCountsRefs = false,
+                llmUsagesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -12608,6 +13340,7 @@ class $$FarmsTableTableManager
                     if (decisionsRefs) db.decisions,
                     if (outcomesRefs) db.outcomes,
                     if (learningCountsRefs) db.learningCounts,
+                    if (llmUsagesRefs) db.llmUsages,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -12900,6 +13633,26 @@ class $$FarmsTableTableManager
                           referencedColumn: 'farm_id',
                           typedResults: items,
                         ),
+                      if (llmUsagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          LlmUsage,
+                          $LlmUsagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._llmUsagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).llmUsagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -12936,6 +13689,7 @@ typedef $$FarmsTableProcessedTableManager =
         bool decisionsRefs,
         bool outcomesRefs,
         bool learningCountsRefs,
+        bool llmUsagesRefs,
       })
     >;
 typedef $$AuditEntriesTableCreateCompanionBuilder =
@@ -21348,6 +22102,437 @@ typedef $$LearningCountsTableProcessedTableManager =
       LearningCount,
       PrefetchHooks Function({bool farmId})
     >;
+typedef $$LlmUsagesTableCreateCompanionBuilder = LlmUsagesCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required DateTime pacificDate,
+  required String model,
+  Value<int> calls,
+  Value<int?> tokensIn,
+  Value<int?> tokensOut,
+  Value<int> errors429,
+  Value<int> rowid,
+});
+typedef $$LlmUsagesTableUpdateCompanionBuilder = LlmUsagesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<DateTime> pacificDate,
+  Value<String> model,
+  Value<int> calls,
+  Value<int?> tokensIn,
+  Value<int?> tokensOut,
+  Value<int> errors429,
+  Value<int> rowid,
+});
+
+final class $$LlmUsagesTableReferences
+    extends BaseReferences<_$AppDatabase, $LlmUsagesTable, LlmUsage> {
+  $$LlmUsagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('llm_usage__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LlmUsagesTableFilterComposer
+    extends Composer<_$AppDatabase, $LlmUsagesTable> {
+  $$LlmUsagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get pacificDate =>
+      $composableBuilder(
+        column: $table.pacificDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get calls => $composableBuilder(
+    column: $table.calls,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tokensIn => $composableBuilder(
+    column: $table.tokensIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tokensOut => $composableBuilder(
+    column: $table.tokensOut,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get errors429 => $composableBuilder(
+    column: $table.errors429,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LlmUsagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LlmUsagesTable> {
+  $$LlmUsagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pacificDate => $composableBuilder(
+    column: $table.pacificDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get calls => $composableBuilder(
+    column: $table.calls,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tokensIn => $composableBuilder(
+    column: $table.tokensIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tokensOut => $composableBuilder(
+    column: $table.tokensOut,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get errors429 => $composableBuilder(
+    column: $table.errors429,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LlmUsagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LlmUsagesTable> {
+  $$LlmUsagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, String> get pacificDate =>
+      $composableBuilder(
+        column: $table.pacificDate,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<int> get calls =>
+      $composableBuilder(column: $table.calls, builder: (column) => column);
+
+  GeneratedColumn<int> get tokensIn =>
+      $composableBuilder(column: $table.tokensIn, builder: (column) => column);
+
+  GeneratedColumn<int> get tokensOut =>
+      $composableBuilder(column: $table.tokensOut, builder: (column) => column);
+
+  GeneratedColumn<int> get errors429 =>
+      $composableBuilder(column: $table.errors429, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LlmUsagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LlmUsagesTable,
+          LlmUsage,
+          $$LlmUsagesTableFilterComposer,
+          $$LlmUsagesTableOrderingComposer,
+          $$LlmUsagesTableAnnotationComposer,
+          $$LlmUsagesTableCreateCompanionBuilder,
+          $$LlmUsagesTableUpdateCompanionBuilder,
+          (LlmUsage, $$LlmUsagesTableReferences),
+          LlmUsage,
+          PrefetchHooks Function({bool farmId})
+        > {
+  $$LlmUsagesTableTableManager(_$AppDatabase db, $LlmUsagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LlmUsagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LlmUsagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LlmUsagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> pacificDate = const Value.absent(),
+                Value<String> model = const Value.absent(),
+                Value<int> calls = const Value.absent(),
+                Value<int?> tokensIn = const Value.absent(),
+                Value<int?> tokensOut = const Value.absent(),
+                Value<int> errors429 = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LlmUsagesCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                pacificDate: pacificDate,
+                model: model,
+                calls: calls,
+                tokensIn: tokensIn,
+                tokensOut: tokensOut,
+                errors429: errors429,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required DateTime pacificDate,
+                required String model,
+                Value<int> calls = const Value.absent(),
+                Value<int?> tokensIn = const Value.absent(),
+                Value<int?> tokensOut = const Value.absent(),
+                Value<int> errors429 = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LlmUsagesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                pacificDate: pacificDate,
+                model: model,
+                calls: calls,
+                tokensIn: tokensIn,
+                tokensOut: tokensOut,
+                errors429: errors429,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LlmUsagesTable, LlmUsage>(table),
+                  $$LlmUsagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({farmId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (farmId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.farmId,
+                        referencedTable: $$LlmUsagesTableReferences
+                            ._farmIdTable(db),
+                        referencedColumn: $$LlmUsagesTableReferences
+                            ._farmIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LlmUsagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LlmUsagesTable,
+      LlmUsage,
+      $$LlmUsagesTableFilterComposer,
+      $$LlmUsagesTableOrderingComposer,
+      $$LlmUsagesTableAnnotationComposer,
+      $$LlmUsagesTableCreateCompanionBuilder,
+      $$LlmUsagesTableUpdateCompanionBuilder,
+      (LlmUsage, $$LlmUsagesTableReferences),
+      LlmUsage,
+      PrefetchHooks Function({bool farmId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -21384,4 +22569,6 @@ class $AppDatabaseManager {
       $$OutcomesTableTableManager(_db, _db.outcomes);
   $$LearningCountsTableTableManager get learningCounts =>
       $$LearningCountsTableTableManager(_db, _db.learningCounts);
+  $$LlmUsagesTableTableManager get llmUsages =>
+      $$LlmUsagesTableTableManager(_db, _db.llmUsages);
 }

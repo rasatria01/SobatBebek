@@ -8,12 +8,16 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 import 'package:sobat_bebek/domain/reasoning/voi.dart';
 import 'package:sobat_bebek/domain/orchestrator/case_pipeline.dart';
 import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/background/reminders.dart';
+import 'package:sobat_bebek/core/result.dart';
+import 'package:sobat_bebek/llm/app_llm.dart';
+import 'package:sobat_bebek/llm/quota_guard.dart';
 import 'package:sobat_bebek/core/app_version.dart';
 import 'package:sobat_bebek/data/backup/backup.dart';
 import 'package:sobat_bebek/data/backup/backup_format.dart';
@@ -29,6 +33,7 @@ import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../drift/sobat_bebek/generated/schema_v1.dart' as v1;
+import '../../support/llm_fake.dart';
 import '../../support/record_app.dart';
 
 void main() {
@@ -109,7 +114,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 4,
+    int schema = 5,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -158,7 +163,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 4,
+      'schema_version': 5,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -272,7 +277,7 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 4);
+    expect(version.data.values.single, 5);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -296,6 +301,76 @@ void main() {
     for (final bytes in entries.values) {
       expect(latin1.decode(bytes), isNot(contains(secret)));
     }
+  });
+
+  QuotaGuard quotaGuard() =>
+      QuotaGuard(db, params: shippedLlmParams(), paramVersion: 1);
+
+  test(
+    'O-06 no key in a backup, and its quota counts are not restored',
+    () async {
+      const key = 'TEST-ONLY-KEY-VALUE-12345';
+      FlutterSecureStorage.setMockInitialValues({apiKeyName: key});
+      final guard = quotaGuard();
+      final reply = await appLlm(
+        guard,
+        adapter: FakeAdapter([answer(429, fixture('error_429'))]),
+      ).generateJson(instruction: 'i', input: 't', schema: const {});
+      expect(reply, isA<Err<Object?>>());
+
+      final bytes = await export();
+      for (final entry in unzip(bytes).values) {
+        expect(latin1.decode(entry), isNot(contains(key)));
+      }
+
+      // Counts a file claims are dropped, here a model far past its budget, and
+      // this phone's counts of today stay as they are now.
+      final forged = await tampered('UPDATE llm_usage SET calls = 999999');
+      final flash = shippedLlmParams().flashModel;
+      await guard.reserve(flash, request: 'r');
+      // An earlier day is not kept.
+      await db.customStatement(
+        'INSERT INTO llm_usage (id, farm_id, created_at, updated_at, '
+        'pacific_date, model, calls) SELECT ?, id, created_at, updated_at, '
+        "'2026-03-01', 'm', 3 FROM farm",
+        [db.ids.next()],
+      );
+      final today = await guard.today();
+      await (await prepare(forged)).apply(db);
+
+      expect(await db.llmUsageDao.all(), unorderedEquals(today));
+      expect(today.map((r) => (r.calls, r.errors429)).toSet(), {
+        (1, 1),
+        (1, 0),
+      });
+      // The entries that came with the file; the one made after it is gone.
+      expect(await db.auditLogDao.ofKind(llmSendKind), hasLength(1));
+      expect(await db.auditLogDao.ofKind(llmCallKind), hasLength(1));
+    },
+  );
+
+  test('O-06 counts and the guard follow a restore of another farm', () async {
+    final otherDir = Directory('${dir.path}/other')..createSync();
+    final other = AppDatabase(
+      NativeDatabase(File('${otherDir.path}/sobat_bebek.sqlite')),
+      clock: const FixedClock(),
+    );
+    addTearDown(other.close);
+    final otherFarm = (await newFarm(other, diskParams())).farmId;
+    final backup = await exportBackup(other, appVersion: appVersion);
+
+    final guard = quotaGuard();
+    final lite = shippedLlmParams().flashLiteModel;
+    await guard.reserve(lite, request: 'r');
+    await (await prepare(backup)).apply(db);
+
+    expect((await db.farmDao.current())!.id, otherFarm);
+    final kept = (await guard.today()).single;
+    expect((kept.farmId, kept.model, kept.calls), (otherFarm, lite, 1));
+    // The same guard goes on counting.
+    expect(await guard.reserve(lite, request: 'r'), isNotNull);
+    await guard.record(payload: 'p', model: lite, day: kept.pacificDate);
+    expect((await guard.today()).single.calls, 2);
   });
 
   group('T1-13 a refused file leaves the data as it was', () {
@@ -349,7 +424,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 5)}),
+        () => with_({manifestEntry: manifest(schema: 6)}),
         BackupProblem.newer,
       ),
       'a newer format': (
