@@ -67,7 +67,7 @@ void main() {
       logger: Logger(sink: say),
     );
     final words = RedFlagWords.fromJson(
-      jsonDecode(File('assets/params/redflags_v2.json').readAsStringSync())
+      jsonDecode(File('assets/params/redflags_v3.json').readAsStringSync())
           as Map<String, dynamic>,
     );
 

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "provisional": true,
+  "note": "T3-09 extraction golden set (M-03). PROVISIONAL: every message here is INVENTED to show the format and exercise the runner. The gate is not measured until the owner's 50 real farmer messages replace them and 'provisional' is false. 'expect' has exactly the fields of the extraction schema.",
+  "cases": [
+    { "id": "x01", "message": "telur kandang A turun sudah 3 hari, pakannya kemarin diganti mendadak", "expect": { "intent": "report_problem", "symptoms": [], "red_flags": [], "cohort": "kandang A", "since_days": 3, "recent_changes": ["feed_sudden"] } },
+    { "id": "x02", "message": "bebekku lesu karo kurang gelem mangan wiwit wingi", "expect": { "intent": "report_problem", "symptoms": ["lethargy", "less_appetite"], "red_flags": [], "cohort": null, "since_days": 1, "recent_changes": [] } },
+    { "id": "x03", "message": "hari ini dapat 70 butir, retak 2", "expect": { "intent": "record_data", "symptoms": [], "red_flags": [], "cohort": null, "since_days": null, "recent_changes": [] } },
+    { "id": "x04", "message": "enaknya lampu kandang dinyalakan jam berapa ya?", "expect": { "intent": "ask_question", "symptoms": [], "red_flags": [], "cohort": null, "since_days": null, "recent_changes": [] } },
+    { "id": "x05", "message": "itik di kandang timur mencret, sudah seminggu, habis hujan deras", "expect": { "intent": "report_problem", "symptoms": ["diarrhoea"], "red_flags": [], "cohort": "kandang timur", "since_days": 7, "recent_changes": ["weather"] } },
+    { "id": "x06", "message": "ono sing gulune mlintir lan ora iso ngadeg", "expect": { "intent": "report_problem", "symptoms": [], "red_flags": ["nerve"], "cohort": null, "since_days": null, "recent_changes": [] } },
+    { "id": "x07", "message": "pagi-pagi sudah mati 4 ekor di kandang B", "expect": { "intent": "report_problem", "symptoms": [], "red_flags": ["sudden_death"], "cohort": "kandang B", "since_days": 0, "recent_changes": [] } },
+    { "id": "x08", "message": "bar tak pindah kandang, endoge dadi sithik", "expect": { "intent": "report_problem", "symptoms": [], "red_flags": [], "cohort": null, "since_days": null, "recent_changes": ["moved"] } },
+    { "id": "x09", "message": "bulunya kusam dan matanya keluar cairan, gak ada yang ngorok", "expect": { "intent": "report_problem", "symptoms": ["ruffled_feathers", "eye_or_nose_discharge"], "red_flags": [], "cohort": null, "since_days": null, "recent_changes": [] } },
+    { "id": "x10", "message": "selamat pagi pak", "expect": { "intent": "other", "symptoms": [], "red_flags": [], "cohort": null, "since_days": null, "recent_changes": [] } }
+  ]
+}

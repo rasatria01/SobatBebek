@@ -105,17 +105,29 @@ class AnswerRules {
 
 final _letters = RegExp('[a-z]+');
 
-/// Null if [draft] may be shown for [packet].
+/// Null if [draft] may be shown for [packet]. [explain] is told which rule a
+/// refused draft broke, quoting it where that helps.
 AnswerFault? checkAnswer(
   AnswerDraft draft,
   FactsPacket packet, {
   required AnswerRules rules,
   required Blocklist blocklist,
+  void Function(String detail)? explain,
 }) {
+  AnswerFault refuse(AnswerFault fault, String detail) {
+    explain?.call(detail);
+    return fault;
+  }
+
+  String field(int i) => i == 0 ? 'ringkasan' : 'penjelasan';
   final texts = [draft.summary, draft.explanation];
   if (draft.summary.runes.length > rules.maxSummary ||
       draft.explanation.runes.length > rules.maxExplanation) {
-    return AnswerFault.length;
+    return refuse(
+      AnswerFault.length,
+      'ringkasan ${draft.summary.runes.length} of ${rules.maxSummary}, '
+      'penjelasan ${draft.explanation.runes.length} of ${rules.maxExplanation}',
+    );
   }
 
   // The summary names the cohort and the cause; the explanation the signs, and
@@ -125,7 +137,12 @@ AnswerFault? checkAnswer(
     final seen = <String>{};
     for (final m in placeholderPattern.allMatches(text)) {
       final name = m[1]!;
-      if (!seen.add(name)) return AnswerFault.placeholder;
+      if (!seen.add(name)) {
+        return refuse(
+          AnswerFault.placeholder,
+          '{{$name}} twice in ${field(i)}',
+        );
+      }
       if (i == 0
           ? name == cohortKey || name == packet.cause
           : packet.signs.contains(name)) {
@@ -133,12 +150,20 @@ AnswerFault? checkAnswer(
       }
       final label = rules.numberLabels[name];
       if (i == 0 || label == null || !packet.slots.containsKey(name)) {
-        return AnswerFault.placeholder;
+        return refuse(
+          AnswerFault.placeholder,
+          '{{$name}} does not belong in ${field(i)}',
+        );
       }
       final sentence = RegExp(
         '(?<=^|\\. )${RegExp.escape('$label {{$name}}')}(?=\\.|\$)',
       );
-      if (!sentence.hasMatch(text)) return AnswerFault.placeholder;
+      if (!sentence.hasMatch(text)) {
+        return refuse(
+          AnswerFault.placeholder,
+          '{{$name}} is not the sentence "$label {{$name}}."',
+        );
+      }
       // The label is not the model's wording: the placeholder stands alone.
       explanation = explanation.replaceFirst(sentence, '{{$name}}');
     }
@@ -147,13 +172,22 @@ AnswerFault? checkAnswer(
   if (!draft.summary.contains('{{${packet.cause}}}') ||
       packet.signs.isNotEmpty &&
           !packet.signs.any((s) => draft.explanation.contains('{{$s}}'))) {
-    return AnswerFault.placeholder;
+    return refuse(
+      AnswerFault.placeholder,
+      'the cause is missing from ringkasan, or every sign from penjelasan',
+    );
   }
 
   String prose(String text) => text.replaceAll(placeholderPattern, ' ');
-  if (texts.any((t) => holdsNumber(prose(t)))) return AnswerFault.number;
-  if (texts.any((t) => holdsOtherCharacter(prose(t)))) {
-    return AnswerFault.character;
+  for (final (i, t) in texts.indexed) {
+    if (holdsNumber(prose(t))) {
+      return refuse(AnswerFault.number, 'a number in ${field(i)}');
+    }
+  }
+  for (final (i, t) in texts.indexed) {
+    if (holdsOtherCharacter(prose(t))) {
+      return refuse(AnswerFault.character, 'a character in ${field(i)}');
+    }
   }
   // As written, and as shown with the farm's values filled in.
   if (texts.any(
@@ -161,25 +195,35 @@ AnswerFault? checkAnswer(
         holdsBlockedWording(t, blocklist) ||
         blocklist.isBlocked(packet.fill(t)),
   )) {
-    return AnswerFault.unsafe;
+    return refuse(AnswerFault.unsafe, 'blocked wording');
   }
   if (![
     draft.summary,
     explanation,
   ].every((t) => onlyAllowedWords(t, rules.allowedWords))) {
-    return AnswerFault.wording;
+    final other = [
+      for (final t in [draft.summary, explanation])
+        for (final word in t.split(' '))
+          if (word.isNotEmpty && !onlyAllowedWords(word, rules.allowedWords))
+            word,
+    ];
+    return refuse(AnswerFault.wording, 'not allowed: ${other.join(' ')}');
   }
   if (!_letters
       .allMatches(prose(draft.summary).toLowerCase())
       .any((m) => rules.hedgeWords.contains(m[0]))) {
-    return AnswerFault.hedge;
+    return refuse(AnswerFault.hedge, 'no hedge word in ringkasan');
   }
 
   final known = {for (final s in packet.sources) s.id};
   if (!known.containsAll(draft.cited) ||
       draft.cited.toSet().length != draft.cited.length ||
       draft.notInDocuments && draft.cited.isNotEmpty) {
-    return AnswerFault.citation;
+    return refuse(
+      AnswerFault.citation,
+      'cited ${draft.cited} of ${known.toList()}, not in documents '
+      '${draft.notInDocuments}',
+    );
   }
   return null;
 }

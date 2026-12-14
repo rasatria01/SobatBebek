@@ -29,7 +29,7 @@ import 'chat_service.dart';
 /// The shipped answer rules and red-flag words; a change is a new file named
 /// here.
 const answerRulesAsset = 'assets/params/answer_v1.json';
-const redFlagWordsAsset = 'assets/params/redflags_v2.json';
+const redFlagWordsAsset = 'assets/params/redflags_v3.json';
 
 Future<Map<String, dynamic>> _asset(String path) async =>
     jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;

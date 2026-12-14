@@ -18,7 +18,7 @@ import '../../domain/safety/blocklist.dart';
 import '../../l10n/app_localizations.dart';
 import '../../llm/answer_checks.dart';
 import '../../llm/llm_provider.dart';
-import '../../llm/prompts/answer_v1.dart';
+import '../../llm/prompts/answer_v2.dart';
 import '../../llm/schemas/answer_v1.dart';
 import '../case/providers.dart';
 import 'answer_facts.dart';
@@ -50,6 +50,7 @@ class AnswerService {
     required this.rules,
     required this.blocklist,
     required this.l10n,
+    this.explain,
     Logger? log,
   }) : _log = log ?? Logger();
 
@@ -60,6 +61,10 @@ class AnswerService {
   final AnswerRules rules;
   final Blocklist blocklist;
   final AppLocalizations l10n;
+
+  /// For the eval (T3-09): the rule a refused wording broke, which may quote
+  /// it. Null in the app, and never logged.
+  final void Function(String detail)? explain;
   final Logger _log;
 
   /// [sources] are the passages found for the question (T3-06). [unjudged] gives
@@ -103,7 +108,13 @@ class AnswerService {
           final read = parseAnswer(value.value);
           final fault = read == null
               ? AnswerFault.schema
-              : checkAnswer(read, packet, rules: rules, blocklist: blocklist);
+              : checkAnswer(
+                  read,
+                  packet,
+                  rules: rules,
+                  blocklist: blocklist,
+                  explain: explain,
+                );
           if (fault == null) {
             draft = read;
           } else {

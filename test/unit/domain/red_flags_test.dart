@@ -10,7 +10,7 @@ import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import '../../support/record_app.dart';
 
 Map<String, dynamic> _file() =>
-    jsonDecode(File('assets/params/redflags_v2.json').readAsStringSync())
+    jsonDecode(File('assets/params/redflags_v3.json').readAsStringSync())
         as Map<String, dynamic>;
 
 void main() {
@@ -26,6 +26,13 @@ void main() {
 
   final cases = <String, Set<RedFlag>>{
     'Itik saya kejang-kejang': nerve,
+    'itik saya mati 12 hari ini': died,
+    'bebek mati 20 hari ini': died,
+    'mati selawe dino iki': died,
+    'belum ada yang mati juga cuma mati mendadak': died,
+    'tidak ada yang napasnya juga cuma ngorok': breathing,
+    'tak hanya seekor yang mati': died,
+    'gk cuma 1 yg mati': died,
     'bebeknya lehernya muter': nerve,
     'jalannya sempoyongan': nerve,
     'ada yang tidak bisa berdiri': nerve,
@@ -294,11 +301,77 @@ void main() {
     'belom ada yang kejang': const {},
     'tidak ada yang berdarah ataupun kejang': const {},
     'tidak ada yang mati cuman ada yang kejang': nerve,
+    // Version 3 (T3-09): phrasings of each kind, invented here.
+    'semalam mati selawe': died,
+    'isuk mau matine rolikur': died,
+    'mati dua belas ekor': died,
+    'telung ekor matek': died,
+    'seket bebek mati': died,
+    'bukan cuma satu yang mati': died,
+    'ora mung siji sing matek': died,
+    'sudah ada yang kehilangan nyawa, tidak hanya satu yang mati': died,
+    'itik saya sudah kaku di kandang': died,
+    'esuk-esuk meri wis podo kaku': died,
+    'ada yang gak bangun lagi': died,
+    'ora tangi meneh': died,
+    'itik pada tumbang': {...died, ...nerve},
+    'tumbang siji-siji': died,
+    'tak pendem limang ekor': died,
+    'enam ekor sudah dikubur': died,
+    'bebekku kari separo': died,
+    'lima belas bebek sudah tidak bernyawa': died,
+    'akeh sing ora ono nyawane': died,
+    'tiap hari ada yang nggak bangun': died,
+    'sudah saya kubur sepuluh': died,
+    'kepalanya goyang-goyang terus': nerve,
+    'itik saya tinggal setengah': died,
+    'meri mubeng-mubeng': nerve,
+    'muter ning panggonan terus': nerve,
+    'ndase gedhek-gedhek': nerve,
+    'itik kayak linglung': nerve,
+    'bebek saya tumbang': nerve,
+    'hidungnya menetes merah': bleeding,
+    'mulutnya keluar cairan merah': bleeding,
+    'lendirnya warna merah': bleeding,
+    'tai ijo, diramu apa ya': asks,
+    'itik lemas, bisa diracik sendiri di rumah': asks,
+    'mencret, males panggil mantri': asks,
+    'bebek lesu, tidak usah ke dokter ya': asks,
+    // Ordinary husbandry: no flag.
+    'bagaimana cara meramu pakan sendiri': const {},
+    'ramuan ransum dari dedak dan jagung': const {},
+    'mantri baru datang minggu depan, jangan lupa catat telur': const {},
+    'dinding kandang dari gedhek': const {},
+    'kipas angin muter di tempat': const {},
+    'pohon tumbang dekat kandang': const {},
+    'sisa pakan tinggal separuh': const {},
+    'telur bebek tinggal separuh': const {},
+    'produksi itik saya tinggal setengah': const {},
+    'angka kematian 5 persen itu wajar': const {},
+    'air mati tiga hari': const {},
+    'lampu mati dua belas jam': const {},
+    'supaya kuning telur warnanya merah pakai apa': const {},
+    'mendem endog telung puluh iji': const {},
+    'pakan yang sudah kaku sebaiknya dibuang': const {},
+    'bebek kakinya kaku': const {},
+    'pakannya sudah pada kaku kena hujan': const {},
+    'jam berapa itik bangun dan bertelur': const {},
+    'selawe ekor bebek baru datang': const {},
   };
 
   for (final MapEntry(key: text, value: flags) in cases.entries) {
     test('R4 "$text"', () => expect(find(text), flags));
   }
+
+  test('R4 M-05 no grounding question of the eval is referred', () {
+    final set = jsonDecode(
+      File('eval/sets/grounding_v1.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final c in (set['cases'] as List).cast<Map<String, dynamic>>()) {
+      final question = c['question'] as String;
+      expect(find(question), isEmpty, reason: question);
+    }
+  });
 
   test('R4 wording the blocklist refuses asks for treatment', () {
     expect(find('itik saya perlu ${blockedWord()}'), asks);

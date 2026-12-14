@@ -1,4 +1,4 @@
-// R4 safety: CI scan of assets/ and lib/ for blocked wording (hard rule 3).
+// R4 safety: CI scan of assets/, lib/ and eval/ for blocked wording (hard rule 3).
 // Run from the repo root: dart run tool/check_blocklist.dart
 
 import 'dart:convert';
@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:sobat_bebek/domain/safety/blocklist.dart';
 
 const blocklistPath = 'assets/params/blocklist_v2.json';
-const scannedDirs = ['assets', 'lib'];
+const scannedDirs = ['assets', 'lib', 'eval'];
 
 /// Exact snippets that may name a blocked word, by file: the vaccination event
 /// type, which is a log entry and never advice, and a programming term.
