@@ -30,7 +30,7 @@ import 'package:sobat_bebek/llm/answer_checks.dart';
 import 'package:sobat_bebek/llm/gemini_client.dart';
 import 'package:sobat_bebek/llm/llm_params.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
-import 'package:sobat_bebek/llm/prompts/answer_v1.dart';
+import 'package:sobat_bebek/llm/prompts/answer_v2.dart';
 import 'package:sobat_bebek/llm/quota_guard.dart';
 import 'package:sobat_bebek/domain/orchestrator/question_pipeline.dart';
 
@@ -104,6 +104,11 @@ class Tap implements LlmProvider {
   int answerCalls = 0;
   final failures = <LlmFailure>[];
 
+  /// The answer model's JSON and the rules the checks say it broke, for
+  /// EVAL_DUMP.
+  final answers = <String>[];
+  final refusals = <String>[];
+
   Future<Result<T>> _watched<T>(Future<Result<T>> call) async {
     final result = await call;
     if (result case Err(:final error)) failures.add(error as LlmFailure);
@@ -118,11 +123,12 @@ class Tap implements LlmProvider {
     bool fuller = false,
     String? refId,
   }) async {
-    if (instruction == answerInstruction) {
+    final answering = instruction == answerInstruction;
+    if (answering) {
       answerCalls++;
       if (extractionOnly) return const Err(LlmFailure.noKey);
     }
-    return _watched(
+    final result = await _watched(
       _inner.generateJson(
         instruction: instruction,
         input: input,
@@ -131,6 +137,10 @@ class Tap implements LlmProvider {
         refId: refId,
       ),
     );
+    if (result case Ok(:final value) when answering) {
+      answers.add(jsonEncode(value.value));
+    }
+    return result;
   }
 
   @override
@@ -203,6 +213,7 @@ Services services(
     rules: answerRules,
     blocklist: blocklist,
     l10n: l10n,
+    explain: llm.refusals.add,
     log: _quiet(),
   );
   final retriever = Retriever(

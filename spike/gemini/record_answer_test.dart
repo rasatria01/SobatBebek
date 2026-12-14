@@ -17,7 +17,7 @@ import 'package:sobat_bebek/core/result.dart';
 import 'package:sobat_bebek/features/chat/answer_facts.dart';
 import 'package:sobat_bebek/llm/gemini_client.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
-import 'package:sobat_bebek/llm/prompts/answer_v1.dart';
+import 'package:sobat_bebek/llm/prompts/answer_v2.dart';
 import 'package:sobat_bebek/llm/quota_guard.dart';
 
 import '../../test/support/answer_seed.dart';
@@ -109,11 +109,12 @@ void main() {
         'response': body,
       });
       if (text.contains(key) ||
-          blocklist.isBlocked(text.replaceAll(RegExp(r'\[nrt"]'), '  '))) {
+          blocklist.isBlocked(text.replaceAll(RegExp(r'\\[nrt"]'), '  '))) {
         say('NOT SAVED $name');
         continue;
       }
-      File('$fixtures/answer_v1_$name.json').writeAsStringSync('$text\n');
+      File('$fixtures/answer_v${answerPromptVersion}_$name.json')
+          .writeAsStringSync('$text\n');
     }
     say('passed $passed of $sent');
     say('ledger ${jsonEncode(net.ledger())}');

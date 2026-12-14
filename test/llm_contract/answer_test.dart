@@ -13,7 +13,7 @@ import 'package:sobat_bebek/domain/orchestrator/facts_packet.dart';
 import 'package:sobat_bebek/features/chat/answer_facts.dart';
 import 'package:sobat_bebek/features/chat/answer_service.dart';
 import 'package:sobat_bebek/llm/answer_checks.dart';
-import 'package:sobat_bebek/llm/prompts/answer_v1.dart';
+import 'package:sobat_bebek/llm/prompts/answer_v2.dart';
 import 'package:sobat_bebek/llm/safety_filter.dart';
 
 import '../support/answer_seed.dart';
@@ -178,7 +178,7 @@ void main() {
       expect(shown.steps.map((s) => s.title), view.actions.map((a) => a.title));
       final entry = (await _answers(seed.db)).single;
       expect((entry.kind, entry.refId), (answerModelKind, seed.caseId));
-      expect(entry.paramVersion, startsWith('answer_prompt:1,answer:1,bn:2'));
+      expect(entry.paramVersion, startsWith('answer_prompt:2,answer:1,bn:2'));
     });
   }
 

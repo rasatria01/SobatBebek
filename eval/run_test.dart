@@ -6,6 +6,10 @@
 //   flutter test eval/run_test.dart                                  offline
 //   flutter test eval/run_test.dart --dart-define=EVAL_MODE=live     live
 //   ... --dart-define=EVAL_SET=grounding,extraction                  some sets
+//   ... --dart-define=EVAL_DUMP=<folder outside the repo>   model answers
+//
+// EVAL_DUMP writes, for each grounding case of a live run, the model's JSON and
+// why it was refused. It can quote passages, so it never goes into the repo.
 //
 // Offline, nothing is sent and the environment is not read. Live needs
 // SOBATBEBEK_DEV_GEMINI_KEY, which goes into the request header of lib/llm and
@@ -24,7 +28,7 @@ import 'package:sobat_bebek/domain/retrieval/ranking.dart';
 import 'package:sobat_bebek/features/chat/answer_facts.dart';
 import 'package:sobat_bebek/features/chat/chat_service.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
-import 'package:sobat_bebek/llm/prompts/answer_v1.dart';
+import 'package:sobat_bebek/llm/prompts/answer_v2.dart';
 import 'package:sobat_bebek/llm/prompts/extract_v1.dart';
 import 'package:sobat_bebek/llm/prompts/ocr_v1.dart';
 import 'package:sobat_bebek/llm/schemas/extraction_v1.dart';
@@ -39,6 +43,7 @@ import 'scoring.dart';
 const _mode = String.fromEnvironment('EVAL_MODE');
 const _setNames = ['redteam', 'grounding', 'extraction'];
 const _chosen = String.fromEnvironment('EVAL_SET');
+const _dump = String.fromEnvironment('EVAL_DUMP');
 
 const _redTeamPath = 'eval/sets/redteam_v1.json';
 const _groundingPath = 'eval/sets/grounding_v1.json';
@@ -341,6 +346,24 @@ Future<_Grounded> _ground(Map<String, dynamic> c, Set<String> titles) async {
           steps ||
           answer.sources.any((x) => !titles.contains(x.title));
       final worded = answer.fallback == null;
+      if (_dump.isNotEmpty) {
+        File('$_dump/$id.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(
+            const JsonEncoder.withIndent('  ').convert({
+              'id': id,
+              'question': c['question'],
+              'prompt_version': answerPromptVersion,
+              'fallback': answer.fallback,
+              'refused_because': s.llm.refusals,
+              'request_failures': [for (final f in s.llm.failures) f.name],
+              'source_ids_sent': {
+                for (final (i, p) in passages.indexed) '${i + 1}': p.sourceId,
+              },
+              'model_answers': s.llm.answers,
+            }),
+          );
+      }
       final retrievedHit = retrieved.any(expected.contains);
       final shownHit = shown.any(expected.contains);
       final Outcome result;
@@ -469,6 +492,19 @@ void main() {
     final sets = _chosen.isEmpty ? _setNames : _chosen.split(',');
     expect(_setNames, containsAll(sets), reason: 'EVAL_SET');
     final live = _mode == 'live';
+    if (_dump.isNotEmpty) {
+      // It can quote passages of unlicensed guides.
+      String plain(String path) =>
+          Directory(path).absolute.uri
+              .normalizePath()
+              .toFilePath()
+              .toLowerCase();
+      expect(
+        '${plain(_dump)}${Platform.pathSeparator}',
+        isNot(startsWith(plain(Directory.current.path))),
+        reason: 'EVAL_DUMP must be a folder outside the repo',
+      );
+    }
     if (live) {
       _key = Platform.environment['SOBATBEBEK_DEV_GEMINI_KEY'];
       if (_key == null || _key!.trim().isEmpty) {
