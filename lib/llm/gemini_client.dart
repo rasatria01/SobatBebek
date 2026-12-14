@@ -116,7 +116,32 @@ class GeminiClient implements LlmProvider {
     required Map<String, Object?> schema,
     bool fuller = false,
     String? refId,
-  }) => _safely('generate', () async {
+  }) => _generate(instruction, {'text': input}, schema, fuller, refId);
+
+  @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> readImage({
+    required String instruction,
+    required Uint8List image,
+    required String mimeType,
+    required Map<String, Object?> schema,
+  }) => _generate(
+    instruction,
+    {
+      'inlineData': {'mimeType': mimeType, 'data': base64Encode(image)},
+    },
+    schema,
+    false,
+    null,
+  );
+
+  /// One JSON answer about [part], the text or the picture of a question.
+  Future<Result<LlmReply<Map<String, dynamic>>>> _generate(
+    String instruction,
+    Map<String, Object?> part,
+    Map<String, Object?> schema,
+    bool fuller,
+    String? refId,
+  ) => _safely('generate', () async {
     final (key, noKey) = await _key();
     if (key == null) return Err(noKey!);
     final body = {
@@ -128,9 +153,7 @@ class GeminiClient implements LlmProvider {
       'contents': [
         {
           'role': 'user',
-          'parts': [
-            {'text': input},
-          ],
+          'parts': [part],
         },
       ],
       'generationConfig': {

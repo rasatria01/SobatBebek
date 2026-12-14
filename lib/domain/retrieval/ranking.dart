@@ -129,7 +129,7 @@ List<Found> rankPassages(
           p.year,
           p.heading,
           p.text,
-        ].any((field) => field != null && blocklist.isBlocked(field)) ||
+        ].any((field) => field != null && blocklist.refusesImported(field)) ||
         !hashes.add(p.hash)) {
       continue;
     }
