@@ -1,8 +1,10 @@
 // P1 kandang (D-2): the screens, from an unplaced batch to a move.
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/record_store.dart';
+import 'package:sobat_bebek/domain/record_types.dart';
 
 import '../support/record_app.dart';
 
@@ -71,6 +73,35 @@ void main() {
 
     final data = await store.cages.read();
     expect(data.placements.map((p) => p.birds), [70, 30]);
+  });
+
+  testWidgets('R4 D-2 no new birds are offered to a batch for the vet', (
+    tester,
+  ) async {
+    usePhone(tester);
+    db = AppDatabase(NativeDatabase.memory(), clock: const FixedClock());
+    addTearDown(db.close);
+    store = await newFarm(db, diskParams());
+    cohort = await newCohort(store, name: 'Kelompok Uji');
+    // A referred case sends to the vet.
+    await db.caseDao.add(
+      CasesCompanion(
+        farmId: Value(store.farmId),
+        cohortId: Value(cohort),
+        openedAt: Value(db.clock.nowUtc()),
+        trigger: const Value(CaseTrigger.alert),
+        alertDate: Value(today),
+        status: const Value(CaseStatus.referred),
+        evidenceJson: const Value('{}'),
+        paramVersion: const Value('bn:1'),
+      ),
+    );
+    await pumpRecordApp(tester, db, params: diskParams());
+    await tester.tap(find.byTooltip(l10n.cohortDetails));
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.eventNew);
+    await waitFor(tester, find.text(l10n.eventVaccination));
+    expect(find.text(l10n.eventBirdsAdded), findsNothing);
   });
 
   testWidgets('P1 D-2 an empty kandang can be deleted after asking', (

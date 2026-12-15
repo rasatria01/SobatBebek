@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/record_store.dart';
 import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
+import '../cage/providers.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
@@ -31,17 +32,24 @@ class EventScreen extends ConsumerWidget {
     (store) => whenReady(
       context,
       ref.watch(cohortsProvider),
-      (all) => _Form(cohortId, store, all),
+      (all) => _Form(
+        cohortId,
+        store,
+        all,
+        // R4, D-2: no new birds for a batch with an open vet case.
+        sick: ref.watch(vetFlagsProvider).value?.covers(cohortId) ?? false,
+      ),
     ),
   );
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form(this.cohortId, this.store, this.all);
+  const _Form(this.cohortId, this.store, this.all, {required this.sick});
 
   final String cohortId;
   final RecordStore store;
   final List<CohortSummary> all;
+  final bool sick;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
@@ -150,11 +158,12 @@ class _FormState extends ConsumerState<_Form> {
           child: Column(
             children: [
               for (final t in EventType.loggable)
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: t,
-                  title: Text(eventLabel(l10n, t)),
-                ),
+                if (!widget.sick || t != EventType.birdsAdded)
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: t,
+                    title: Text(eventLabel(l10n, t)),
+                  ),
             ],
           ),
         ),

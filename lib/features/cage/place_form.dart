@@ -96,6 +96,9 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
   Future<void> _save() async {
     final controller = ref.read(recordControllerProvider);
     final router = GoRouter.of(context);
+    // Kept now: once saved the batch is placed, and this form may be gone.
+    final PlaceForm(:arriving, :done) = widget;
+    final notifier = arriving ? ref.read(alertNotifierProvider) : null;
     final shares = [
       for (final r in _rows)
         if (r.birds > 0) r.share,
@@ -105,13 +108,13 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
       context,
       () => controller.write((store) => widget.save(store, shares)),
     );
-    if (!mounted) return;
-    if (!saved) return setState(() => _busy = false);
-    // D-07: the background job cannot ask, so ask once there is a cohort.
-    if (widget.arriving) {
-      unawaited(_askToNotify(ref.read(alertNotifierProvider)));
+    if (!saved) {
+      if (mounted) setState(() => _busy = false);
+      return;
     }
-    widget.done(router);
+    // D-07: the background job cannot ask, so ask once there is a cohort.
+    if (notifier != null) unawaited(_askToNotify(notifier));
+    done(router);
   }
 
   Future<void> _askToNotify(AlertNotifier notifier) async {

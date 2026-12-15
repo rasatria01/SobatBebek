@@ -66,6 +66,7 @@ class _FormState extends ConsumerState<_Form> {
   Future<void> _save() async {
     final controller = ref.read(recordControllerProvider);
     final cohortId = _source!.stay!.cohortId;
+    final router = GoRouter.of(context);
     setState(() => _busy = true);
     final saved = await trySave(
       context,
@@ -80,10 +81,10 @@ class _FormState extends ConsumerState<_Form> {
         ),
       ),
     );
-    if (!mounted) return;
+    // The save changes what is under this screen: leave even if it is gone.
     if (saved) {
-      context.pop();
-    } else {
+      router.pop();
+    } else if (mounted) {
       setState(() => _busy = false);
     }
   }
