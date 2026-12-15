@@ -233,8 +233,7 @@ void main() {
     final (db, _) = await start(
       tester,
       replies: [
-        offline,
-        // No vector search without one stored, so the next is the answer.
+        // The model cannot read it: no answer is asked of it either (M4).
         offline,
         // SYNTHETIC: words the list does not know.
         synthetic({

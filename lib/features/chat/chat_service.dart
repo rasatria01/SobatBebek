@@ -184,11 +184,20 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
       screenMessage(text, extraction.words, extraction.blocklist);
 
   @override
-  Future<String?> named(String text) async => cohortNamed(
-    {for (final c in await _db.cohortDao.active()) c.id: c.name},
-    message: text,
-    hint: null,
-  );
+  Future<List<String>> named(String text) async {
+    final active = await _db.cohortDao.active();
+    // A kandang named stands for the batch living in it now.
+    final cages = await _db.cageDao.all();
+    final placed = {
+      for (final p in await _db.placementDao.selectLive().get())
+        p.cageId: p.cohortId,
+    };
+    return {
+      ...allNamedIn({for (final c in active) c.id: c.name}, text),
+      for (final id in allNamedIn({for (final c in cages) c.id: c.name}, text))
+        ?placed[id],
+    }.toList();
+  }
 
   @override
   Future<QuestionRead> read(String text, {required bool useModel}) async {

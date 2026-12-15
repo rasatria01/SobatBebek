@@ -37,4 +37,15 @@ void main() {
     // No name, nothing to take out.
     expect(testPacket().without(' ', 'x').batch, testPacket().batch);
   });
+
+  test('O-02 a distinctive word of the farm name is taken out too (L8)', () {
+    final clean = testPacket(batch: 'Sukamaju Mei')
+        .without('Peternakan Sukamaju Makmur', 'peternakan');
+    expect(clean.batch, 'peternakan Mei');
+    // A word of the name that any farm has is not a name.
+    final generic = testPacket(batch: 'Kandang Itik')
+        .without('Itik Jaya Farm', 'x');
+    expect(generic.batch, 'Kandang Itik');
+    expect(generic.without('Itik Jaya Farm', 'x').batch, 'Kandang Itik');
+  });
 }

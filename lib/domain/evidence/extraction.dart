@@ -81,6 +81,25 @@ String _plain(String text) => text.toLowerCase().replaceAll(_space, ' ').trim();
 
 String _bare(String name) => _plain(_plain(name).replaceAll(_generic, ' '));
 
+/// Every one of [names] (by id) whose whole name stands in [message], with or
+/// without a word such as "kandang" in front of a bare one.
+List<String> allNamedIn(Map<String, String> names, String message) {
+  final text = _plain(message);
+  bool stands(String name) {
+    final whole = _plain(name);
+    return whole.isNotEmpty &&
+        RegExp(
+          '(?<![\\p{L}\\p{N}])${RegExp.escape(whole)}(?![\\p{L}\\p{N}])',
+          unicode: true,
+        ).hasMatch(text);
+  }
+
+  return [
+    for (final MapEntry(:key, :value) in names.entries)
+      if (stands(value)) key,
+  ];
+}
+
 /// The one cohort of [names] (by id) that is meant: the one [hint] names, with
 /// or without a word such as "kandang", or without a hint the one whose whole
 /// name stands in [message]. Null if none or more than one: never a guess.

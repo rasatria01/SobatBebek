@@ -28,6 +28,22 @@ String idNumber(num value, {int decimals = 1}) {
   return text.replaceAll('.', ',');
 }
 
+// Words of a farm name that name no farm in particular.
+const _common = {
+  'kandang',
+  'peternakan',
+  'ternak',
+  'farm',
+  'bebek',
+  'itik',
+  'usaha',
+  'mitra',
+  'kelompok',
+  'petelur',
+  'unit',
+  'dagang',
+};
+
 class RecordsPacket {
   const RecordsPacket({
     required this.batch,
@@ -56,8 +72,15 @@ class RecordsPacket {
   RecordsPacket without(String name, String by) {
     final wanted = name.trim();
     if (wanted.isEmpty) return this;
+    // The whole name, and each of its words that is not one any farm has.
+    final words = {
+      wanted,
+      for (final w in wanted.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+        if (w.runes.length >= 4 && !_common.contains(w.toLowerCase())) w,
+    };
     final pattern = RegExp(
-      '(?<![\\p{L}\\p{N}])${RegExp.escape(wanted)}(?![\\p{L}\\p{N}])',
+      '(?<![\\p{L}\\p{N}])(?:${words.map(RegExp.escape).join('|')})'
+      '(?![\\p{L}\\p{N}])',
       caseSensitive: false,
       unicode: true,
     );

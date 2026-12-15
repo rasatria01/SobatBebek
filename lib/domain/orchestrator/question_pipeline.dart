@@ -37,7 +37,9 @@ enum RecordsReading {
 }
 
 /// What an answer is asked for. Records go only with [attached]; [meant] is
-/// the batch whose hold or vet case stops the answer.
+/// the batch whose hold or vet case stops the answer. [unread]: the model was
+/// asked to read the message and gave nothing usable, so the answer is the
+/// built-in one and no more is sent.
 typedef AnswerRequest<S> = ({
   String question,
   String? attached,
@@ -46,14 +48,16 @@ typedef AnswerRequest<S> = ({
   RecordsReading? records,
   S? sources,
   bool fuller,
+  bool unread,
 });
 
 abstract interface class QuestionSteps<S, A> {
   /// The red flags and illness of the words alone, with no network.
   Screening screen(String text);
 
-  /// The active batch the words name, with no network.
-  Future<String?> named(String text);
+  /// Every active batch the words name, by its own name or its kandang's, with
+  /// no network.
+  Future<List<String>> named(String text);
 
   /// Keeps the message and, with [useModel], has the model read it.
   Future<QuestionRead> read(String text, {required bool useModel});
@@ -179,9 +183,12 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
 
   // The batch a hold or a vet case is looked for: the attached one, else the
   // one named, else the only one there is.
+  // Every batch the words name is checked, not only the one that is meant.
   String? meant = attached;
+  var named = const <String>[];
   try {
-    meant ??= await steps.named(text);
+    named = await steps.named(text);
+    meant ??= named.length == 1 ? named.single : null;
     if (meant == null) {
       final cohorts = await steps.activeCohorts();
       if (cohorts.length == 1) meant = cohorts.single;
@@ -252,6 +259,22 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     }
   }
 
+  /// [gate] of the batch meant and of each one named or attached, the first
+  /// that stops.
+  Future<QuestionGated<S, A>?> gateAll(
+    QuestionRead read, {
+    required bool unsent,
+    String? also,
+  }) async {
+    for (final cohort in {meant, attached, ...named, also}) {
+      if (cohort == null && meant != null) continue;
+      if (await gate(read, cohort, unsent: unsent) case final stopped?) {
+        return stopped;
+      }
+    }
+    return null;
+  }
+
   Future<QuestionRead> kept() async {
     try {
       return await steps.read(text, useModel: false);
@@ -263,7 +286,7 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
   if (screening.mustNotSend) {
     return vet(await kept(), screening.flags, cohort: meant, unsent: true);
   }
-  if (await gate(_unread, meant, unsent: true) case final stopped?) {
+  if (await gateAll(_unread, unsent: true) case final stopped?) {
     await kept();
     return stopped;
   }
@@ -287,8 +310,8 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     }
     return QuestionGated(taken, const {}, cohortId: cohort, caseId: referred);
   }
-  if (taken.cohortId case final other? when other != meant) {
-    if (await gate(taken, other, unsent: false) case final stopped?) {
+  if (taken.cohortId case final other?) {
+    if (await gateAll(taken, unsent: false, also: other) case final stopped?) {
       return stopped;
     }
   }
@@ -304,7 +327,8 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     }
   }
   // A case just opened, or a death recorded since, may send to the vet.
-  if (await gate(taken, meant, unsent: false) case final stopped?) {
+  if (await gateAll(taken, unsent: false, also: taken.cohortId)
+      case final stopped?) {
     return stopped;
   }
   S? sources;
@@ -321,6 +345,7 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     records: records,
     sources: sources,
     fuller: fuller,
+    unread: taken.extraction == null,
   );
   return QuestionAnswered(
     taken,

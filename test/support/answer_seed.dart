@@ -128,6 +128,7 @@ AnswerRequest<Object?> answerRequest(
   String question = 'Kenapa telurnya turun?',
   bool attached = true,
   bool fuller = false,
+  bool unread = false,
   RecordsReading records = RecordsReading.dropping,
 }) => (
   question: question,
@@ -137,6 +138,7 @@ AnswerRequest<Object?> answerRequest(
   records: attached ? records : null,
   sources: null,
   fuller: fuller,
+  unread: unread,
 );
 
 Future<ResponseBody> offline() async => throw DioException.connectionError(

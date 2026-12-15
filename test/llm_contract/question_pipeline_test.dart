@@ -108,6 +108,13 @@ const _flash = 'gemini-3.8-flash:generateContent';
 const _embed = 'gemini-embedding-2:embedContent';
 
 void main() {
+  test('R4 O-02 a batch is named by its own name, once (M7)', () async {
+    final seed = await _seed();
+    final service = chatService(seed.db, seed.farm, FakeAdapter([]));
+    expect(await service.named('telur Kandang A turun'), [seed.cohort]);
+    expect(await service.named('telur turun'), isEmpty);
+  });
+
   test('O-02 recorded extraction, then the free answer', () async {
     final seed = await _seed();
     final net = FakeAdapter([recorded(_feedFixture), _worded()]);
@@ -126,7 +133,8 @@ void main() {
   });
 
   for (final (name, replies, key, exhausted, calls) in [
-    ('offline', [offline, offline], testKey, false, 2),
+    // The reading failed, so the answer is not asked of the model (M4).
+    ('offline', [offline], testKey, false, 1),
     ('without a key', <Reply>[], null, false, 0),
     ('with the quota used up', <Reply>[], testKey, true, 0),
   ]) {

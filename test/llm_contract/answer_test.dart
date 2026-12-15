@@ -266,6 +266,7 @@ void main() {
             records: records,
             sources: null,
             fuller: false,
+            unread: false,
           ));
       expect((result as PlainAnswer).text, text);
     });
@@ -327,6 +328,24 @@ void main() {
     }
     expect((await _answers(seed.db)).first.kind, answerReferralKind);
   });
+
+  test(
+    'O-02 a message the model could not read gets the built-in answer (M4)',
+    () async {
+      final seed = await _seed();
+      final network = FakeAdapter([]);
+      final answer = await answerService(
+        seed,
+        fakeLlm(seed.db, network),
+      ).answer(answerRequest(seed, unread: true), sources: seed.sources);
+      expect(answer, isNot(isA<FreeAnswer>()));
+      expect(network.requests, isEmpty);
+      expect(
+        (await _answers(seed.db)).single.kind,
+        '$answerTemplateKind$unreadReason',
+      );
+    },
+  );
 
   test('R4 a sign not yet judged, or not taken in, sends to the vet', () async {
     final seed = await _seed();

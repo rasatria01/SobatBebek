@@ -14,18 +14,22 @@ class _Steps implements QuestionSteps<String, String> {
     this.words = const {},
     this.illness = false,
     this.cohorts = const ['a'],
-    this.naming,
+    this.naming = const [],
     this.extraction,
     this.readFlags = const {},
     this.vet = const [],
     this.broken = false,
     this.holding = false,
+    this.holdingOnly,
     this.found = RecordsReading.dropping,
     this.vetBroken = false,
   });
 
   /// A hold is already in force.
   final bool holding;
+
+  /// A hold is in force for this batch only.
+  final String? holdingOnly;
   final RecordsReading found;
 
   /// The check for a case that sends to the vet fails.
@@ -36,7 +40,7 @@ class _Steps implements QuestionSteps<String, String> {
   final List<String> cohorts;
 
   /// The batch the words name.
-  final String? naming;
+  final List<String> naming;
   final Extraction? extraction;
   final Set<RedFlag> readFlags;
 
@@ -59,7 +63,7 @@ class _Steps implements QuestionSteps<String, String> {
   Screening screen(String text) => (flags: words, illness: illness);
 
   @override
-  Future<String?> named(String text) async => _take('named', naming);
+  Future<List<String>> named(String text) async => _take('named', naming);
 
   @override
   Future<QuestionRead> read(String text, {required bool useModel}) async =>
@@ -84,7 +88,10 @@ class _Steps implements QuestionSteps<String, String> {
   ) async => _take('signs', 'case');
 
   @override
-  Future<bool> held(String? cohortId) async => _take('held $cohortId', holding);
+  Future<bool> held(String? cohortId) async => _take(
+    'held $cohortId',
+    holding || (holdingOnly != null && holdingOnly == cohortId),
+  );
 
   @override
   Future<String?> vetCase(String cohortId) async {
@@ -136,6 +143,7 @@ void main() {
     final outcome = await runQuestion(steps, 'x', attached: 'a');
     expect((outcome as QuestionAnswered).answer, 'answer sources');
     expect(steps.taken, [
+      'named',
       'held a',
       'vet',
       'read model',
@@ -186,6 +194,29 @@ void main() {
     });
   }
 
+  test('R4 O-02 every batch the words name is checked (M7)', () async {
+    // "b" is held, the question is about "a" but names "b" too.
+    final steps = _Steps(
+      cohorts: ['a', 'b'],
+      naming: ['a', 'b'],
+      holdingOnly: 'b',
+    );
+    final outcome = await runQuestion(steps, 'x', attached: 'a');
+    expect(outcome, isA<QuestionGated>());
+    expect((outcome as QuestionGated).cohortId, 'b');
+    expect(sent(steps), isFalse);
+    expect(steps.taken, containsAll(['held a', 'held b']));
+  });
+
+  test('O-02 a model that read nothing gets no answer call (M4)', () async {
+    final steps = _Steps(); // the model gave no extraction
+    final outcome = await runQuestion(steps, 'x', attached: 'a');
+    expect((outcome as QuestionAnswered).request.unread, isTrue);
+    final read = _Steps(extraction: _extraction(MessageIntent.askQuestion));
+    final ok = await runQuestion(read, 'x', attached: 'a');
+    expect((ok as QuestionAnswered).request.unread, isFalse);
+  });
+
   test('R4 O-02 a hold of every batch stops a general question', () async {
     final steps = _Steps(cohorts: ['a', 'b'], holding: true);
     expect(await runQuestion(steps, 'x'), isA<QuestionGated>());
@@ -194,7 +225,7 @@ void main() {
   });
 
   test('R4 O-02 a kandang named in the words is checked first', () async {
-    final steps = _Steps(cohorts: ['a', 'b'], naming: 'b', vet: ['v']);
+    final steps = _Steps(cohorts: ['a', 'b'], naming: ['b'], vet: ['v']);
     final outcome = await runQuestion(steps, 'x');
     expect((outcome as QuestionGated).cohortId, 'b');
     expect(sent(steps), isFalse);
@@ -293,6 +324,6 @@ void main() {
     final steps = _Steps(extraction: _extraction(MessageIntent.recordData));
     final outcome = await runQuestion(steps, 'x', attached: 'a');
     expect((outcome as QuestionNotAsked).isRecordData, isTrue);
-    expect(steps.taken, ['held a', 'vet', 'read model']);
+    expect(steps.taken, ['named', 'held a', 'vet', 'read model']);
   });
 }

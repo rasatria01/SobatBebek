@@ -40,6 +40,9 @@ const answerUnjudgedKind = 'answer_unjudged';
 const questionReason = 'question';
 const staleReason = 'stale';
 
+/// The model could not read the message (M4), so no answer is asked of it.
+const unreadReason = 'unread';
+
 typedef _Context = ({
   CaseView? view,
   FactsPacket? facts,
@@ -90,6 +93,9 @@ class AnswerService {
     if (context == null) return _gated(request, gate!);
     if (context.view?.assessment?.question != null) {
       return _show(request, context, trace, reason: questionReason);
+    }
+    if (request.unread) {
+      return _show(request, context, trace, reason: unreadReason);
     }
 
     final input = answerInput(
