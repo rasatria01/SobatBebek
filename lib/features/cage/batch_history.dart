@@ -41,6 +41,7 @@ List<HistoryEntry> batchEntries(
       if (journey.length == 1) {
         return (
           date: date,
+          now: false,
           title: arrived
               ? l10n.historyArrived(name(first.to))
               : l10n.historyPlaced(name(first.to)),
@@ -49,6 +50,7 @@ List<HistoryEntry> batchEntries(
       }
       return (
         date: date,
+        now: false,
         title: arrived
             ? l10n.historyArrivedSplit(journey.length)
             : l10n.historyPlacedSplit(journey.length),
@@ -60,6 +62,7 @@ List<HistoryEntry> batchEntries(
     final from = l10n.historyFrom(first.birds, name(first.from));
     return (
       date: date,
+      now: false,
       title: first.to == null
           ? l10n.historyFlockClosed
           : first.merged
@@ -76,6 +79,7 @@ List<HistoryEntry> batchEntries(
     for (final stay in stays)
       (
         date: l10n.historyNow,
+        now: true,
         title: l10n.historyNowIn(
           name(stay.cageId),
           birdsInCage(

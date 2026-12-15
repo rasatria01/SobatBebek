@@ -11,10 +11,18 @@ import 'labels.dart';
 import 'state_badge.dart';
 
 class CageStatus extends StatelessWidget {
-  const CageStatus(this.view, {super.key, required this.today});
+  const CageStatus(
+    this.view, {
+    super.key,
+    required this.today,
+    required this.casesSaid,
+  });
 
   final CageView view;
   final DateTime today;
+
+  /// The screen already says that cases cannot be opened.
+  final bool casesSaid;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +31,9 @@ class CageStatus extends StatelessWidget {
     final cohort = view.cohort!;
     final cohortId = cohort.summary.cohort.id;
     // No egg figures where the vet comes first.
-    if (view.sick) return CohortCases(cohortId, show: ShownCases.vet);
+    if (view.sick) {
+      return CohortCases(cohortId, show: ShownCases.vet, saidAbove: casesSaid);
+    }
     final indicator = cohort.indicator;
     final last = cohort.lastRecord;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
@@ -60,7 +70,7 @@ class CageStatus extends StatelessWidget {
             if (view.state == CageState.unrated) Text(l10n.unratedBody),
           ],
         ),
-        CohortCases(cohortId, show: ShownCases.leading),
+        CohortCases(cohortId, show: ShownCases.leading, saidAbove: casesSaid),
       ],
     );
   }

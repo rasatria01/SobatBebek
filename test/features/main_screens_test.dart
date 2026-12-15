@@ -71,6 +71,74 @@ void main() {
     expect((await seed.db.dailyRecordDao.forDay(b, today))!.deaths, 0);
   });
 
+  testWidgets('P1 D-3 a past day opens, shows and saves that day', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final seed = await seedCase();
+    addTearDown(seed.db.close);
+    final b = await newCohort(seed.store, name: 'Kandang B');
+    final yesterday = today.subtract(const Duration(days: 1));
+    await seed.store.saveDay(b, yesterday, values(eggsWhole: 7));
+    await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navDaily);
+    await tapAndSettle(tester, find.byTooltip(l10n.dayPrevious));
+    await tapText(tester, 'Kandang B');
+
+    expect(textOf(tester, l10n.eggsWhole), '7');
+    await type(tester, l10n.eggsWhole, '9');
+    await tapText(tester, l10n.save);
+    final records = seed.db.dailyRecordDao;
+    expect((await records.forDay(b, yesterday))!.eggsWhole, 9);
+    expect(await records.forDay(b, today), isNull);
+  });
+
+  testWidgets('R4 D-3 a sick batch with a record still says to see the vet', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final seed = await seedCase(deaths: 5);
+    addTearDown(seed.db.close);
+    await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navDaily);
+
+    expect(find.text(l10n.dailyDone), findsOneWidget);
+    expect(find.textContaining(l10n.caseStatusReferred), findsOneWidget);
+  });
+
+  testWidgets('R4 D-3 unreadable cases are said once on every list', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final seed = await seedCase(deaths: 5);
+    addTearDown(seed.db.close);
+    await newCohort(seed.store, name: 'Kandang B');
+    await seed.db.customStatement("UPDATE cases SET status = 'zzz'");
+    await pumpRecordApp(tester, seed.db, params: caseParams());
+    for (final tab in [l10n.cagesTitle, l10n.navFlocks, l10n.navDaily]) {
+      await openTab(tester, tab);
+      expect(find.text(l10n.casesNotOpened), findsOneWidget, reason: tab);
+    }
+  });
+
+  testWidgets('P1 D-3 Back leaves a tab for the first one, its day kept', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final seed = await seedCase();
+    addTearDown(seed.db.close);
+    await pumpRecordApp(tester, seed.db, params: caseParams());
+    int tab() =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+    await openTab(tester, l10n.navDaily);
+    await tapAndSettle(tester, find.byTooltip(l10n.dayPrevious));
+
+    await back(tester);
+    expect(tab(), 0);
+    await openTab(tester, l10n.navDaily);
+    expect(find.text(l10n.notRecordedToday), findsNothing);
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets(
       'P1 D-3 large text at 360 dp, ${brightness.name}: nothing overflows',

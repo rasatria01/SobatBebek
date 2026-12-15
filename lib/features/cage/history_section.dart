@@ -10,7 +10,7 @@ import 'cage_history.dart';
 import 'cage_view.dart';
 
 /// One line of a history: when, what and the detail.
-typedef HistoryEntry = ({String date, String title, String detail});
+typedef HistoryEntry = ({String date, String title, String detail, bool now});
 
 class CageHistory extends StatelessWidget {
   const CageHistory(this.view, this.data, {super.key});
@@ -33,11 +33,7 @@ class CageHistory extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         for (final (i, entry) in entries.indexed)
-          _Step(
-            entry,
-            now: entry.date == l10n.historyNow,
-            last: i == entries.length - 1,
-          ),
+          _Step(entry, last: i == entries.length - 1),
       ],
     );
   }
@@ -45,16 +41,16 @@ class CageHistory extends StatelessWidget {
 
 /// A dot on the line of a history, and what happened beside it.
 class _Step extends StatelessWidget {
-  const _Step(this.entry, {required this.now, required this.last});
+  const _Step(this.entry, {required this.last});
 
   final HistoryEntry entry;
-  final bool now;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final now = entry.now;
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: now ? colors.primary : colors.onSurfaceVariant,
       fontWeight: now ? FontWeight.w700 : null,

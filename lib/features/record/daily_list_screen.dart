@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
 import '../../app/widgets/ask_button.dart';
 import '../../app/widgets/screen_body.dart';
 import '../../app/widgets/screen_header.dart';
@@ -11,7 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../cage/cage_view.dart';
 import '../cage/providers.dart';
 import '../cage/when_cages.dart';
+import 'daily_providers.dart';
 import 'daily_row.dart';
+import 'demo_banner.dart';
 import 'day_switcher.dart';
 import 'providers.dart';
 import 'widgets.dart';
@@ -27,14 +30,21 @@ class _DailyListScreenState extends ConsumerState<DailyListScreen> {
   /// Null is today, which moves on with the clock.
   DateTime? _picked;
 
+  /// The day on screen, kept while the next one is read.
+  ({DateTime date, DayRecords records})? _shown;
+
   @override
   Widget build(BuildContext context) => whenCages(context, ref, (data, flags) {
     final date = _picked ?? data.today;
-    return whenReady(
-      context,
-      ref.watch(recordsOnProvider(date)),
-      (records) => _build(context, data, flags, date, records),
-    );
+    final read = ref.watch(recordsOnProvider(date));
+    if (read.value case final records?) {
+      _shown = (date: date, records: records);
+    }
+    final shown = _shown;
+    if (shown == null || read.hasError) {
+      return whenReady(context, read, (_) => const SizedBox.shrink());
+    }
+    return _build(context, data, flags, shown.date, shown.records);
   });
 
   Widget _build(
@@ -51,10 +61,7 @@ class _DailyListScreenState extends ConsumerState<DailyListScreen> {
         if (c.summary.cohort.closedAt == null) c.summary.cohort,
     ];
     final views = cageViews(data, flags);
-    String cagesOf(String cohortId) => ([
-      for (final v in views)
-        if (v.stay?.cohortId == cohortId) v.cage.name,
-    ]..sort()).join(' + ');
+    String cagesOf(String cohortId) => cageNamesOf(views, cohortId).join(' + ');
     // Vet first, then by the kandang name.
     final listed = open.where((c) => !c.arrivalDate.isAfter(date)).toList()
       ..sort((a, b) {
@@ -73,6 +80,8 @@ class _DailyListScreenState extends ConsumerState<DailyListScreen> {
       appBar: ScreenHeader(l10n.dailyTitle),
       body: ScreenBody(
         children: [
+          if (ref.watch(demoDataProvider).value ?? false) const DemoBanner(),
+          if (flags.unreadable) VetCard([l10n.casesNotOpened]),
           DaySwitcher(
             date: date,
             today: data.today,

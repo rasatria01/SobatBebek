@@ -1,6 +1,8 @@
 // D-3: one row of a list, as a card. A vet row is set apart in red.
 import 'package:material_ui/material_ui.dart';
 
+import 'large_text.dart';
+
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -27,7 +29,7 @@ class ListRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final ink = vet ? colors.onErrorContainer : colors.onSurface;
     final muted = vet ? colors.onErrorContainer : colors.onSurfaceVariant;
-    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final large = isLargeText(context);
     return Card(
       margin: EdgeInsets.zero,
       color: vet ? colors.errorContainer : null,

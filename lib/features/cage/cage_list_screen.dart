@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/large_text.dart';
 import '../../app/widgets/ask_button.dart';
 import '../../app/widgets/screen_body.dart';
 import '../../app/widgets/screen_header.dart';
@@ -58,10 +59,13 @@ class CageListScreen extends ConsumerWidget {
     final first = views.isEmpty && data.cohorts.isEmpty;
     // Vet cases of batches no kandang row can show.
     final placed = {for (final p in data.placements) p.cohortId};
+    final summary = l10n.cagesSummary(views.length, birds);
+    // A header line is cut off; the bird count must not be.
+    final large = isLargeText(context);
     return Scaffold(
       appBar: ScreenHeader(
         l10n.cagesTitle,
-        subtitle: l10n.cagesSummary(views.length, birds),
+        subtitle: large ? null : summary,
         actions: [
           IconButton(
             tooltip: l10n.dashboardTitle,
@@ -82,6 +86,7 @@ class CageListScreen extends ConsumerWidget {
       ),
       body: ScreenBody(
         children: [
+          if (large) Text(summary),
           if (ref.watch(demoDataProvider).value ?? false) const DemoBanner(),
           if (flags.unreadable) VetCard([l10n.casesNotOpened]),
           if (first)
@@ -94,6 +99,7 @@ class CageListScreen extends ConsumerWidget {
                 CohortCases(
                   c.summary.cohort.id,
                   show: ShownCases.vet,
+                  saidAbove: flags.unreadable,
                   batch: c.summary.cohort.name,
                 ),
             if (views.isEmpty)

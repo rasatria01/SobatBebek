@@ -21,48 +21,50 @@ class CageDetailScreen extends ConsumerWidget {
   final String cageId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      whenCages(context, ref, (data, flags) {
-        final l10n = AppLocalizations.of(context);
-        final view = cageViews(
-          data,
-          flags,
-        ).where((v) => v.cage.id == cageId).firstOrNull;
-        // Just deleted, and about to be left.
-        if (view == null) return Scaffold(appBar: AppBar());
-        final occupied = view.cohort != null;
-        return Scaffold(
-          appBar: ScreenHeader(
-            view.cage.name,
-            actions: [
-              IconButton(
-                tooltip: l10n.cageEdit,
-                icon: const Icon(Icons.edit),
-                onPressed: () => context.push('/kandang/$cageId/edit'),
-              ),
-              IconButton(
-                tooltip: l10n.cageDelete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => deleteCage(context, ref, view),
-              ),
-            ],
+  Widget build(BuildContext context, WidgetRef ref) => whenCages(context, ref, (
+    data,
+    flags,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final view = cageViews(
+      data,
+      flags,
+    ).where((v) => v.cage.id == cageId).firstOrNull;
+    // Just deleted, and about to be left.
+    if (view == null) return Scaffold(appBar: AppBar());
+    final occupied = view.cohort != null;
+    return Scaffold(
+      appBar: ScreenHeader(
+        view.cage.name,
+        actions: [
+          IconButton(
+            tooltip: l10n.cageEdit,
+            icon: const Icon(Icons.edit),
+            onPressed: () => context.push('/kandang/$cageId/edit'),
           ),
-          body: ScreenBody(
-            children: [
-              if (flags.unreadable) VetCard([l10n.casesNotOpened]),
-              if (occupied) ...[
-                CageStatus(view, today: data.today),
-                CageContents(view),
-              ] else
-                CageEmpty(view, data),
-              CageHistory(view, data),
-            ],
+          IconButton(
+            tooltip: l10n.cageDelete,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => deleteCage(context, ref, view),
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => context.push('/chat'),
-            icon: const Icon(Icons.chat),
-            label: Text(occupied ? l10n.cageAsk : l10n.cageAskAny),
-          ),
-        );
-      });
+        ],
+      ),
+      body: ScreenBody(
+        children: [
+          if (flags.unreadable) VetCard([l10n.casesNotOpened]),
+          if (occupied) ...[
+            CageStatus(view, today: data.today, casesSaid: flags.unreadable),
+            CageContents(view),
+          ] else
+            CageEmpty(view, data),
+          CageHistory(view, data),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/chat'),
+        icon: const Icon(Icons.chat),
+        label: Text(occupied ? l10n.cageAsk : l10n.cageAskAny),
+      ),
+    );
+  });
 }

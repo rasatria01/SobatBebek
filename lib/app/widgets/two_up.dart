@@ -1,6 +1,8 @@
 // D-3: two inputs side by side, one under the other when the text is large.
 import 'package:material_ui/material_ui.dart';
 
+import 'large_text.dart';
+
 class TwoUp extends StatelessWidget {
   const TwoUp(this.first, this.second, {super.key});
 
@@ -9,7 +11,7 @@ class TwoUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+    if (isLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [first, second],

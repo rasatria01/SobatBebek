@@ -52,6 +52,12 @@ List<CageView> cageViews(CageData data, VetFlags flags) {
 }
 
 /// Open batches that have birds and no kandang yet, in the order made.
+/// The names of the kandang a batch lives in, in order.
+List<String> cageNamesOf(List<CageView> views, String cohortId) => [
+  for (final v in views)
+    if (v.stay?.cohortId == cohortId) v.cage.name,
+]..sort();
+
 List<CageCohort> unplacedCohorts(CageData data) => [
   for (final c in data.cohorts.values)
     if (c.summary.cohort.closedAt == null &&

@@ -18,6 +18,7 @@ class FlockRow extends ConsumerWidget {
     required this.cages,
     required this.sick,
     this.closed = false,
+    this.casesSaid = false,
   });
 
   final CageCohort cohort;
@@ -26,6 +27,9 @@ class FlockRow extends ConsumerWidget {
   final List<String> cages;
   final bool sick;
   final bool closed;
+
+  /// The screen already says that cases cannot be opened.
+  final bool casesSaid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,7 +70,7 @@ class FlockRow extends ConsumerWidget {
       spacing: 4,
       children: [
         row,
-        CohortCases(batch.id, show: ShownCases.leading),
+        CohortCases(batch.id, show: ShownCases.leading, saidAbove: casesSaid),
       ],
     );
   }

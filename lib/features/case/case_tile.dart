@@ -18,7 +18,13 @@ enum ShownCases { leading, vet, all }
 
 /// The cases of a cohort. A list that cannot be read is said, never left out.
 class CohortCases extends ConsumerWidget {
-  const CohortCases(this.cohortId, {super.key, required this.show, this.batch});
+  const CohortCases(
+    this.cohortId, {
+    super.key,
+    required this.show,
+    this.batch,
+    this.saidAbove = false,
+  });
 
   final String cohortId;
   final ShownCases show;
@@ -26,12 +32,16 @@ class CohortCases extends ConsumerWidget {
   /// Names the batch on the tile, where nothing above it does.
   final String? batch;
 
+  /// The screen already says that cases cannot be opened.
+  final bool saidAbove;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final unjudged = ref.watch(unjudgedCasesProvider);
     final read = ref.watch(casesProvider(cohortId));
     if (read.hasError) {
+      if (saidAbove) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.all(8),
         child: VetCard([l10n.casesNotOpened]),

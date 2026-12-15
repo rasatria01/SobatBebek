@@ -1,6 +1,8 @@
 // D-3: labelled figures as tiles, two to a row, one when the text is large.
 import 'package:material_ui/material_ui.dart';
 
+import 'large_text.dart';
+
 class FactGrid extends StatelessWidget {
   const FactGrid(this.facts, {super.key});
 
@@ -11,7 +13,7 @@ class FactGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final theme = Theme.of(context);
-      final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 1 : 2;
+      final columns = isLargeText(context) ? 1 : 2;
       final width = (box.maxWidth - 8 * (columns - 1)) / columns;
       return Wrap(
         spacing: 8,

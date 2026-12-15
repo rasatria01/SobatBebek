@@ -69,8 +69,23 @@ class _PlaceScreenState extends State<_PlaceScreen> {
       final at => _degrees(at.lon),
     },
   );
+  late final _opened = _typed();
   var _badAdm4 = false;
   var _badCoords = false;
+
+  String _typed() => [_adm4.text, _lat.text, _lon.text].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _opened; // read before anything is typed
+  }
+
+  Future<void> _back() async {
+    if (_typed() == _opened || await confirmDiscard(context)) {
+      if (mounted) Navigator.pop(context);
+    }
+  }
 
   @override
   void dispose() {
@@ -114,7 +129,7 @@ class _PlaceScreenState extends State<_PlaceScreen> {
         errorMaxLines: 3,
       ),
     );
-    return FormScaffold(
+    final form = FormScaffold(
       title: l10n.weatherTitle,
       buttonLabel: l10n.settingsPriceSave,
       onPressed: _save,
@@ -141,6 +156,13 @@ class _PlaceScreenState extends State<_PlaceScreen> {
         const SizedBox(height: 12),
         Text(l10n.weatherSources),
       ],
+    );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: form,
     );
   }
 }

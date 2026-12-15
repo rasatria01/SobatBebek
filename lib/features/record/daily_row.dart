@@ -50,15 +50,17 @@ class DailyRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final stored = record;
-    final String subtitle;
-    if (stored != null) {
-      final line = _summary(l10n, stored);
-      subtitle = line.isEmpty ? l10n.dailyRecorded : line;
-    } else if (vet) {
-      subtitle = l10n.dailyVetMissing;
-    } else {
-      subtitle = date == today ? l10n.notRecordedToday : l10n.dailyMissing;
-    }
+    final line = stored == null ? null : _summary(l10n, stored);
+    final subtitle = [
+      // The vet comes first, and colour alone does not say it.
+      if (vet) l10n.caseStatusReferred,
+      if (line != null)
+        line.isEmpty ? l10n.dailyRecorded : line
+      else if (vet)
+        l10n.dailyVetMissing
+      else
+        date == today ? l10n.notRecordedToday : l10n.dailyMissing,
+    ].join('\n');
     final normal = theme.extension<StatusColors>()!.normal;
     return ListRow(
       vet: vet,
