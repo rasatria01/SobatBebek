@@ -1,9 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/cage_store.dart';
 import '../domain/reasoning/param_edit.dart';
 import '../domain/reasoning/red_flags.dart';
 import '../features/backup/backup_screen.dart';
+import '../features/cage/cage_detail_screen.dart';
+import '../features/cage/cage_edit_screen.dart';
+import '../features/cage/cage_list_screen.dart';
+import '../features/cage/move_screen.dart';
+import '../features/cage/place_screen.dart';
 import '../features/case/case_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/dashboard/cohort_dashboard_screen.dart';
@@ -103,14 +109,52 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'kandang',
+            builder: (context, state) => const CageListScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    CageDetailScreen(state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) =>
+                        CageEditScreen(state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'move',
+                    builder: (context, state) =>
+                        MoveScreen(state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
             path: 'new-cohort',
             builder: (context, state) => const NewCohortScreen(),
+            routes: [
+              GoRoute(
+                path: 'place',
+                // Without the batch typed in step 1 there is nothing to place.
+                redirect: (context, state) =>
+                    state.extra is NewCohort ? null : '/new-cohort',
+                builder: (context, state) =>
+                    PlaceNewScreen(state.extra! as NewCohort),
+              ),
+            ],
           ),
           GoRoute(
             path: 'cohorts/:id',
             builder: (context, state) =>
                 CohortScreen(state.pathParameters['id']!),
             routes: [
+              GoRoute(
+                path: 'place',
+                builder: (context, state) =>
+                    PlaceScreen(state.pathParameters['id']!),
+              ),
               GoRoute(
                 path: 'day',
                 builder: (context, state) =>

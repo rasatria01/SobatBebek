@@ -10,7 +10,8 @@ import 'record_app.dart';
 const _names = ['Kandang A', 'Kandang B', 'Kandang C'];
 
 /// From an empty database: names the farm and makes three cohorts in the app,
-/// then logs today for each, with a record for yesterday.
+/// each with a kandang of its own, then logs today for each, with a record for
+/// yesterday.
 Future<void> runEntryFlow(
   WidgetTester tester,
   AppDatabase db, {
@@ -21,11 +22,20 @@ Future<void> runEntryFlow(
   await tapText(tester, l10n.farmStart);
   await waitFor(tester, find.text(l10n.cohortsEmpty));
 
-  for (final name in _names) {
+  for (final (i, name) in _names.indexed) {
     await tapText(tester, l10n.cohortNew);
     await waitFor(tester, field(l10n.cohortName));
     await type(tester, l10n.cohortName, name);
     await type(tester, l10n.startCount, '100');
+    await tapText(tester, l10n.nextSplit);
+    // Step 2: a new kandang that takes them all.
+    await waitFor(tester, find.text(l10n.placeNewCage));
+    await tapText(tester, l10n.placeNewCage);
+    await waitFor(tester, field(l10n.cageName));
+    await type(tester, l10n.cageName, 'Petak ${i + 1}');
+    await type(tester, l10n.cageCapacity, '100');
+    await tapText(tester, l10n.cageSave);
+    await waitFor(tester, find.text(l10n.placeDone));
     await tapText(tester, l10n.save);
     // Back on the list once the cohort is stored.
     await waitFor(tester, field(l10n.cohortName), 0);
