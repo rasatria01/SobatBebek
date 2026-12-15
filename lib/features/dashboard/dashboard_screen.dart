@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/list_row.dart';
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/screen_header.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/section_title.dart';
 import '../../domain/indicators/flock.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/widgets.dart';
@@ -25,47 +30,40 @@ class DashboardScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final (:hdp, :cohorts, :minObservedDays) = flock;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.dashboardTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      appBar: ScreenHeader(l10n.dashboardTitle),
+      body: ScreenBody(
         children: [
           if (cohorts.isEmpty)
             Text(l10n.dashboardNoCohorts)
           else ...[
-            Text(l10n.flockHdpTitle, style: text.titleMedium),
-            const SizedBox(height: 8),
-            if (hdp.hdp case final value?) ...[
-              Text(l10n.percent(decimal(value)), style: text.displaySmall),
-              Text(l10n.flockCoverage(hdp.observedDays, flockWindowDays)),
-              const SizedBox(height: 8),
-              Text(l10n.flockAgeNote, style: text.bodySmall),
-            ] else
-              Text(l10n.flockNoData(minObservedDays, flockWindowDays)),
-            const SizedBox(height: 24),
-            Text(l10n.ageMixTitle, style: text.titleMedium),
-            const SizedBox(height: 4),
+            SectionCard(
+              title: l10n.flockHdpTitle,
+              children: [
+                if (hdp.hdp case final value?) ...[
+                  Text(l10n.percent(decimal(value)), style: text.displaySmall),
+                  Text(l10n.flockCoverage(hdp.observedDays, flockWindowDays)),
+                  Text(l10n.flockAgeNote, style: text.bodySmall),
+                ] else
+                  Text(l10n.flockNoData(minObservedDays, flockWindowDays)),
+              ],
+            ),
+            SectionTitle(l10n.ageMixTitle),
             for (final (:summary, :observedDays) in cohorts)
-              Card(
-                margin: const EdgeInsets.only(top: 8),
-                child: ListTile(
-                  title: Text(summary.cohort.name),
-                  subtitle: Text(
-                    [
-                      if (summary.ageWk case final age?)
-                        l10n.ageWeeks(age)
-                      else
-                        l10n.ageUnknown,
-                      l10n.liveBirds(summary.live),
-                      if (observedDays > 0)
-                        l10n.flockCohortDays(observedDays, flockWindowDays)
-                      else
-                        l10n.flockNotCounted,
-                    ].join('\n'),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      context.push('/cohorts/${summary.cohort.id}/dashboard'),
-                ),
+              ListRow(
+                title: summary.cohort.name,
+                subtitle: [
+                  if (summary.ageWk case final age?)
+                    l10n.ageWeeks(age)
+                  else
+                    l10n.ageUnknown,
+                  l10n.liveBirds(summary.live),
+                  if (observedDays > 0)
+                    l10n.flockCohortDays(observedDays, flockWindowDays)
+                  else
+                    l10n.flockNotCounted,
+                ].join('\n'),
+                onTap: () =>
+                    context.push('/cohorts/${summary.cohort.id}/dashboard'),
               ),
           ],
         ],

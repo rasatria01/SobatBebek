@@ -269,7 +269,7 @@ void main() {
       await pickDay(tester, l10n.date, 9);
       expect(find.text(l10n.discardTitle), findsNothing);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
       expect(find.text(l10n.dailyTitle), findsOneWidget);
     });
@@ -277,7 +277,7 @@ void main() {
     testWidgets('back asks before discarding them', (tester) async {
       await openDay(tester);
       await type(tester, l10n.note, 'hujan');
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
       await tapText(tester, 'Batal');
       expect(textOf(tester, l10n.note), 'hujan');

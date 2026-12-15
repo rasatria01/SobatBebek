@@ -5,11 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/two_up.dart';
 import '../../data/record_store.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../l10n/app_localizations.dart';
 import '../cage/added_birds_note.dart';
 import '../cage/providers.dart';
+import 'count_stepper.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
@@ -248,6 +251,8 @@ class _DayFormState extends ConsumerState<_DayForm> {
     final sick = flags?.covers(day.cohort.id) ?? false;
     final form = FormScaffold(
       title: day.cohort.name,
+      subtitle: l10n.dailyTitle,
+      leading: const CloseButton(),
       buttonLabel: _shown.isEmpty ? l10n.save : l10n.saveAnyway,
       onPressed: _busy ? null : _save,
       warnings: [if (_empty) l10n.dayEmpty, ..._shown],
@@ -259,22 +264,32 @@ class _DayFormState extends ConsumerState<_DayForm> {
           last: widget.form.store.lastDay(day.cohort),
           onPicked: _pickDate,
         ),
-        Text(
-          l10n.liveAtStart(day.liveStart),
-          style: Theme.of(context).textTheme.titleMedium,
+        SectionCard(
+          children: [
+            Text(
+              l10n.liveAtStart(day.liveStart),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              l10n.emptyMeansUnknown,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ),
         if (_wasFlagged) Text(l10n.dayFlagged),
-        const SizedBox(height: 12),
-        CountField(
-          controller: _whole,
-          label: l10n.eggsWhole,
-          autofocus: true,
-          onChanged: _edited,
-        ),
-        CountField(
-          controller: _cracked,
-          label: l10n.eggsCracked,
-          onChanged: _edited,
+        const SizedBox(height: 16),
+        TwoUp(
+          CountField(
+            controller: _whole,
+            label: l10n.eggsWhole,
+            autofocus: true,
+            onChanged: _edited,
+          ),
+          CountField(
+            controller: _cracked,
+            label: l10n.eggsCracked,
+            onChanged: _edited,
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -297,8 +312,17 @@ class _DayFormState extends ConsumerState<_DayForm> {
             ),
           ),
         ),
-        CountField(controller: _deaths, label: l10n.deaths, onChanged: _edited),
-        CountField(controller: _culls, label: l10n.culls, onChanged: _edited),
+        CountStepper(
+          controller: _deaths,
+          label: l10n.deaths,
+          onChanged: _edited,
+        ),
+        CountField(
+          controller: _culls,
+          label: l10n.culls,
+          help: l10n.cullsHelp,
+          onChanged: _edited,
+        ),
         CountField(
           controller: _added,
           label: l10n.birdsAddedField,
@@ -316,8 +340,6 @@ class _DayFormState extends ConsumerState<_DayForm> {
           onChanged: _edited,
           decoration: InputDecoration(labelText: l10n.note),
         ),
-        const SizedBox(height: 8),
-        Text(l10n.emptyMeansUnknown),
       ],
     );
     return PopScope(

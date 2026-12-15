@@ -972,5 +972,10 @@
   "dailyDeaths": "{count} mati",
   "@dailyDeaths": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "dailyEmptyCages": "{names} kosong, tidak perlu dicatat.",
-  "@dailyEmptyCages": {"placeholders": {"names": {"type": "String"}}}
+  "@dailyEmptyCages": {"placeholders": {"names": {"type": "String"}}},
+  "stepDown": "Kurangi satu",
+  "stepUp": "Tambah satu",
+  "cullsHelp": "Dijual atau disisihkan. Tidak dihitung sebagai mati.",
+  "cohortNameHint": "Misalnya: Alabio Desember",
+  "startCountHelp": "Hitung saat itik diturunkan dari kendaraan."
 }
