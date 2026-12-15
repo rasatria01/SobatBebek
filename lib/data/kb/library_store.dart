@@ -25,7 +25,13 @@ class EmbedPace {
 }
 
 /// A document and how many of its parts may be answered from.
-typedef LibraryDocument = ({KbUserSource source, int ready, int excluded});
+/// [embedded] of the [ready] parts have their vector for the smart search.
+typedef LibraryDocument = ({
+  KbUserSource source,
+  int ready,
+  int excluded,
+  int embedded,
+});
 
 class LibraryStore {
   LibraryStore(this._db, {required this.farmId});
@@ -84,7 +90,19 @@ class LibraryStore {
     return [
       for (final s in sources.reversed)
         if (s.farmId == farmId)
-          (source: s, ready: count(s.id, false), excluded: count(s.id, true)),
+          (
+            source: s,
+            ready: count(s.id, false),
+            excluded: count(s.id, true),
+            embedded: chunks
+                .where(
+                  (c) =>
+                      c.sourceId == s.id &&
+                      !c.excludedFromAnswers &&
+                      c.embedding != null,
+                )
+                .length,
+          ),
     ];
   }
 
@@ -95,6 +113,23 @@ class LibraryStore {
             )
             ..orderBy([(t) => OrderingTerm(expression: t.ordinal)]))
           .get();
+
+  /// Gives the document another name, also on its parts, which are searched
+  /// under it. [title] must have passed [fieldsFit].
+  Future<void> rename(String sourceId, String title) =>
+      _db.transaction(() async {
+        final name = title.trim();
+        for (final chunk in await chunks(sourceId)) {
+          await _db.kbUserChunkDao.edit(
+            chunk.id,
+            KbUserChunksCompanion(title: Value(name)),
+          );
+        }
+        await _db.kbUserSourceDao.edit(
+          sourceId,
+          KbUserSourcesCompanion(title: Value(name)),
+        );
+      });
 
   Future<void> setEnabled(String sourceId, bool enabled) => _db.kbUserSourceDao
       .edit(sourceId, KbUserSourcesCompanion(enabled: Value(enabled)));

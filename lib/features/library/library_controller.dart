@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -21,11 +22,12 @@ import '../../llm/llm_provider.dart';
 import '../../llm/prompts/ocr_v1.dart';
 import '../record/providers.dart';
 import '../settings/ai/providers.dart';
+import 'providers.dart';
 import 'sources.dart';
 
 /// The shipped parameters; a change is a new file named here. The chunking ones
 /// are those tool/kb_builder uses.
-const libraryAsset = 'assets/params/library_v1.json';
+const libraryAsset = 'assets/params/library_v2.json';
 const kbParamsAsset = 'assets/params/kb_v1.json';
 
 Future<Map<String, dynamic>> _asset(String path) async =>
@@ -128,15 +130,16 @@ class LibraryController {
   }
 
   /// Saves a document, searchable by keyword at once, and starts the queue.
-  Future<void> add(
+  Future<String> add(
     SourceFields fields,
     KbOrigin origin,
     List<PlannedChunk> chunks,
   ) async {
-    await (await _ref.read(libraryStoreProvider.future))
+    final id = await (await _ref.read(libraryStoreProvider.future))
         .add(fields, origin, chunks);
     _ref.invalidate(documentsProvider);
     unawaited(embed());
+    return id;
   }
 
   Future<void> setEnabled(String id, bool enabled) async {
@@ -144,6 +147,21 @@ class LibraryController {
         .setEnabled(id, enabled);
     _changed(id);
     if (enabled) unawaited(embed());
+  }
+
+  Future<void> rename(String id, String title) async {
+    await (await _ref.read(libraryStoreProvider.future)).rename(id, title);
+    _changed(id);
+  }
+
+  /// Whether the shipped guides are searched; off starts the library blank.
+  Future<void> setBuiltin(bool on) async {
+    final db = _ref.read(databaseProvider);
+    final farm = (await _ref.read(farmProvider.future))!;
+    await db.farmDao.edit(farm.id, FarmsCompanion(useBuiltinKb: Value(on)));
+    _ref
+      ..invalidate(farmProvider)
+      ..invalidate(retrieverProvider);
   }
 
   Future<void> delete(String id) async {

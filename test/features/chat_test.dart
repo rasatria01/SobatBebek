@@ -162,19 +162,20 @@ void main() {
     expect(find.textContaining(RegExp(r'^[123]\. ')), findsNWidgets(3));
     expect(find.text(l10n.chatTemplateNote), findsOneWidget);
     expect(find.text(l10n.chatSources), findsOneWidget);
-    // P-07: a document of the farmer is told apart from the shipped guides.
-    expect(
-      find.text('${l10n.libraryFromYours} · Penerbit karangan · 2025 · Pakan'),
-      findsOneWidget,
-    );
     // No codes on screen.
     expect(find.textContaining(RegExp(r'\b[ACE][1-9]\b')), findsNothing);
     expect(find.textContaining('{{'), findsNothing);
 
+    // P-07 (D-5): the source is a chip; it opens the quoted passage, told
+    // apart from the shipped guides, with a way to the document.
     await tapText(tester, 'Buku catatan uji');
-    expect(find.text(l10n.chatQuoteTitle), findsOneWidget);
+    expect(find.text(l10n.libraryOwnTag), findsOneWidget);
     expect(find.text(l10n.chatQuoteNote), findsOneWidget);
+    expect(find.text(l10n.libraryQuoteSent), findsOneWidget);
     expect(find.textContaining('Catatan karangan'), findsOneWidget);
+    expect(find.text('Penerbit karangan · 2025 · Pakan'), findsOneWidget);
+    await tapText(tester, l10n.libraryOpen);
+    expect(find.text(l10n.libraryEnabled), findsOneWidget);
     expect(net.requests, isEmpty);
     expect(await db.messageDao.all(), hasLength(2));
   });

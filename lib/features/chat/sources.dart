@@ -1,17 +1,15 @@
 // O-02 (D-4): the passages of the guides beside an answer, as reading matter
 // and never as the app's advice.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/retrieval/ranking.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/library_controller.dart';
 
-String _byline(AppLocalizations l10n, Passage p) => [
-  // P-07: told apart from the shipped guides.
-  if (p.store == KbStoreKind.user) l10n.libraryFromYours,
-  ?p.publisher,
-  ?p.year,
-  if (p.heading.isNotEmpty) p.heading,
-].join(' · ');
+String _byline(AppLocalizations l10n, Passage p) =>
+    [?p.publisher, ?p.year, if (p.heading.isNotEmpty) p.heading].join(' · ');
 
 class SourceList extends StatelessWidget {
   const SourceList(this.passages, {super.key});
@@ -27,46 +25,62 @@ class SourceList extends StatelessWidget {
       children: [
         const Divider(),
         Text(l10n.chatSources, style: Theme.of(context).textTheme.titleSmall),
-        for (final p in passages)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.menu_book),
-            title: Text(p.title),
-            subtitle: Text(_byline(l10n, p)),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              builder: (context) => _Quote(p),
-            ),
-          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final p in passages)
+              ActionChip(
+                // Large enough to touch.
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                label: Text(
+                  p.store == KbStoreKind.starter
+                      ? '${l10n.libraryBuiltinTag}: ${p.title}'
+                      : p.title,
+                ),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (context) => _Quote(p),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
 }
 
-/// A passage as its document has it.
-class _Quote extends StatelessWidget {
+/// A passage as its document has it; of the farmer's own document, with a way
+/// to its page unless it has since been deleted.
+class _Quote extends ConsumerWidget {
   const _Quote(this.passage);
 
   final Passage passage;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final p = passage;
+    final own = p.store == KbStoreKind.user;
+    final document = own ? ref.watch(documentProvider(p.sourceId)) : null;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
-          Text(l10n.chatQuoteTitle, style: theme.textTheme.titleMedium),
-          Text(l10n.chatQuoteNote, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 12),
-          Text(p.title, style: theme.textTheme.titleSmall),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              label: Text(own ? l10n.libraryOwnTag : l10n.libraryBuiltinTag),
+            ),
+          ),
+          Text(p.title, style: theme.textTheme.titleMedium),
           Text(_byline(l10n, p)),
-          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.only(left: 12),
             decoration: BoxDecoration(
@@ -75,6 +89,24 @@ class _Quote extends StatelessWidget {
               ),
             ),
             child: SelectableText(p.text),
+          ),
+          Text(l10n.chatQuoteNote, style: theme.textTheme.bodySmall),
+          if (own)
+            Text(l10n.libraryQuoteSent, style: theme.textTheme.bodySmall),
+          if (own && document?.hasValue == true && document!.value == null)
+            Text(l10n.libraryDeletedSource)
+          else if (own)
+            OutlinedButton(
+              onPressed: () {
+                final router = GoRouter.of(context);
+                Navigator.pop(context);
+                router.push('/library/${p.sourceId}');
+              },
+              child: Text(l10n.libraryOpen),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.libraryClose),
           ),
         ],
       ),

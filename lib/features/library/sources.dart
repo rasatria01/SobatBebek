@@ -1,5 +1,5 @@
-// P-07 (T3-07): where a document comes from: a PDF or photos from the system
-// file picker, and the text layer of a PDF, read on the phone (pdfrx). A picked
+// P-07 (T3-07): where a document comes from: a PDF, Word or text file from the
+// system file picker (photos are no longer offered, D-5), and the text layer of a PDF, read on the phone (pdfrx). A picked
 // file is untrusted: its size, pages, pixels and text are bounded, and nothing of
 // it is logged. A photo is written anew as it is picked, so that nothing hidden
 // in the file, such as the place it was taken, can be sent. No network.
@@ -16,7 +16,7 @@ import '../../core/logger.dart';
 import '../../domain/kb/library.dart';
 
 /// A chosen file; [bytes] is null when it is too large to read.
-typedef PickedPdf = ({String name, Uint8List? bytes});
+typedef PickedFile = ({String name, Uint8List? bytes});
 
 typedef Photo = ({Uint8List bytes, String mimeType});
 
@@ -46,22 +46,26 @@ Future<Uint8List?> _bounded(PlatformFile file, int max) async {
   return bytes.takeBytes();
 }
 
-/// Null if nothing was chosen.
-final pdfPickerProvider = Provider<Future<PickedPdf?> Function(LibraryParams)>(
-  (ref) => (params) async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf'],
+/// Null if nothing was chosen; a PDF, Word or text file of at most the limit.
+final filePickerProvider =
+    Provider<Future<PickedFile?> Function(LibraryParams)>(
+      (ref) => (params) async {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: const ['pdf', 'docx', 'txt'],
+        );
+        if (file == null) return null;
+        try {
+          return (
+            name: file.name,
+            bytes: await _bounded(file, params.maxFileBytes),
+          );
+        } finally {
+          // The picker leaves a copy of the file in the cache.
+          await FilePicker.clearTemporaryFiles();
+        }
+      },
     );
-    if (file == null) return null;
-    try {
-      return (name: file.name, bytes: await _bounded(file, params.maxPdfBytes));
-    } finally {
-      // The picker leaves a copy of the file in the cache.
-      await FilePicker.clearTemporaryFiles();
-    }
-  },
-);
 
 /// Null if nothing was chosen. Choosing sends nothing anywhere.
 final photoPickerProvider =

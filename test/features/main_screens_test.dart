@@ -213,7 +213,8 @@ void main() {
 
         // Pustaka and adding a document.
         await openTab(tester, l10n.navLibrary);
-        await tapText(tester, l10n.libraryAdd);
+        await tapText(tester, l10n.libraryEmptyAdd);
+        await tapText(tester, l10n.libraryPaste);
         await back(tester);
 
         // Settings and the screens behind it.
