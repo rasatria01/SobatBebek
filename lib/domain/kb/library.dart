@@ -8,7 +8,7 @@ import 'params.dart';
 class LibraryParams {
   const LibraryParams({
     required this.version,
-    required this.maxPdfBytes,
+    required this.maxFileBytes,
     required this.maxPages,
     required this.maxTextRunes,
     required this.maxFieldRunes,
@@ -27,7 +27,7 @@ class LibraryParams {
     if (json
         case {
           'version': final int version,
-          'max_pdf_bytes': {'v': final int pdf},
+          'max_file_bytes': {'v': final int file},
           'max_pages': {'v': final int pages},
           'max_text_runes': {'v': final int text},
           'max_field_runes': {'v': final int field},
@@ -42,7 +42,7 @@ class LibraryParams {
           'embed_requests_per_run': {'v': final int perRun},
         }
         when [
-              pdf,
+              file,
               pages,
               text,
               field,
@@ -59,7 +59,7 @@ class LibraryParams {
             quality <= 100) {
       return LibraryParams(
         version: version,
-        maxPdfBytes: pdf,
+        maxFileBytes: file,
         maxPages: pages,
         maxTextRunes: text,
         maxFieldRunes: field,
@@ -78,7 +78,7 @@ class LibraryParams {
   }
 
   final int version;
-  final int maxPdfBytes;
+  final int maxFileBytes;
   final int maxPages;
   final int maxTextRunes;
   final int maxFieldRunes;
