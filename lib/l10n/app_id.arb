@@ -672,7 +672,7 @@
   "chatDataAlso": "Pertanyaan Anda dan kutipan panduan yang cocok juga dikirim. Jika saat bertanya ada hasil pemeriksaan baru, hasil itu ikut dikirim.",
   "chatDataOffline": "Tanpa internet atau kunci API, SobatBebek tetap menjawab dengan kalimat bawaan, dan tidak ada yang dikirim.",
   "chatFarmHidden": "peternakan",
-  "chatCanBeWrong": "SobatBebek bisa salah dan isinya belum diperiksa. Cek panduan atau tanyakan petugas.",
+  "chatCanBeWrong": "SobatBebek bisa salah. Cek lagi ke panduan atau tanyakan ke petugas peternakan.",
   "chatPhotoUnreadable": "SobatBebek belum bisa membaca foto.\nFoto ini tidak dikirim ke mana pun. Ceritakan dengan tulisan apa yang Anda lihat.\nKesehatan itik tidak bisa dinilai dari foto. Jika itik tampak sakit, tunjukkan itik atau fotonya ke dokter hewan atau petugas Puskeswan.",
   "chatGeneralFallback": "SobatBebek belum bisa menyusun jawaban untuk pertanyaan ini. Lihat bacaan panduan jika ada di bawah, atau lampirkan kandang lewat tombol + agar jawabannya melihat catatan Anda. Jika ada itik yang tampak sakit atau mati, segera hubungi dokter hewan atau petugas Puskeswan.",
   "chatWorking": "Sedang menyiapkan jawaban…",
