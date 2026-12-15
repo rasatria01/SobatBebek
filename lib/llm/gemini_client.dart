@@ -222,6 +222,32 @@ class GeminiClient implements LlmProvider {
   });
 
   @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> readPhotos({
+    required String instruction,
+    required List<Uint8List> images,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  }) => _safely('photos', () async {
+    final (key, noKey) = await _key();
+    if (key == null) return Err(noKey!);
+    return _call(
+      'photos',
+      _params.flashLiteModel,
+      'generateContent',
+      _requestBody(instruction, [
+        for (final image in images)
+          {
+            'inlineData': {'mimeType': mimeType, 'data': base64Encode(image)},
+          },
+      ], schema),
+      key,
+      _generated,
+      refId,
+    );
+  });
+
+  @override
   Future<Result<LlmReply<List<List<double>>>>> embed(
     List<String> texts, {
     required EmbedUse use,
@@ -420,7 +446,7 @@ class GeminiClient implements LlmProvider {
 
 Map<String, Object?> _requestBody(
   String instruction,
-  Map<String, Object?> part,
+  Object part, // one part, or a list of them
   Map<String, Object?> schema,
 ) => {
   'systemInstruction': {
@@ -431,7 +457,7 @@ Map<String, Object?> _requestBody(
   'contents': [
     {
       'role': 'user',
-      'parts': [part],
+      'parts': part is List ? part : [part],
     },
   ],
   'generationConfig': {

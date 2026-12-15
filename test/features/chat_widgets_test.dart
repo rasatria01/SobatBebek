@@ -1,12 +1,21 @@
 // O-02 (D-4) chat widgets: the composer while a kandang loads, and the data
 // sheet on a narrow screen with large text.
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sobat_bebek/domain/photo/photo_signs.dart';
+import 'package:sobat_bebek/features/chat/chat_service.dart';
 import 'package:sobat_bebek/features/chat/composer.dart';
 import 'package:sobat_bebek/features/chat/data_sheet.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_controller.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_reply.dart';
 import 'package:sobat_bebek/features/chat/voice/voice_controller.dart';
+import 'package:sobat_bebek/llm/llm_provider.dart';
 import 'package:sobat_bebek/l10n/app_localizations.dart';
 
+import '../support/chat_seed.dart' show photoRules;
 import '../support/packet.dart';
 import '../support/record_app.dart';
 
@@ -38,7 +47,9 @@ void main() {
       Composer(
         input: input,
         kandang: kandang,
-        photo: false,
+        photos: const [],
+        photoNotice: null,
+        checkingPhoto: false,
         busy: false,
         voice: const VoiceState(),
         maxVoiceSeconds: 60,
@@ -49,7 +60,7 @@ void main() {
         onAttach: () {},
         onShowData: () {},
         onDropKandang: () {},
-        onDropPhoto: () {},
+        onDropPhoto: (_) {},
         onSend: () => sent++,
       ),
     );
@@ -78,7 +89,9 @@ void main() {
       Composer(
         input: input,
         kandang: kandang,
-        photo: false,
+        photos: const [],
+        photoNotice: null,
+        checkingPhoto: false,
         busy: false,
         voice: voice,
         maxVoiceSeconds: 60,
@@ -89,7 +102,7 @@ void main() {
         onAttach: () {},
         onShowData: () {},
         onDropKandang: () {},
-        onDropPhoto: () {},
+        onDropPhoto: (_) {},
         onSend: () {},
       ),
     );
@@ -133,5 +146,108 @@ void main() {
     await tester.pumpWidget(_app(AttachedRecords(testPacket()), textScale: 2));
     expect(tester.takeException(), isNull);
     expect(find.text(l10n.chatColDeaths), findsOneWidget);
+  });
+
+  testWidgets('M3 the signs of a photo: sure and unsure apart, the vet line', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final rules = photoRules();
+    final reading = PhotoReading.of(const [
+      (code: 'ruffled_feathers', confidence: 0.9),
+      (code: 'droppings_watery', confidence: 0.5),
+    ], rules);
+    await tester.pumpWidget(_app(PhotoReply(PhotoEntry(reading))));
+
+    expect(find.text(l10n.photoSeenTitle), findsOneWidget);
+    expect(find.text('• ${l10n.photoSignRuffledFeathers}'), findsOneWidget);
+    expect(find.text(l10n.photoUnsureTitle), findsOneWidget);
+    expect(find.text('• ${l10n.photoSignDroppingsWatery}'), findsOneWidget);
+    // Without a kandang the farmer is told how the signs meet the records.
+    expect(find.text(l10n.photoAttachKandang), findsOneWidget);
+    expect(find.text(l10n.photoVet), findsOneWidget);
+    expect(find.textContaining('_'), findsNothing);
+
+    await tester.pumpWidget(
+      _app(PhotoReply(PhotoEntry(reading, kandang: true))),
+    );
+    expect(find.text(l10n.photoAttachKandang), findsNothing);
+  });
+
+  testWidgets(
+    'M3 a photo with nothing clear, or not read, still has the vet line',
+    (tester) async {
+      usePhone(tester);
+      for (final (entry, said) in [
+        (PhotoEntry(PhotoReading.none), () => l10n.photoNothing),
+        (
+          const PhotoEntry(null, failure: LlmFailure.network),
+          () => l10n.photoNotReadOffline,
+        ),
+        (
+          const PhotoEntry(null, failure: LlmFailure.quota),
+          () => l10n.photoQuota,
+        ),
+        (
+          const PhotoEntry(null, failure: LlmFailure.invalidResponse),
+          () => l10n.photoNotRead,
+        ),
+      ]) {
+        await tester.pumpWidget(_app(PhotoReply(entry)));
+        expect(find.text(said()), findsOneWidget);
+        expect(find.text(l10n.photoVet), findsOneWidget);
+      }
+    },
+  );
+
+  testWidgets('M3 the composer: photos, notice, and no send while checking', (
+    tester,
+  ) async {
+    usePhone(tester);
+    var dropped = -1;
+    var sent = 0;
+    final input = TextEditingController();
+    addTearDown(input.dispose);
+    final picture = Uint8List.fromList(
+      img.encodePng(img.Image(width: 4, height: 4)),
+    );
+    Widget composer({required bool checking, PhotoNotice? notice}) => _app(
+      Composer(
+        input: input,
+        kandang: null,
+        photos: [picture, picture],
+        photoNotice: notice,
+        checkingPhoto: checking,
+        busy: false,
+        voice: const VoiceState(),
+        maxVoiceSeconds: 60,
+        transcribed: false,
+        onMic: () {},
+        onStopVoice: () {},
+        onCancelVoice: () {},
+        onAttach: () {},
+        onShowData: () {},
+        onDropKandang: () {},
+        onDropPhoto: (i) => dropped = i,
+        onSend: () => sent++,
+      ),
+    );
+
+    await tester.pumpWidget(
+      composer(checking: false, notice: PhotoNotice.blurry),
+    );
+    expect(find.text(l10n.chatPhotoChip), findsNWidgets(2));
+    expect(find.text(l10n.chatPhotoGoes), findsOneWidget);
+    expect(find.text(l10n.photoBlurry), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.chatDropPhoto).last);
+    expect(dropped, 1);
+    // A photo alone can be sent.
+    await tester.tap(find.byTooltip(l10n.chatSend));
+    expect(sent, 1);
+
+    await tester.pumpWidget(composer(checking: true));
+    expect(find.text(l10n.chatPhotoChecking), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.chatSend), warnIfMissed: false);
+    expect(sent, 1);
   });
 }

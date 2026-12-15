@@ -299,8 +299,8 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
   chips; tapping the kandang chip shows what is sent. The AI answers in its own words as "SobatBebek"
   (prompt `answer_v3`), shown only after `lib/domain/safety/reply_checks.dart` passes it (blocklist, no
   number outside the records sent, length); otherwise the built-in answer. Stopped on the phone before any
-  request: red flags, sick or dead ducks, medicine questions, held kandang, open vet case, photos.
-  Still to do: the "Pustaka dokumen pribadi" row, camera and photo reading (T4-02), and `CLAUDE.md`
+  request: red flags, sick or dead ducks, medicine questions, held kandang, open vet case (a photo goes after these, T4-02).
+  Still to do: the "Pustaka dokumen pribadi" row and `CLAUDE.md`
   hard rule 1 ("LLM never produces numbers, causes or actions") rewritten by Satria's session.
   **Depends:** D-2.
 
@@ -323,6 +323,10 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
 - **T4-02 Photo input and signs (M3, P-05, M-04, E8):** up to 3 photos, blur and brightness check, EXIF
   removed, visible signs with confidence, never a diagnosis; also lets the chat read attached photos.
   **Depends:** D-4.
+  *Built as:* camera and gallery in the "+" sheet; the check and the clean JPEG on the phone when a photo is added;
+  one extra Flash-Lite request for all photos after the gates (not folded into call 1, so extraction and its
+  fixtures stay as they are); a sure sign goes to the vet as a typed symptom does. The sign list and thresholds
+  are drafts. See `docs/ARCHITECTURE.md`.
 - **T4-03 Weekly report PDF (O-03).** **Depends:** D-2.
 
 ### Phase 5

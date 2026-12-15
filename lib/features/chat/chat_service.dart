@@ -5,19 +5,24 @@
 //
 // Passages are untrusted document text: they are quoted to the farmer and go to
 // the model as data; its answer is checked by lib/domain/safety.
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 
 import '../../core/logger.dart';
+import '../../core/result.dart';
 import '../../data/case_service.dart';
 import '../../data/daily_runner.dart';
 import '../../data/database.dart';
 import '../../data/extraction_service.dart';
 import '../../data/kb/kb_search.dart' show readKbMeta;
 import '../../data/kb/retriever.dart';
+import '../../data/photo_service.dart';
 import '../../domain/evidence/extraction.dart';
 import '../../domain/orchestrator/case_pipeline.dart';
 import '../../domain/orchestrator/facts_packet.dart';
 import '../../domain/orchestrator/question_pipeline.dart';
+import '../../domain/photo/photo_signs.dart';
 import '../../domain/reasoning/red_flags.dart';
 import '../../domain/record_types.dart';
 import '../../domain/retrieval/ranking.dart';
@@ -41,13 +46,15 @@ sealed class ChatEntry {
 }
 
 /// [text] is null if it may not be shown (hard rule 3). [chip] names the
-/// kandang that was attached, [photo] says a photo was.
+/// kandang that was attached, [photos] how many photos were.
 final class FarmerEntry extends ChatEntry {
-  const FarmerEntry(this.text, {this.chip, this.photo = false});
+  const FarmerEntry(this.text, {this.chip, this.photos = 0});
 
   final String? text;
   final String? chip;
-  final bool photo;
+  final int photos;
+
+  bool get photo => photos > 0;
 }
 
 /// R4: the vet message. [flags] are those of the farmer's message.
@@ -144,7 +151,20 @@ final class PastAdviceEntry extends ChatEntry {
   final bool free;
 }
 
-enum ChatNote { notAsked, recordData, failed, photo }
+enum ChatNote { notAsked, recordData, failed }
+
+/// M3: what the photos of a question showed, the signs of the fixed list and no
+/// more. [reading] is null if they could not be read, and [failure] says why.
+/// The signs sure enough are evidence E8; the others are "belum pasti".
+final class PhotoEntry extends ChatEntry {
+  const PhotoEntry(this.reading, {this.failure, this.kandang = false});
+
+  final PhotoReading? reading;
+  final LlmFailure? failure;
+
+  /// A kandang was attached, so what is sure was also put to its records.
+  final bool kandang;
+}
 
 final class NoteEntry extends ChatEntry {
   const NoteEntry(this.note);
@@ -164,6 +184,8 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
     required this.llm,
     required this.unjudged,
     required this.l10n,
+    this.photoService,
+    this.photos = const [],
     Logger? log,
   }) : _log = log ?? Logger();
 
@@ -182,6 +204,31 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
   final Unjudged Function() unjudged;
   final AppLocalizations l10n;
   final Logger _log;
+
+  /// M3: the cleaned photos of this question, and what reads them. They are
+  /// held in memory only, for this one question.
+  final PhotoService? photoService;
+  final List<Uint8List> photos;
+
+  /// What the photos showed, or why not, once [readPhotos] has run.
+  PhotoReading? seen;
+  LlmFailure? photoFailure;
+
+  /// The signs of the photos that are sure enough to be evidence E8.
+  List<SeenSign> get _visual => seen?.visible ?? const [];
+
+  @override
+  Future<PhotoReading?> readPhotos() async {
+    final service = photoService;
+    if (service == null || photos.isEmpty) return null;
+    switch (await service.read(photos, refId: _db.ids.next())) {
+      case Ok(:final value):
+        return seen = value;
+      case Err(:final error):
+        photoFailure = error is LlmFailure ? error : LlmFailure.internal;
+        return null;
+    }
+  }
 
   @override
   Screening screen(String text) =>
@@ -278,6 +325,7 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
         cohortId,
         symptoms: extraction?.symptoms ?? const {},
         saysSuddenChange: extraction?.saysSuddenFeedChange,
+        visual: _visual,
       );
 
   @override
@@ -288,11 +336,13 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
           cohortId,
           symptoms: symptoms,
           saysSuddenChange: sudden,
+          visual: _visual,
         ) ??
         await runner.openForQuestion(
           cohortId,
           symptoms: symptoms,
           saysSuddenChange: sudden,
+          visual: _visual,
         );
   }
 
@@ -430,7 +480,11 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
             caseId: caseId,
             model: entry.model,
           );
-        case VetEntry() || FarmerEntry() || PastAdviceEntry() || NoteEntry():
+        case VetEntry() ||
+            FarmerEntry() ||
+            PastAdviceEntry() ||
+            NoteEntry() ||
+            PhotoEntry():
           break;
       }
     } catch (error) {

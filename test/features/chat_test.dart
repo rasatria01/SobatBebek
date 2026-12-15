@@ -1,7 +1,9 @@
 // O-02 R4 (T3-08) chat screen, offline and without a key unless a reply of the
 // network is given.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show ResponseBody;
 import 'package:drift/drift.dart' show Value;
@@ -12,13 +14,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/app/app.dart';
 import 'package:sobat_bebek/data/case_service.dart';
+import 'package:image/image.dart' as img;
 import 'package:sobat_bebek/data/database.dart';
+import 'package:sobat_bebek/domain/photo/photo_check.dart';
+import 'package:sobat_bebek/domain/photo/photo_rules.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/features/cage/providers.dart';
 import 'package:sobat_bebek/features/chat/chat_controller.dart';
 import 'package:sobat_bebek/features/chat/chat_screen.dart';
 import 'package:sobat_bebek/features/chat/chat_service.dart';
-import 'package:sobat_bebek/features/chat/photo_picker.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_controller.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_source.dart';
 import 'package:sobat_bebek/features/chat/providers.dart';
 import 'package:sobat_bebek/features/library/providers.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
@@ -34,13 +40,28 @@ import '../support/record_app.dart';
 /// Whether the vet flags are still being read.
 final _flagsUnknown = ValueNotifier(false);
 
+/// A phone that gives one tiny picture, or none.
+class _Photos implements PhotoSource {
+  _Photos(this.has);
+
+  final bool has;
+  static final picture = Uint8List.fromList(
+    img.encodePng(img.Image(width: 4, height: 4)),
+  );
+
+  @override
+  Future<List<Uint8List>> pick(PhotoFrom from, {required int limit}) async => [
+    if (has) picture,
+  ];
+}
+
 /// A controller that takes no message, as while another is being taken.
 class _Refusing extends ChatController {
   @override
   Future<ChatEntry?> send(
     String text, {
     String? cageId,
-    bool photo = false,
+    List<Uint8List> photos = const [],
     bool voice = false,
   }) async => null;
 }
@@ -109,7 +130,22 @@ void main() {
           kbFileProvider.overrideWith((ref) async => null),
           llmAdapterProvider.overrideWithValue(net),
           forceExhaustedProvider.overrideWithValue(exhausted),
-          chatPhotoPickerProvider.overrideWithValue(() async => photo),
+          // Read from the disk at once: the asset bundle of a widget test is
+          // not reliable across tests.
+          photoRulesProvider.overrideWithValue(
+            AsyncData(
+              PhotoRules.fromJson(
+                jsonDecode(
+                  File('assets/params/photo_v1.json').readAsStringSync(),
+                ) as Map<String, dynamic>,
+              ),
+            ),
+          ),
+          photoSourceProvider.overrideWithValue(_Photos(photo)),
+          // The check is tried on its own; here it only lets the photo by.
+          photoCheckerProvider.overrideWithValue(
+            (bytes, _) async => PhotoPassed(bytes),
+          ),
           if (flagsLoading)
             vetFlagsProvider.overrideWith((ref) {
               void changed() => ref.invalidateSelf();
@@ -517,32 +553,35 @@ void main() {
     expect((await db.messageDao.all()).last.cohortId, isNull);
   });
 
-  testWidgets('O-02 the plus sheet: kandang picker, reasons, no camera', (
-    tester,
-  ) async {
-    await start(tester, second: true);
+  testWidgets(
+    'O-02 the plus sheet: kandang picker, reasons, camera and gallery',
+    (tester) async {
+      await start(tester, second: true);
 
-    await tester.tap(find.byTooltip(l10n.chatAttach));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.chatAttachKandangHelp), findsOneWidget);
-    expect(find.text(l10n.chatAttachPhoto), findsOneWidget);
-    expect(find.textContaining('Ambil foto'), findsNothing);
-    expect(find.text(l10n.chatFuller), findsOneWidget);
-    await tapText(tester, l10n.chatAttachKandang);
+      await tester.tap(find.byTooltip(l10n.chatAttach));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.chatAttachKandangHelp), findsOneWidget);
+      expect(find.text(l10n.chatAttachPhoto), findsOneWidget);
+      expect(find.text(l10n.chatAttachCamera), findsOneWidget);
+      expect(find.text(l10n.chatFuller), findsOneWidget);
+      await tapText(tester, l10n.chatAttachKandang);
 
-    // The empty kandang says why it cannot be picked.
-    expect(find.text(l10n.chatKandangEmpty), findsOneWidget);
-    expect(
-      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Petak 2')).enabled,
-      isFalse,
-    );
-    await tapText(tester, 'Petak 1');
-    expect(find.text(l10n.chatChip('Petak 1')), findsOneWidget);
+      // The empty kandang says why it cannot be picked.
+      expect(find.text(l10n.chatKandangEmpty), findsOneWidget);
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, 'Petak 2'))
+            .enabled,
+        isFalse,
+      );
+      await tapText(tester, 'Petak 1');
+      expect(find.text(l10n.chatChip('Petak 1')), findsOneWidget);
 
-    await tester.tap(find.byTooltip(l10n.chatDropKandang));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.chatChip('Petak 1')), findsNothing);
-  });
+      await tester.tap(find.byTooltip(l10n.chatDropKandang));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.chatChip('Petak 1')), findsNothing);
+    },
+  );
 
   testWidgets('O-02 the chip shows what will be sent, from the packet', (
     tester,
@@ -625,25 +664,198 @@ void main() {
     expect(net.requests, isEmpty);
   });
 
-  testWidgets('O-02 a photo: said it cannot be read, and never sent', (
+  /// Lets the real database and file work run until one of [finders] shows:
+  /// the clock of a widget test does not move it.
+  Future<void> untilAny(WidgetTester tester, List<Finder> finders) async {
+    for (var i = 0; i < 200; i++) {
+      if (finders.any((f) => f.evaluate().isNotEmpty)) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    await tester.pumpAndSettle();
+  }
+
+  /// Takes a photo with the camera, agreeing to where it goes; ends when the
+  /// photo is in, or a notice says why not.
+  Future<void> takePhoto(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(l10n.chatAttach));
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.chatAttachCamera);
+    final done = [
+      find.text(l10n.chatPhotoChip),
+      for (final notice in [l10n.photoNoKey, l10n.photoQuota, l10n.photoDenied])
+        find.text(notice),
+    ];
+    await untilAny(tester, [find.text(l10n.photoAskYes), ...done]);
+    if (find.text(l10n.photoAskYes).evaluate().isNotEmpty) {
+      await tapText(tester, l10n.photoAskYes);
+      await untilAny(tester, done);
+    }
+  }
+
+  testWidgets(
+    'M3 a photo: told where it goes, the signs from the list, the vet',
+    (tester) async {
+      final (db, net) = await start(
+        tester,
+        replies: [answer(200, fixture('photo_v1_unsure')), offline, offline],
+        photo: true,
+      );
+      await tester.tap(find.byTooltip(l10n.chatAttach));
+      await tester.pumpAndSettle();
+      await tapText(tester, l10n.chatAttachCamera);
+      await untilAny(tester, [find.text(l10n.photoAskYes)]);
+      // First photo: the farmer reads where it goes, and nothing is taken yet.
+      expect(find.text(l10n.photoAskBody), findsOneWidget);
+      expect(find.textContaining('asisten AI Google'), findsWidgets);
+      await tapText(tester, l10n.photoAskYes);
+      await untilAny(tester, [find.text(l10n.chatPhotoChip)]);
+      expect(find.text(l10n.chatPhotoChip), findsOneWidget);
+      expect(find.text(l10n.chatPhotoGoes), findsOneWidget);
+      expect(net.requests, isEmpty);
+
+      await ask(tester, 'lihat foto ini');
+
+      // The sure sign and the unsure one, in the farmer's words, never a code.
+      expect(find.text(l10n.photoSeenTitle), findsNothing);
+      expect(find.text(l10n.photoUnsureTitle), findsOneWidget);
+      expect(find.text('• ${l10n.photoSignRuffledFeathers}'), findsOneWidget);
+      expect(
+        find.text('• ${l10n.photoSignDroppingsOddColour}'),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.photoVet), findsOneWidget);
+      expect(find.textContaining('ruffled_feathers'), findsNothing);
+      // The chip is gone once the message left.
+      expect(find.byTooltip(l10n.chatDropPhoto), findsNothing);
+      // The photo went in the first request, with no words of the question, and
+      // is kept nowhere: the message table holds the words only.
+      final first = jsonDecode(net.bodies.first) as Map<String, dynamic>;
+      expect(net.bodies.first, contains('inlineData'));
+      expect(net.bodies.first, isNot(contains('lihat foto ini')));
+      expect(net.bodies.first, isNot(contains(testKey)));
+      expect(first['contents'], hasLength(1));
+      expect(
+        (await db.messageDao.all()).map((m) => m.body).join(),
+        isNot(contains(base64Encode(_Photos.picture))),
+      );
+    },
+  );
+
+  testWidgets('M3 a sure sign of a sick duck on a photo: the vet, as typed', (
+    tester,
+  ) async {
+    final (db, net) = await start(
+      tester,
+      replies: [answer(200, fixture('photo_v1_ok')), offline, offline],
+      photo: true,
+    );
+    await attach(tester);
+    await takePhoto(tester);
+
+    await ask(tester, 'kenapa telur turun, lihat foto ini');
+
+    expect(
+      (await db.messageDao.all()).map((m) => m.role),
+      contains(MessageRole.vet),
+    );
+    expect(find.text(l10n.chatSources), findsNothing);
+    expect(summary, findsNothing);
+    // The photo and the reading of the words: no answer was asked for.
+    expect(net.requests, hasLength(2));
+  });
+
+  testWidgets('M3 R4 a red-flag sign in a photo: the vet, no advice', (
+    tester,
+  ) async {
+    final (db, net) = await start(
+      tester,
+      replies: [answer(200, fixture('photo_v1_red')), offline, offline],
+      photo: true,
+    );
+    await attach(tester);
+    await takePhoto(tester);
+
+    await ask(tester, 'tolong lihat foto ini');
+
+    expect(
+      (await db.messageDao.all()).map((m) => m.role),
+      contains(MessageRole.vet),
+    );
+    expect(find.text(l10n.chatSources), findsNothing);
+    expect(summary, findsNothing);
+    // Only the photo request left the phone.
+    expect(net.requests, hasLength(1));
+  });
+
+  testWidgets('M3 no key: attach says why, and typing still works', (
+    tester,
+  ) async {
+    final (_, net) = await start(tester, photo: true);
+    await takePhoto(tester);
+
+    expect(find.text(l10n.photoNoKey), findsOneWidget);
+    expect(find.text(l10n.chatPhotoChip), findsNothing);
+    await attach(tester);
+    await ask(tester, question);
+    expect(summary, findsOneWidget);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('M3 quota used up: attach says why', (tester) async {
+    final (_, net) = await start(
+      tester,
+      exhausted: true,
+      replies: [offline],
+      photo: true,
+    );
+    await takePhoto(tester);
+
+    expect(find.text(l10n.photoQuota), findsOneWidget);
+    expect(find.text(l10n.chatPhotoChip), findsNothing);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('M3 R4 a held kandang: the photo entries are off, nothing sent', (
     tester,
   ) async {
     final (_, net) = await start(
       tester,
-      replies: [offline, offline],
+      replies: [answer(200, fixture('photo_v1_ok')), offline, offline],
       photo: true,
     );
+    await ask(tester, 'bebek saya kejang');
+    await back(tester);
+    await attach(tester);
     await tester.tap(find.byTooltip(l10n.chatAttach));
     await tester.pumpAndSettle();
+
+    expect(find.text(l10n.chatPhotoHeld), findsOneWidget);
+    await tapText(tester, l10n.chatAttachCamera);
     await tapText(tester, l10n.chatAttachPhoto);
-    expect(find.text(l10n.chatPhotoChip), findsOneWidget);
+
+    expect(find.text(l10n.photoAskBody), findsNothing);
+    expect(find.text(l10n.chatPhotoChip), findsNothing);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('M3 a photo that cannot be read: said so, the text is answered', (
+    tester,
+  ) async {
+    final (_, net) = await start(
+      tester,
+      replies: [offline, offline, offline],
+      photo: true,
+    );
+    await takePhoto(tester);
 
     await ask(tester, 'lihat foto ini');
 
-    expect(find.text(l10n.chatPhotoUnreadable), findsOneWidget);
-    expect(net.requests, isEmpty);
-    // The chip is gone once the message left.
-    expect(find.byTooltip(l10n.chatDropPhoto), findsNothing);
+    expect(find.text(l10n.photoNotReadOffline), findsOneWidget);
+    expect(find.text(l10n.photoVet), findsOneWidget);
+    expect(net.requests, isNotEmpty);
   });
 
   testWidgets('O-02 the chat is there again after a restart', (tester) async {

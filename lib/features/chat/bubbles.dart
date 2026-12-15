@@ -24,10 +24,9 @@ class FarmerBubble extends StatelessWidget {
             label: Text(l10n.chatChip(name)),
           ),
         if (entry.photo)
-          Icon(
-            Icons.image_outlined,
-            size: 48,
-            semanticLabel: l10n.chatPhotoChip,
+          Chip(
+            avatar: const Icon(Icons.image_outlined),
+            label: Text(l10n.chatPhotoCount(entry.photos)),
           ),
         if (text.isNotEmpty)
           Card(

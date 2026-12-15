@@ -1,0 +1,22 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026), with invented signs. Not recorded: no call with a key has been made for photos (T4-02).",
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"tanda\": [{\"kode\": \"neck_twisted\", \"yakin\": 0.15}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 900,
+    "candidatesTokenCount": 40,
+    "totalTokenCount": 940
+  }
+}

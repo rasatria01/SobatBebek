@@ -4,6 +4,7 @@
 // and the budget of three requests. Replies built here are SYNTHETIC.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -314,18 +315,62 @@ void main() {
     expect(net.requests, isEmpty);
   });
 
-  test('R4 O-02 a photo and its words are not sent', () async {
+  test(
+    'R4 M3 a held kandang: neither the photo nor its words are sent',
+    () async {
+      final seed = await _seed();
+      await newCohort(
+        RecordStore(seed.db, farmId: seed.farm),
+        name: 'Kandang B',
+      );
+      final net = FakeAdapter([answer(200, fixture('photo_v1_ok'))]);
+      await runQuestion(
+        chatService(seed.db, seed.farm, FakeAdapter([])),
+        'bebek saya kejang',
+      );
+
+      final outcome = await runQuestion(
+        chatService(seed.db, seed.farm, net, photos: [Uint8List(8)]),
+        'lihat ini',
+        attached: seed.cohort,
+        photo: true,
+      );
+
+      expect(outcome, isA<QuestionGated<Passages, ChatAnswer>>());
+      expect(net.requests, isEmpty);
+    },
+  );
+
+  test('M3 a photo alone is one request: no words are read or kept', () async {
     final seed = await _seed();
-    final net = FakeAdapter([]);
+    final net = FakeAdapter([answer(200, fixture('photo_v1_ok'))]);
+    final service = chatService(
+      seed.db,
+      seed.farm,
+      net,
+      photos: [Uint8List(8)],
+    );
+
     final outcome = await runQuestion(
-      chatService(seed.db, seed.farm, net),
-      'lihat ini',
+      service,
+      '',
       attached: seed.cohort,
       photo: true,
     );
-    expect(outcome, isA<QuestionPhoto<Passages, ChatAnswer>>());
-    expect(net.requests, isEmpty);
-    expect((await seed.db.messageDao.all()).single.body, 'lihat ini');
+
+    // Whatever the case logic then says (the sign is evidence E8, so it
+    // sends to the vet), nothing more went out and nothing was kept.
+    expect(outcome, isNot(isA<QuestionNotAsked<Passages, ChatAnswer>>()));
+    expect(net.requests, hasLength(1));
+    expect(net.bodies.single, contains('inlineData'));
+    expect(service.seen!.visible.single.code, 'ruffled_feathers');
+    expect(await seed.db.messageDao.all(), isEmpty);
+    // The sign is on the case the question was taken to.
+    final cases = await seed.db.caseDao.all();
+    expect(
+      cases.map((c) => jsonDecode(c.evidenceJson)['e8']['abnormal']),
+      contains(true),
+    );
   });
 
   test(
@@ -625,6 +670,62 @@ void main() {
     }
     await seed.cases.verify();
   });
+
+  test(
+    'M3 E8 a photo sign opens a case that holds it, as codes only',
+    () async {
+      final quiet = await _quiet();
+      final runner = DailyRunner(
+        quiet.db,
+        farmId: quiet.farm,
+        notify: (_) async => false,
+        blocklist: diskBlocklist(),
+        log: Logger(sink: (_) {}),
+      );
+      final service = CaseService(
+        quiet.db,
+        farmId: quiet.farm,
+        blocklist: diskBlocklist(),
+      );
+
+      // Unseen: no E8, never "normal".
+      final before = await service.view(
+        await runner.openForQuestion(quiet.cohort),
+        cohortFallback: '-',
+      );
+      expect(before.evidence[EvidenceId.e8]!.abnormal, isNull);
+      expect(await service.caseForQuestion(quiet.cohort), isNotNull);
+      // A photo sign the case lacks opens a new case.
+      const seen = [(code: 'droppings_watery', confidence: 0.834)];
+      expect(await service.caseForQuestion(quiet.cohort, visual: seen), isNull);
+
+      final view = await service.view(
+        await runner.openForQuestion(quiet.cohort, visual: seen),
+        cohortFallback: '-',
+      );
+
+      final e8 = view.evidence[EvidenceId.e8]!;
+      expect(e8.abnormal, isTrue);
+      expect(e8.inputs, {
+        'signs': [
+          {'code': 'droppings_watery', 'confidence': 0.83},
+        ],
+      });
+      // The case it opened already holds it, and the next question carries it.
+      expect(
+        await service.caseForQuestion(quiet.cohort, visual: seen),
+        view.row.id,
+      );
+      expect(
+        (await service.said(quiet.cohort)).visual.single.code,
+        'droppings_watery',
+      );
+      expect(
+        await runner.readingFor(quiet.cohort, visual: seen),
+        isNot(RecordsReading.quiet),
+      );
+    },
+  );
 
   test('O-02 a question case takes no day from an alert', () async {
     final quiet = await _quiet();

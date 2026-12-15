@@ -12,6 +12,8 @@ import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/extraction_service.dart';
 import 'package:sobat_bebek/data/kb/retriever.dart';
 import 'package:sobat_bebek/data/params/param_assets.dart';
+import 'package:sobat_bebek/data/photo_service.dart';
+import 'package:sobat_bebek/domain/photo/photo_rules.dart';
 import 'package:sobat_bebek/domain/orchestrator/question_pipeline.dart';
 import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
@@ -124,6 +126,7 @@ ChatService chatService(
   Unjudged unjudged = const {},
   String? shippedFlash,
   DailyRunner? runner,
+  List<Uint8List> photos = const [],
 }) {
   final log = Logger(sink: (_) {});
   final guard = QuotaGuard(
@@ -139,7 +142,7 @@ ChatService chatService(
     readKey: () async => key,
     adapter: network,
     logger: log,
-    maxRequests: questionCallBudget,
+    maxRequests: questionCallBudget + (photos.isEmpty ? 0 : 1),
   );
   final blocklist = diskBlocklist();
   final cases = CaseService(db, farmId: farm, blocklist: blocklist, log: log);
@@ -187,6 +190,10 @@ ChatService chatService(
     llm: llm,
     unjudged: () => unjudged,
     l10n: l10n,
+    photoService: photos.isEmpty
+        ? null
+        : PhotoService(llm: llm, rules: photoRules()),
+    photos: photos,
     log: log,
   );
 }
@@ -200,3 +207,9 @@ Future<void> savedLater(AppDatabase db) => db
         updatedAt: Value(db.clock.nowUtc().add(const Duration(seconds: 1))),
       ),
     );
+
+/// The shipped list of photo signs and limits.
+PhotoRules photoRules() => PhotoRules.fromJson(
+  jsonDecode(File('assets/params/photo_v1.json').readAsStringSync())
+      as Map<String, dynamic>,
+);

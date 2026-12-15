@@ -1,12 +1,15 @@
 // O-02 (T3-08, D-4) chat controller: takes a message through the question
 // pipeline and keeps the history. The red-flag words run on every message
 // first, with or without a key or a network (R4).
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../data/extraction_service.dart';
+import '../../data/photo_service.dart';
 import '../../domain/orchestrator/question_pipeline.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/red_flags.dart';
@@ -21,6 +24,7 @@ import '../record/providers.dart';
 import '../settings/ai/providers.dart';
 import 'answer_service.dart';
 import 'chat_service.dart';
+import 'photo/photo_controller.dart' show photoRulesProvider;
 import 'providers.dart';
 
 class ChatState {
@@ -67,22 +71,27 @@ class ChatController extends AsyncNotifier<ChatState> {
     _set(now.entries, fuller: fuller);
   }
 
-  /// Takes a message, with the kandang and photo attached to it; returns the
-  /// reply, if there is one.
+  /// Takes a message, with the kandang and the photos attached to it ([photos]
+  /// are the cleaned ones of lib/domain/photo); returns the reply, if there is
+  /// one.
   Future<ChatEntry?> send(
     String text, {
     String? cageId,
-    bool photo = false,
+    List<Uint8List> photos = const [],
     bool voice = false,
   }) async {
     final message = text.trim();
     var now = state.value;
-    if (message.isEmpty && !photo || now == null || now.busy) return null;
+    if (message.isEmpty && photos.isEmpty || now == null || now.busy) {
+      return null;
+    }
     _set(now.entries, busy: true);
     var flags = const <RedFlag>{};
     var illness = false;
     int? wordsVersion;
     ChatEntry? reply;
+    // What the photos showed comes before the reply to the question.
+    ChatEntry? lead;
     try {
       final blocklist = await ref.read(blocklistProvider.future);
       final db = ref.read(databaseProvider);
@@ -92,7 +101,7 @@ class ChatController extends AsyncNotifier<ChatState> {
         FarmerEntry(
           message.isEmpty ? '' : shownText(message, blocklist),
           chip: cage == null ? null : shownText(cage.name, blocklist),
-          photo: photo,
+          photos: photos.length,
         ),
       ], busy: true);
       final words = await ref.read(redFlagWordsProvider.future);
@@ -100,38 +109,42 @@ class ChatController extends AsyncNotifier<ChatState> {
       final screening = screenMessage(message, words, blocklist);
       flags = screening.flags;
       illness = screening.illness;
-      final steps = await _service();
-      // A photo alone has no words to screen or keep.
-      if (message.isEmpty) {
-        reply = const NoteEntry(ChatNote.photo);
-      } else {
-        final outcome = await runQuestion(
-          steps,
-          message,
-          attached: cageId == null ? null : await cohortInCage(db, cageId),
-          photo: photo,
-          fuller: now.fuller,
-        );
-        reply = switch (outcome) {
-          QuestionGated() => VetEntry(
-            cohortId: outcome.cohortId,
-            caseId: outcome.caseId,
-            flags: outcome.flags,
-            holdId: outcome.holdId,
-            unjudged: outcome.unjudged,
-            unsent: outcome.unsent,
-            fromVoice: voice,
-          ),
-          QuestionPhoto() => const NoteEntry(ChatNote.photo),
-          QuestionNotAsked() => NoteEntry(
-            outcome.isRecordData ? ChatNote.recordData : ChatNote.notAsked,
-          ),
-          QuestionAnswered(:final answer, :final request) => steps.entryOf(
-            answer,
-            request,
-          ),
-        };
-      }
+      final steps = await _service(photos);
+      final outcome = await runQuestion(
+        steps,
+        message,
+        attached: cageId == null ? null : await cohortInCage(db, cageId),
+        photo: photos.isNotEmpty,
+        fuller: now.fuller,
+      );
+      final shown = steps.seen != null || steps.photoFailure != null
+          ? PhotoEntry(
+              steps.seen,
+              failure: steps.photoFailure,
+              kandang: cageId != null,
+            )
+          : null;
+      reply = switch (outcome) {
+        QuestionGated() => VetEntry(
+          cohortId: outcome.cohortId,
+          caseId: outcome.caseId,
+          flags: outcome.flags,
+          holdId: outcome.holdId,
+          unjudged: outcome.unjudged,
+          unsent: outcome.unsent,
+          fromVoice: voice,
+        ),
+        // Photos alone: what they showed is the whole reply.
+        QuestionPhoto() => shown ?? const NoteEntry(ChatNote.failed),
+        QuestionNotAsked() => NoteEntry(
+          outcome.isRecordData ? ChatNote.recordData : ChatNote.notAsked,
+        ),
+        QuestionAnswered(:final answer, :final request) => steps.entryOf(
+          answer,
+          request,
+        ),
+      };
+      if (!identical(reply, shown)) lead = shown;
       await steps.keep(reply);
     } catch (error) {
       // The type only: the message of a fault can quote the question.
@@ -146,7 +159,7 @@ class ChatController extends AsyncNotifier<ChatState> {
               holdId: flags.isEmpty ? null : await _hold(flags, wordsVersion!),
             );
     }
-    _add([reply]);
+    _add([?lead, reply]);
     ref
       ..invalidate(holdsProvider)
       ..invalidate(chatModeProvider);
@@ -229,14 +242,15 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
   }
 
-  Future<ChatService> _service() async {
+  Future<ChatService> _service([List<Uint8List> photos = const []]) async {
     final db = ref.read(databaseProvider);
     final farm = (await ref.read(farmProvider.future))!;
     final blocklist = await ref.read(blocklistProvider.future);
     final llm = appLlm(
       await ref.read(quotaGuardProvider.future),
       adapter: ref.read(llmAdapterProvider),
-      maxRequests: questionCallBudget,
+      // The photos are one more request.
+      maxRequests: questionCallBudget + (photos.isEmpty ? 0 : 1),
       refused: _refused,
     );
     final cases = await ref.read(caseServiceProvider.future);
@@ -265,6 +279,13 @@ class ChatController extends AsyncNotifier<ChatState> {
       llm: llm,
       unjudged: () => ref.read(unjudgedCasesProvider),
       l10n: _l10n,
+      photoService: photos.isEmpty
+          ? null
+          : PhotoService(
+              llm: llm,
+              rules: await ref.read(photoRulesProvider.future),
+            ),
+      photos: photos,
     );
   }
 
