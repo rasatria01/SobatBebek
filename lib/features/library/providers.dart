@@ -40,6 +40,14 @@ final kbInfoProvider = FutureProvider<KbInfo?>((ref) async {
   }
 });
 
+/// The shipped documents, for the list of guides; empty if the app ships none.
+final builtinListingProvider = FutureProvider.autoDispose<List<KbListing>>((
+  ref,
+) async {
+  final file = await ref.watch(kbFileProvider.future);
+  return file == null ? const [] : readKbSources(file);
+});
+
 /// The shipped search parameters; a change is a new file named here.
 const retrievalAsset = 'assets/params/retrieval_v1.json';
 
@@ -69,10 +77,12 @@ final retrieverProvider = FutureProvider<Retriever>((ref) async {
         },
       );
   final ready = await guard;
+  final mine = (await farm)!;
   return Retriever(
     db,
-    farmId: (await farm)!.id,
-    starter: await starter,
+    farmId: mine.id,
+    // Switched off, the shipped guides are not searched at all.
+    starter: mine.useBuiltinKb ? await starter : null,
     llm: appLlm(ready, adapter: adapter),
     guard: ready,
     params: await params,

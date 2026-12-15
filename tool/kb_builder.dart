@@ -6,7 +6,9 @@
 // else) are sent to the embedding model. Without it, or with --keywords-only,
 // the base holds no vectors and search is by keyword only; a base with vectors
 // is replaced by one without only if --keywords-only says so. Neither the sources nor the built file go into git: their
-// licences are not confirmed.
+// licences are not confirmed. Only sources marked "licence_cleared: yes" in
+// their front matter are built in, unless --include-uncleared is given for a
+// local build that is never shipped (D-5): it is written to build/kb-uncleared.sqlite, not to assets.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -32,8 +34,13 @@ import 'check_blocklist.dart';
 
 const sourcesDir = 'tool/kb_builder/sources';
 const kbPath = 'assets/kb/kb.sqlite';
+
+/// Where a build with --include-uncleared goes: never into assets, so that a
+/// base with an unconfirmed licence cannot be bundled by accident (D-5).
+const unclearedPath = 'build/kb-uncleared.sqlite';
 const keyVariable = 'SOBATBEBEK_DEV_GEMINI_KEY';
 const keywordsOnlyFlag = '--keywords-only';
+const unclearedFlag = '--include-uncleared';
 
 // kb_fts holds only chunks that may be answered from; its rowid is kb_chunk.rid.
 const _schema = [
@@ -102,6 +109,12 @@ typedef KbReport = ({
   int embedded,
   int calls,
 
+  /// Where the base was written, under the root.
+  String path,
+
+  /// Ids of the sources left out, their licence not confirmed.
+  List<String> skipped,
+
   /// Null if the base has no vectors.
   String? model,
   List<({String source, String chunk, String heading})> excluded,
@@ -125,15 +138,17 @@ Future<KbReport> buildKb(
   String root, {
   String? key,
   bool keywordsOnly = false,
+  bool includeUncleared = false,
   HttpClientAdapter? adapter,
   Clock clock = const SystemClock(),
   Future<void> Function(Duration) wait = Future<void>.delayed,
 }) async {
   final secret = keywordsOnly || (key?.trim().isEmpty ?? true) ? null : key;
-  final target = File('$root/$kbPath');
+  final path = includeUncleared ? unclearedPath : kbPath;
+  final target = File('$root/$path');
   if (secret == null && !keywordsOnly && _hasVectors(target)) {
-    throw const KbBuildException(
-      '$kbPath has embeddings and $keyVariable is not set; set it, or pass '
+    throw KbBuildException(
+      '$path has embeddings and $keyVariable is not set; set it, or pass '
       '$keywordsOnlyFlag to replace it with a keyword-only base',
     );
   }
@@ -159,6 +174,7 @@ Future<KbReport> buildKb(
   }
 
   final sources = <String, KbSource>{};
+  final skipped = <String>[];
   final rows = <_Row>[];
   final hashes = <String>{};
   var duplicates = 0;
@@ -189,6 +205,11 @@ Future<KbReport> buildKb(
         );
       }
     }
+    // The app ships only documents whose licence is confirmed (D-5).
+    if (!source.cleared && !includeUncleared) {
+      skipped.add(source.id);
+      continue;
+    }
     if (sources.containsKey(source.id)) {
       throw KbBuildException('$name: the id ${source.id} is used twice');
     }
@@ -206,6 +227,14 @@ Future<KbReport> buildKb(
         duplicates++;
       }
     }
+  }
+
+  if (sources.isEmpty) {
+    throw KbBuildException(
+      'no source is marked "licence_cleared: yes" (${skipped.length} left out); '
+      'confirm a licence, or pass $unclearedFlag for a local build that is '
+      'never shipped',
+    );
   }
 
   String? model;
@@ -341,6 +370,8 @@ Future<KbReport> buildKb(
     duplicates: duplicates,
     embedded: embedded,
     calls: calls,
+    path: path,
+    skipped: skipped,
     model: model,
     excluded: excluded,
   );
@@ -433,7 +464,7 @@ Future<int> _embed(
         case Err(:final error):
           throw KbBuildException(
             'embedding failed (${error is LlmFailure ? error.name : 'error'}) '
-            'on call ${i + 1} of ${batches.length}; $kbPath was not changed',
+            'on call ${i + 1} of ${batches.length}; the base was not changed',
           );
       }
     }
@@ -469,17 +500,20 @@ Uint8List _float32(List<double> vector) {
 }
 
 Future<void> main(List<String> args) async {
-  if (args.any((a) => a != keywordsOnlyFlag)) {
-    stderr.writeln('Usage: dart run tool/kb_builder.dart [$keywordsOnlyFlag]');
+  if (args.any((a) => a != keywordsOnlyFlag && a != unclearedFlag)) {
+    stderr.writeln(
+      'Usage: dart run tool/kb_builder.dart [$keywordsOnlyFlag] [$unclearedFlag]',
+    );
     exitCode = 64;
     return;
   }
-  final keywordsOnly = args.isNotEmpty;
+  final keywordsOnly = args.contains(keywordsOnlyFlag);
   try {
     final report = await buildKb(
       Directory.current.path,
       key: Platform.environment[keyVariable],
       keywordsOnly: keywordsOnly,
+      includeUncleared: args.contains(unclearedFlag),
     );
     stdout.writeln(
       'Knowledge base ${report.version}: ${report.sources} sources, '
@@ -494,10 +528,15 @@ Future<void> main(List<String> args) async {
           : '${report.embedded} chunks embedded with ${report.model} in '
                 '${report.calls} calls.',
     );
+    if (report.skipped.isNotEmpty) {
+      stdout.writeln(
+        'Left out, licence not confirmed: ${report.skipped.join(', ')}',
+      );
+    }
     for (final e in report.excluded) {
       stdout.writeln('Excluded: ${e.source} ${e.chunk} "${e.heading}"');
     }
-    stdout.writeln('Written to $kbPath.');
+    stdout.writeln('Written to ${report.path}.');
   } on KbBuildException catch (error) {
     stderr.writeln('Knowledge base not built: $error');
     exitCode = 1;

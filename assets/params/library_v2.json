@@ -1,9 +1,9 @@
 {
-  "version": 1,
-  "note": "P-07 (T3-07): limits of a document added on the phone and the pace of its embedding queue. Chunk size and the free limits by the minute are in kb_v*.json.",
-  "max_pdf_bytes": { "v": 20971520, "source": "starting guess: a guide with pictures fits" },
+  "version": 2,
+  "note": "P-07 (T3-07, D-5): limits of a document added on the phone and the pace of its embedding queue. Chunk size and the free limits by the minute are in kb_v*.json.",
+  "max_file_bytes": { "v": 20971520, "source": "owner: a PDF, Word or text file of up to 20 MB" },
   "max_pages": { "v": 100, "source": "starting guess: longer than any extension guide expected" },
-  "max_text_runes": { "v": 300000, "source": "starting guess: about 100 full pages, and a queue of a few minutes" },
+  "max_text_runes": { "v": 2000000, "source": "D-5: a plain text file of 1 MB or more must not be refused; about 600 full pages, and a queue of some minutes" },
   "max_field_runes": { "v": 120, "source": "starting guess: a title or a publisher on one or two lines" },
   "max_photos": { "v": 10, "source": "starting guess: each photo is one request of the daily budget" },
   "max_photo_bytes": { "v": 20971520, "source": "starting guess: a large phone photo; it is scaled down before it is sent" },

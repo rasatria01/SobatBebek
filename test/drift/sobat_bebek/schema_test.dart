@@ -13,12 +13,12 @@ import 'generated/schema.dart';
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
 
-  test('a fresh install creates exactly the committed v9 snapshot', () async {
+  test('a fresh install creates exactly the committed v10 snapshot', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     // Fails if the tables changed without a new schema version and snapshot.
-    expect(db.schemaVersion, 9);
-    await verifier.migrateAndValidate(db, 9);
+    expect(db.schemaVersion, 10);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   const farm =
@@ -30,7 +30,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final row = (await db.farmDao.current())!;
     expect(
@@ -49,7 +49,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 1');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('R3 v2 to v5 keeps the data and adds the empty case tables', () async {
@@ -58,7 +58,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET reminder_minute = 600');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect((await db.farmDao.current())!.reminderMinute, 600);
     for (final table in <TableInfo<Table, Object?>>[
@@ -78,7 +78,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 2');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('R2 v3 to v4 keeps the data and adds an unset feed price', () async {
@@ -87,7 +87,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET egg_price_rp = 2000');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final row = (await db.farmDao.current())!;
     expect((row.eggPriceRp, row.feedPriceRp), (2000, null));
@@ -104,7 +104,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 3');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('O-06 v4 to v5 keeps the farm and adds the usage table', () async {
@@ -112,7 +112,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.llmUsageDao.all(), isEmpty);
@@ -135,7 +135,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 4');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('M-03 v5 to v6 keeps the farm and adds the message tables', () async {
@@ -143,7 +143,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.select(db.messages).get(), isEmpty);
@@ -169,7 +169,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 5');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('M4 v6 to v7 keeps the farm and adds the document store', () async {
@@ -177,7 +177,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.kbUserSourceDao.all(), isEmpty);
@@ -281,7 +281,7 @@ void main() {
     );
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final row = (await db.messageDao.all()).single;
     expect(
@@ -295,7 +295,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 7');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('M4 a v7 step another connection already ran is skipped', () async {
@@ -303,7 +303,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 6');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
   });
 
   test('D-2 v8 to v9 keeps the batch and its records, without kandang', () async {
@@ -332,7 +332,7 @@ void main() {
     );
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect(await db.cohortDao.all(), hasLength(2));
     expect((await db.dailyRecordDao.all()).single.eggsWhole, 60);
@@ -380,6 +380,30 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 8');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
+  });
+
+  test('P-07 v9 to v10 keeps the farm and its documents, guides on', () async {
+    final old = await verifier.schemaAt(9);
+    const at = "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'";
+    old.rawDatabase.execute(farm);
+    old.rawDatabase.execute(
+      'INSERT INTO kb_user_source (id, farm_id, created_at, updated_at, '
+      "title, origin) VALUES ('s', 'f', $at, 'Catatan', 'pdf')",
+    );
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 10);
+
+    expect((await db.farmDao.current())!.useBuiltinKb, isTrue);
+    expect((await db.kbUserSourceDao.all()).single.title, 'Catatan');
+  });
+
+  test('P-07 a v10 step another connection already ran is skipped', () async {
+    final old = await verifier.schemaAt(10);
+    old.rawDatabase.execute('PRAGMA user_version = 9');
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 10);
   });
 }

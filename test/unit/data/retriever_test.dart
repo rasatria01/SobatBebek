@@ -16,6 +16,7 @@ import 'package:sobat_bebek/domain/kb/chunker.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/domain/retrieval/params.dart';
 import 'package:sobat_bebek/domain/retrieval/ranking.dart';
+import 'package:sobat_bebek/features/library/library_controller.dart';
 import 'package:sobat_bebek/features/library/providers.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sobat_bebek/llm/gemini_client.dart';
@@ -441,6 +442,39 @@ void main() {
     expect(search.starter, isNull);
     expect(ids(await search.search('lantai becek')), chunks);
   });
+
+  test(
+    'P-07 with the shipped guides switched off they are not searched',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final base = await _base();
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          paramFilesProvider.overrideWith(
+            (ref) async => [
+              ...diskParams(),
+              (
+                kind: ParamKind.llm,
+                version: 2,
+                text: File('assets/params/llm_v2.json').readAsStringSync(),
+              ),
+            ],
+          ),
+          blocklistProvider.overrideWith((ref) async => diskBlocklist()),
+          kbFileProvider.overrideWith((ref) async => base),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect((await container.read(retrieverProvider.future)).starter, base);
+
+      await container.read(libraryControllerProvider).setBuiltin(false);
+
+      expect((await container.read(retrieverProvider.future)).starter, isNull);
+      await container.read(libraryControllerProvider).setBuiltin(true);
+      expect((await container.read(retrieverProvider.future)).starter, base);
+    },
+  );
 
   test('M4 an unreadable starter base leaves the own documents', () async {
     final broken = File(

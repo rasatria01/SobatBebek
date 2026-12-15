@@ -19,7 +19,10 @@ import '../features/expert_settings/edit_screen.dart';
 import '../features/expert_settings/expert_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/library/add_document_screen.dart';
+import '../features/library/builtin_screen.dart';
+import '../features/library/document_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/library/read_file.dart';
 import '../features/record/cohort_screen.dart';
 import '../features/record/day_screen.dart';
 import '../features/record/event_screen.dart';
@@ -47,7 +50,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'add',
-                builder: (context, state) => const AddDocumentScreen(),
+                builder: (context, state) =>
+                    AddDocumentScreen(file: state.extra as FileContent?),
+              ),
+              GoRoute(
+                path: 'builtin',
+                builder: (context, state) => const BuiltinScreen(),
               ),
               GoRoute(
                 path: ':id',

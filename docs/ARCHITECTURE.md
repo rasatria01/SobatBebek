@@ -62,6 +62,36 @@ that one object (`lib/features/chat/records_reader.dart`). The reply is shown as
 `lib/domain/safety/reply_checks.dart` passes it (limits in `assets/params/answer_v3.json`); otherwise
 the built-in answer. Every answer writes an `audit_log` entry with the path and the reason.
 
+## Private documents (P-07, T3-07, D-5)
+
+Hardening (D-5): the import scan also reads every `readings()` of a text and matches longer terms loosely, so letters broken by spaces, marks, digits or drawn out are caught; a .docx is read by its zip headers with a hard output cap, with one-pass scans, and planning and reading run on a worker isolate; after a rename or delete the FTS5 index is merged (`optimize`) and `secure_delete` is on, so no word of a deleted document stays in the file or a backup.
+
+Screens in `lib/features/library`: the list and the guides switch (`library_screen.dart`), "Tambah
+dokumen" (`add_sheet.dart`: a file, or pasted text), the import form (`add_document_screen.dart`), one
+document (`document_screen.dart`: held parts, rename, switch off, delete) and the shipped guides
+(`builtin_screen.dart`). A source chip under a chat answer opens the quoted passage
+(`lib/features/chat/sources.dart`) with a way to the document.
+
+- **Files:** PDF (pdfrx), .docx and .txt, each up to 20 MB (`library_v2.json`). `.docx` text comes from
+  `word/document.xml` in the zip with `archive` and plain pattern matching, no XML parser, so no entity or
+  external reference is followed (`lib/domain/kb/file_text.dart`). Text is cleaned, split and scanned by the
+  same code as the shipped guides (`planDocument`). A part the drug scan hits is stored,
+  `excluded_from_answers`, never searched, embedded, sent or shown.
+- **What leaves the phone, with a key:** at import the title and text of every part of an enabled document go
+  once to the embedding model (queue in `LibraryStore.embedPending`, also run by the daily job); with a
+  question, the matching parts go to the answer model as context. Without a key nothing is sent and the
+  matching parts are shown. The privacy text on Library, LibraryEmpty and the import form says both. The
+  provider stays behind `LlmProvider` (`lib/llm/llm_provider.dart`), which the import queue and the chat use.
+- **Untrusted text:** document text is data for search and quotes. It is never put in the instructions of a
+  prompt; the passages reach the model as quoted sources (D-4 handling).
+- **Switches:** a document's `enabled` (a switched-off one is never searched or embedded) and the farm's
+  `use_builtin_kb` (schema v10; off, the shipped file is not searched and the library starts blank).
+- **Shipped guides:** `tool/kb_builder.dart` builds in only sources whose front matter says
+  `licence_cleared: yes`; `--include-uncleared` writes to `build/kb-uncleared.sqlite`, never to assets. The file stays
+  git-ignored.
+- **Not stored:** page numbers, and which answers cited a document, so parts are "Bagian N" and a chip says
+  "dokumen sudah dihapus" only while the answer is open. Photo input is not offered (T4-02).
+
 ## Parameters and strings
 
 - **Parameters** (thresholds, weights, curves, model IDs): versioned JSON in `assets/params/`, with

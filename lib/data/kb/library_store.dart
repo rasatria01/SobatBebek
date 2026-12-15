@@ -25,7 +25,13 @@ class EmbedPace {
 }
 
 /// A document and how many of its parts may be answered from.
-typedef LibraryDocument = ({KbUserSource source, int ready, int excluded});
+/// [embedded] of the [ready] parts have their vector for the smart search.
+typedef LibraryDocument = ({
+  KbUserSource source,
+  int ready,
+  int excluded,
+  int embedded,
+});
 
 class LibraryStore {
   LibraryStore(this._db, {required this.farmId});
@@ -84,7 +90,19 @@ class LibraryStore {
     return [
       for (final s in sources.reversed)
         if (s.farmId == farmId)
-          (source: s, ready: count(s.id, false), excluded: count(s.id, true)),
+          (
+            source: s,
+            ready: count(s.id, false),
+            excluded: count(s.id, true),
+            embedded: chunks
+                .where(
+                  (c) =>
+                      c.sourceId == s.id &&
+                      !c.excludedFromAnswers &&
+                      c.embedding != null,
+                )
+                .length,
+          ),
     ];
   }
 
@@ -96,12 +114,51 @@ class LibraryStore {
             ..orderBy([(t) => OrderingTerm(expression: t.ordinal)]))
           .get();
 
+  /// Gives the document another name, also on its parts, which are searched
+  /// under it. [title] must have passed [fieldsFit]. False if there is no such
+  /// document any more (it was deleted), and nothing is written.
+  Future<bool> rename(String sourceId, String title) async {
+    final done = await _db.transaction(() async {
+      final source =
+          await (_db.kbUserSourceDao.selectLive()
+                ..where((t) => t.farmId.equals(farmId) & t.id.equals(sourceId)))
+              .getSingleOrNull();
+      if (source == null) return false;
+      final name = title.trim();
+      for (final chunk in await chunks(sourceId)) {
+        await _db.kbUserChunkDao.edit(
+          chunk.id,
+          KbUserChunksCompanion(title: Value(name)),
+        );
+      }
+      await _db.kbUserSourceDao.edit(
+        sourceId,
+        KbUserSourcesCompanion(title: Value(name)),
+      );
+      return true;
+    });
+    if (done) await _forgetOld();
+    return done;
+  }
+
+  /// The search index keeps the words of what it held in its own pages until it
+  /// is merged, and a copy of the file would carry them: merge them away now, so
+  /// that a deleted or renamed document leaves nothing to read.
+  Future<void> _forgetOld() => _db.customStatement(
+    "INSERT INTO kb_user_fts(kb_user_fts) VALUES('optimize')",
+  );
+
   Future<void> setEnabled(String sourceId, bool enabled) => _db.kbUserSourceDao
       .edit(sourceId, KbUserSourcesCompanion(enabled: Value(enabled)));
 
   /// Soft delete: the document leaves search at once, and what it held is
   /// blanked; only the empty rows stay.
-  Future<void> delete(String sourceId) => _db.transaction(() async {
+  Future<void> delete(String sourceId) async {
+    await _delete(sourceId);
+    await _forgetOld();
+  }
+
+  Future<void> _delete(String sourceId) => _db.transaction(() async {
     for (final chunk in await chunks(sourceId)) {
       await _db.kbUserChunkDao.edit(
         chunk.id,

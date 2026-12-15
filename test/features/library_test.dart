@@ -1,6 +1,6 @@
-// P-07 (T3-07) adding documents on the phone: the four import fixtures (a text
-// PDF, a scanned PDF, a photographed page and a leaflet with doses), the
-// confirmation before a photo is sent, the embedding queue and Pustaka. Every
+// P-07 (T3-07, D-5) adding documents on the phone: the import fixtures (pasted
+// text, .txt, .docx, a text PDF, a scanned PDF, a file over 20 MB and a leaflet
+// with doses), the embedding queue and Pustaka. Every
 // document is invented; the refused words are read from the shipped blocklist.
 // PDFs are made with the pdf package and read with pdfium. No network: the
 // transcription is the recorded one (spike/gemini/record_ocr_test.dart).
@@ -27,7 +27,13 @@ import 'package:sobat_bebek/domain/kb/library.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/domain/retrieval/params.dart';
 import 'package:sobat_bebek/domain/safety/blocklist.dart';
+import 'package:sobat_bebek/domain/retrieval/ranking.dart';
+import 'package:sobat_bebek/features/chat/sources.dart';
 import 'package:sobat_bebek/features/library/library_controller.dart';
+import 'package:sobat_bebek/l10n/app_localizations.dart';
+import 'package:sobat_bebek/data/kb/kb_file.dart';
+import 'package:sobat_bebek/features/library/providers.dart';
+import 'package:sobat_bebek/features/library/read_file.dart';
 import 'package:sobat_bebek/features/library/sources.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sobat_bebek/features/settings/ai/providers.dart';
@@ -36,6 +42,7 @@ import 'package:sobat_bebek/llm/gemini_client.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
 import 'package:sobat_bebek/llm/quota_guard.dart';
 
+import '../support/docx.dart';
 import '../support/kb_fixture.dart';
 import '../support/llm_fake.dart';
 import '../support/record_app.dart';
@@ -117,6 +124,9 @@ class _SlowStore extends LibraryStore {
   }
 }
 
+// A widget test cannot wait for another isolate: the work runs in place.
+Future<R> inPlace<R>(R Function() work) async => work();
+
 void main() {
   late AppDatabase db;
   late LibraryStore store;
@@ -169,6 +179,60 @@ void main() {
       kb: kbParams(),
       blocklist: diskBlocklist(),
     ),
+  );
+
+  /// Whether [word] is still anywhere in the pages of the search index.
+  Future<bool> inIndex(String word) async {
+    final rows = await db
+        .customSelect('SELECT block FROM kb_user_fts_data')
+        .get();
+    return rows.any(
+      (r) => String.fromCharCodes(r.read<Uint8List>('block')).contains(word),
+    );
+  }
+
+  test(
+    'P-07 D-5 the privacy texts name the title and promise no single send',
+    () {
+      final l10n = lookupAppLocalizations(const Locale('id'));
+      for (final text in [
+        l10n.libraryHowBody,
+        l10n.libraryEmptyBody,
+        l10n.libraryImportHow,
+        l10n.aiPrivacyBody,
+        l10n.libraryQuoteSent,
+      ]) {
+        expect(text, contains('nama'));
+        expect(text, isNot(contains('sekali')));
+      }
+    },
+  );
+
+  test(
+    'P-07 D-5 a deleted or renamed document leaves no word in the index',
+    () async {
+      final id = await save(
+        'Catatan: qvbody ada di lantai kandang itik petelur, dan lantai '
+        'dijaga kering setiap hari memakai sekam padi yang bersih.',
+        title: 'Xkztitle',
+      );
+      expect(await inIndex('qvbody'), isTrue);
+      expect(await store.rename(id, 'Nama baru'), isTrue);
+      expect(await inIndex('xkztitle'), isFalse);
+      expect(await inIndex('qvbody'), isTrue);
+      await store.delete(id);
+      expect(await inIndex('qvbody'), isFalse);
+    },
+  );
+
+  test(
+    'P-07 D-5 renaming a deleted document says so and writes nothing',
+    () async {
+      final id = await save('lantai kandang');
+      await store.delete(id);
+      expect(await store.rename(id, 'Hidup lagi'), isFalse);
+      expect((await store.documents()).map((d) => d.source.title), isEmpty);
+    },
   );
 
   Future<LlmFailure?> embed(
@@ -568,12 +632,14 @@ void main() {
     expect(await found('lantai'), hasLength(1));
   });
 
-  Future<void> openAdd(
-    WidgetTester tester,
-    FakeAdapter net, {
-    List<Photo>? photos,
+  /// The library, opened from Settings; [picked] is what the file picker gives.
+  Future<void> openLibrary(
+    WidgetTester tester, {
+    FakeAdapter? net,
+    PickedFile? picked,
     List<String>? pages,
     LibraryStore? slow,
+    List<KbListing> builtin = const [],
   }) async {
     usePhone(tester);
     await tester.pumpWidget(
@@ -585,15 +651,12 @@ void main() {
           blocklistProvider.overrideWith((ref) async => diskBlocklist()),
           kbParamsProvider.overrideWith((ref) async => kbParams()),
           libraryParamsProvider.overrideWith((ref) async => libraryParams()),
-          llmAdapterProvider.overrideWithValue(net),
+          llmAdapterProvider.overrideWithValue(net ?? FakeAdapter([])),
+          builtinListingProvider.overrideWith((ref) async => builtin),
           if (slow != null) libraryStoreProvider.overrideWith((ref) => slow),
-          photoPickerProvider.overrideWithValue(
-            (_) async => (photos: photos ?? [photo], problem: null),
-          ),
-          pdfPickerProvider.overrideWithValue(
-            (_) async => (name: 'selebaran.pdf', bytes: Uint8List(4)),
-          ),
-          pdfTextProvider.overrideWithValue((_, _) async => pages!),
+          filePickerProvider.overrideWithValue((_) async => picked),
+          offloadProvider.overrideWithValue(inPlace),
+          pdfTextProvider.overrideWithValue((_, _) async => pages ?? []),
         ],
         child: const SobatBebekApp(),
       ),
@@ -607,191 +670,324 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tapText(tester, l10n.libraryTitle);
-    await tapText(tester, l10n.libraryAdd);
   }
 
-  testWidgets('P-07 a scanned PDF: the farmer is told to use photos', (
-    tester,
-  ) async {
-    await openAdd(tester, FakeAdapter([]), pages: ['', '']);
-    await tapText(tester, l10n.libraryPickPdf);
-    expect(find.text(l10n.libraryPdfScanned), findsOneWidget);
-    await type(tester, l10n.libraryFieldTitle, 'Selebaran');
-    await tapText(tester, l10n.libraryCheck);
-    expect(find.text(l10n.libraryNeedText), findsOneWidget);
-    expect(await db.kbUserSourceDao.all(), isEmpty);
-  });
-
-  testWidgets('P-07 a page photo is sent only after the farmer agrees, then '
-      'shown to be checked and saved', (tester) async {
-    FlutterSecureStorage.setMockInitialValues({apiKeyName: 'TEST-ONLY-KEY'});
-    final net = FakeAdapter([transcription(), vectors(1)]);
-    await openAdd(tester, net);
-    await tapText(tester, l10n.libraryPickPhotos);
-    expect(net.requests, isEmpty);
-
-    await tapText(tester, l10n.libraryReadPhotos);
-    expect(find.text(l10n.libraryOcrBody(1)), findsOneWidget);
-    final cancel = MaterialLocalizations.of(
-      tester.element(find.byType(AlertDialog)),
-    ).cancelButtonLabel;
-    await tapText(tester, cancel);
-    expect(net.requests, isEmpty);
-
-    await tapText(tester, l10n.libraryReadPhotos);
-    await tapText(tester, l10n.libraryOcrSend);
-    expect(net.bodies.single, contains(base64Encode(photo.bytes)));
-    expect(find.text(l10n.libraryOcrReview), findsOneWidget);
-    expect(textOf(tester, l10n.libraryTextField), contains('Sekam diganti'));
-
-    await type(tester, l10n.libraryFieldTitle, 'Catatan dinding');
-    await tapText(tester, l10n.libraryCheck);
-    expect(await db.kbUserSourceDao.all(), isEmpty);
-    await tapText(tester, l10n.librarySave);
-    final source = (await db.kbUserSourceDao.all()).single;
-    expect((source.origin, source.title), (KbOrigin.photo, 'Catatan dinding'));
-    expect(find.text('Catatan dinding'), findsOneWidget);
-    expect(net.requests, hasLength(2));
-  });
-
-  testWidgets('P-07 without a key a photo is not offered to be sent', (
-    tester,
-  ) async {
-    final net = FakeAdapter([]);
-    await openAdd(tester, net);
-    await tapText(tester, l10n.libraryPickPhotos);
-    await tapText(tester, l10n.libraryReadPhotos);
-    expect(find.text(l10n.libraryOcrNoKey), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(net.requests, isEmpty);
-  });
-
-  testWidgets('P-07 offline, reading a photo says so', (tester) async {
-    FlutterSecureStorage.setMockInitialValues({apiKeyName: 'TEST-ONLY-KEY'});
-    final net = FakeAdapter([offline()]);
-    await openAdd(tester, net, photos: [photo, photo]);
-    await tapText(tester, l10n.libraryPickPhotos);
-    await tapText(tester, l10n.libraryReadPhotos);
-    await tapText(tester, l10n.libraryOcrSend);
-    expect(find.text(l10n.libraryOcrOffline), findsOneWidget);
-    expect(net.requests, hasLength(1));
-  });
-
   testWidgets(
-    'P-07 photos picked after a PDF join it, and nothing is dropped',
+    'P-07 an empty library says where documents go and what is sent',
     (tester) async {
-      FlutterSecureStorage.setMockInitialValues({apiKeyName: 'TEST-ONLY-KEY'});
-      final net = FakeAdapter([transcription(), vectors(2)]);
-      await openAdd(tester, net, pages: [filler(300, 'lantai')]);
-      await type(tester, l10n.libraryTextField, 'Catatan ketikan sendiri.');
-      await tapText(tester, l10n.libraryPickPdf);
-      expect(find.text(l10n.libraryTypedKept), findsOneWidget);
-      await tapText(tester, l10n.libraryPickPhotos);
-      expect(find.text(l10n.libraryPdfRead(1)), findsOneWidget);
-      await tapText(tester, l10n.libraryCheck);
-      expect(find.text(l10n.libraryUnreadPhotos), findsOneWidget);
-      await tapText(tester, l10n.libraryReadPhotos);
-      await tapText(tester, l10n.libraryOcrSend);
-      expect(find.text(l10n.libraryOcrAdded), findsOneWidget);
-      await tapText(tester, l10n.libraryCheck);
-      await tapText(tester, l10n.librarySave);
-      final text = (await db.kbUserChunkDao.all()).map((c) => c.body).join(' ');
-      expect(text, contains('Catatan ketikan sendiri.'));
-      expect(text, contains('lantai'));
-      expect(text, contains('Sekam diganti'));
+      await openLibrary(tester);
+      expect(find.text(l10n.libraryEmptyTitle), findsOneWidget);
+      expect(find.text(l10n.libraryEmptyBody), findsOneWidget);
+      expect(find.text(l10n.libraryBuiltinNone), findsOneWidget);
+      expect(find.text(l10n.libraryEmptyAdd), findsOneWidget);
     },
   );
 
-  testWidgets('P-07 leaving the screen stops the photos being sent', (
+  testWidgets('P-07 pasted text is saved and its page opens', (tester) async {
+    await openLibrary(tester);
+    await tapText(tester, l10n.libraryEmptyAdd);
+    expect(find.text(l10n.libraryPhotoLater), findsOneWidget);
+    await tapText(tester, l10n.libraryPaste);
+    await type(tester, l10n.libraryFieldText, 'Alas kandang dijaga kering.');
+    await type(tester, l10n.libraryFieldName, 'Catatan musim hujan');
+    expect(find.text(l10n.libraryImportHow), findsOneWidget);
+    await tapText(tester, l10n.libraryImportSave);
+
+    final source = (await db.kbUserSourceDao.all()).single;
+    expect(
+      (source.origin, source.title),
+      (KbOrigin.text, 'Catatan musim hujan'),
+    );
+    expect(find.text(l10n.libraryEnabled), findsOneWidget);
+    expect(await found('alas kandang'), [contains('dijaga kering')]);
+  });
+
+  testWidgets('P-07 a name is needed before a document is saved', (
     tester,
   ) async {
-    FlutterSecureStorage.setMockInitialValues({apiKeyName: 'TEST-ONLY-KEY'});
-    final held = Completer<void>();
-    final net = FakeAdapter([
-      () async {
-        await held.future;
-        return transcription()();
-      },
-    ]);
-    await openAdd(tester, net, photos: [photo, photo]);
-    await tapText(tester, l10n.libraryPickPhotos);
-    await tapText(tester, l10n.libraryReadPhotos);
-    await tester.tap(find.text(l10n.libraryOcrSend));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
+    await openLibrary(tester);
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPaste);
+    await type(tester, l10n.libraryFieldText, 'lantai kering');
+    await tapText(tester, l10n.libraryImportSave);
+    expect(find.text(l10n.libraryNeedName), findsOneWidget);
+    expect(await db.kbUserSourceDao.all(), isEmpty);
+  });
+
+  testWidgets('P-07 a .txt file is read, named after the file and saved', (
+    tester,
+  ) async {
+    await openLibrary(
+      tester,
+      picked: (
+        name: 'catatan hujan.txt',
+        bytes: Uint8List.fromList(utf8.encode('Atap bocor, lantai becek.')),
+      ),
+    );
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    expect(textOf(tester, l10n.libraryFieldName), 'catatan hujan');
+    await tapText(tester, l10n.libraryImportSave);
+    final source = (await db.kbUserSourceDao.all()).single;
+    expect((source.origin, source.title), (KbOrigin.txt, 'catatan hujan'));
+    expect(await found('lantai becek'), [contains('lantai becek')]);
+  });
+
+  testWidgets('P-07 a .docx file is read and saved', (tester) async {
+    await openLibrary(
+      tester,
+      picked: (
+        name: 'modul pakan.docx',
+        bytes: docxOf(['Pakan jangan basah.', 'Simpan di tempat kering.']),
+      ),
+    );
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    await tapText(tester, l10n.libraryImportSave);
+    final source = (await db.kbUserSourceDao.all()).single;
+    expect((source.origin, source.title), (KbOrigin.docx, 'modul pakan'));
+    expect(await found('pakan basah'), [contains('Pakan jangan basah')]);
+  });
+
+  testWidgets('P-07 a text PDF is read and saved', (tester) async {
+    await openLibrary(
+      tester,
+      picked: (name: 'selebaran.pdf', bytes: Uint8List(4)),
+      pages: [filler(300, 'lantai')],
+    );
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    await tapText(tester, l10n.libraryImportSave);
+    expect((await db.kbUserSourceDao.all()).single.origin, KbOrigin.pdf);
+  });
+
+  testWidgets('P-07 a file over 20 MB is refused and nothing is saved', (
+    tester,
+  ) async {
+    await openLibrary(tester, picked: (name: 'besar.pdf', bytes: null));
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    expect(find.text(l10n.libraryFileTooBig(20)), findsOneWidget);
+    expect(find.text(l10n.libraryImportTitle), findsNothing);
+    expect(await db.kbUserSourceDao.all(), isEmpty);
+  });
+
+  testWidgets('P-07 a scanned PDF or a file of another kind is refused', (
+    tester,
+  ) async {
+    await openLibrary(
+      tester,
+      picked: (name: 'scan.pdf', bytes: Uint8List(4)),
+      pages: ['', ''],
+    );
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    expect(find.text(l10n.libraryFileNoText), findsOneWidget);
+    expect(await db.kbUserSourceDao.all(), isEmpty);
+  });
+
+  test('P-07 a file of another kind, or not UTF-8, is refused', () async {
+    Future<FileProblem> problem(String name, List<int> bytes) async {
+      try {
+        await readPicked(
+          (name: name, bytes: Uint8List.fromList(bytes)),
+          libraryParams(),
+          (_, _) async => [],
+          inPlace,
+        );
+      } on FileReadException catch (error) {
+        return error.problem;
+      }
+      fail('read');
     }
-    expect(net.requests, hasLength(1));
-    await tester.binding.handlePopRoute();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text(l10n.discard));
-    await tester.pump(const Duration(seconds: 1));
-    held.complete();
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.libraryEmpty), findsOneWidget);
-    expect(net.requests, hasLength(1));
+
+    expect(await problem('a.exe', [1, 2]), FileProblem.unsupported);
+    expect(await problem('a.txt', [0xFF, 0xFE, 0x00]), FileProblem.unreadable);
+    expect(await problem('a.docx', [1, 2, 3]), FileProblem.unreadable);
+    expect(await problem('a.txt', const []), FileProblem.noText);
   });
 
-  testWidgets('P-07 back during a save does not save or leave twice', (
-    tester,
-  ) async {
-    final held = Completer<void>();
-    await openAdd(tester, FakeAdapter([]), slow: _SlowStore(db, farmId, held));
-    await type(tester, l10n.libraryFieldTitle, 'Catatan');
-    await type(tester, l10n.libraryTextField, 'lantai kandang kering');
-    await tapText(tester, l10n.libraryCheck);
-    await tester.tap(find.text(l10n.librarySave));
-    await tester.tap(find.text(l10n.librarySave), warnIfMissed: false);
-    await tester.pump();
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    expect(find.text(l10n.librarySave), findsOneWidget);
-    held.complete();
-    await tester.pumpAndSettle();
-    expect(await db.kbUserSourceDao.all(), hasLength(1));
-    expect(find.text(l10n.libraryEmpty), findsNothing);
-    expect(find.text(l10n.libraryAdd), findsOneWidget);
-    expect(find.text(l10n.libraryIntro), findsOneWidget);
+  test('P-07 a 20 MB limit holds, and a 1 MB text file is not refused', () {
+    expect(libraryParams().maxFileBytes, 20 << 20);
+    final text = List.filled(1 << 20, 'a').join();
+    expect(text.runes.length <= libraryParams().maxTextRunes, isTrue);
   });
 
-  testWidgets('P-07 a leaflet with doses: no refused word reaches the screen', (
+  testWidgets('P-07 a leaflet with doses: held, named, never on the screen', (
     tester,
   ) async {
     final refused = '${blockedWord()} ${blockedAmount()}';
-    await openAdd(
+    await openLibrary(
       tester,
-      FakeAdapter([]),
+      picked: (name: 'selebaran.pdf', bytes: Uint8List(4)),
       pages: [filler(300, 'lantai'), '${filler(300, 'sekam')}\n$refused'],
     );
     bool onScreen() => tester
         .widgetList<Text>(find.byType(Text, skipOffstage: false))
         .any((t) => diskBlocklist().isBlocked(t.data ?? ''));
 
-    await tapText(tester, l10n.libraryPickPdf);
-    expect(textOf(tester, l10n.libraryFieldTitle), 'selebaran');
-    await tapText(tester, l10n.libraryCheck);
-    expect(find.text(l10n.libraryParts(1, 1)), findsOneWidget);
-    Future<void> showRefused() => tester.scrollUntilVisible(
-      find.text(l10n.libraryPartExcluded),
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPickFile);
+    await tapText(tester, l10n.libraryImportSave);
+    final chunks = await db.kbUserChunkDao.all();
+    expect(chunks.where((c) => c.excludedFromAnswers), hasLength(1));
+    expect(chunks.where((c) => !c.excludedFromAnswers), hasLength(1));
+    expect(find.text(l10n.libraryHeldTitle), findsOneWidget);
+    expect(find.text(l10n.libraryHeldPart), findsOneWidget);
+    expect(onScreen(), isFalse);
+    // The held part is never found, nor embedded.
+    expect(await found(blockedWord()), isEmpty);
+
+    // Renamed, switched off, then deleted.
+    Future<void> reveal(String text) => tester.scrollUntilVisible(
+      find.text(text),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await showRefused();
-    expect(find.text(l10n.libraryPartExcluded), findsOneWidget);
-    expect(onScreen(), isFalse);
-    await tapText(tester, l10n.librarySave);
-    await tapText(tester, 'selebaran');
-    await showRefused();
-    expect(find.text(l10n.libraryPartExcluded), findsOneWidget);
-    expect(onScreen(), isFalse);
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
-    await tester.pumpAndSettle();
-
-    // Switched off, then deleted.
+    await tester.scrollUntilVisible(
+      field(l10n.libraryFieldName),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await type(tester, l10n.libraryFieldName, 'Selebaran baru');
+    await reveal(l10n.libraryRename);
+    await tapText(tester, l10n.libraryRename);
+    expect((await db.kbUserSourceDao.all()).single.title, 'Selebaran baru');
+    expect((await db.kbUserChunkDao.all()).map((c) => c.title).toSet(), {
+      'Selebaran baru',
+    });
+    await reveal(l10n.libraryEnabled);
     await tapText(tester, l10n.libraryEnabled);
     expect((await db.kbUserSourceDao.all()).single.enabled, isFalse);
+    await reveal(l10n.libraryDelete);
     await tapText(tester, l10n.libraryDelete);
+    expect(find.text(l10n.libraryDeleteBody('Selebaran baru')), findsOneWidget);
     await tapText(tester, l10n.libraryDeleteConfirm);
     expect(await db.kbUserSourceDao.all(), isEmpty);
-    expect(find.text(l10n.libraryEmpty), findsOneWidget);
+    expect(find.text(l10n.libraryEmptyTitle), findsOneWidget);
+  });
+
+  testWidgets('P-07 a document switched off is listed and never retrieved', (
+    tester,
+  ) async {
+    await save('Alas kandang dijaga kering memakai sekam.');
+    expect(await found('sekam kandang'), hasLength(1));
+    await openLibrary(tester);
+    await tapText(tester, 'Catatan karangan');
+    await tapText(tester, l10n.libraryEnabled);
+    expect((await db.kbUserSourceDao.all()).single.enabled, isFalse);
+    expect(await found('sekam kandang'), isEmpty);
+  });
+
+  testWidgets('P-07 the guides shipped with the app can be switched off', (
+    tester,
+  ) async {
+    await save('Alas kandang dijaga kering memakai sekam.');
+    await openLibrary(
+      tester,
+      builtin: const [
+        (
+          title: 'Panduan uji',
+          publisher: 'Penerbit uji',
+          year: '2020',
+          licence: 'uji',
+        ),
+      ],
+    );
+    expect((await db.farmDao.current())!.useBuiltinKb, isTrue);
+    await tester.scrollUntilVisible(
+      find.text(l10n.libraryBuiltinSwitch),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapText(tester, l10n.libraryBuiltinList);
+    expect(find.text('Panduan uji · 2020'), findsOneWidget);
+    expect(
+      find.text(l10n.libraryBuiltinLine('Penerbit uji', 'uji')),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.libraryBuiltinSwitch);
+    expect((await db.farmDao.current())!.useBuiltinKb, isFalse);
+    expect(find.text(l10n.libraryBuiltinList), findsNothing);
+    // The farmer's own document is still there.
+    expect(find.text('Catatan karangan'), findsOneWidget);
+  });
+
+  testWidgets('P-07 back during a save does not save or leave twice', (
+    tester,
+  ) async {
+    final held = Completer<void>();
+    await openLibrary(tester, slow: _SlowStore(db, farmId, held));
+    await tapText(tester, l10n.libraryEmptyAdd);
+    await tapText(tester, l10n.libraryPaste);
+    await type(tester, l10n.libraryFieldName, 'Catatan');
+    await type(tester, l10n.libraryFieldText, 'lantai kandang kering');
+    await tester.ensureVisible(find.text(l10n.libraryImportSave));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.libraryImportSave));
+    await tester.tap(find.text(l10n.libraryImportSave), warnIfMissed: false);
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(l10n.libraryImportSave), findsOneWidget);
+    held.complete();
+    await tester.pumpAndSettle();
+    expect(await db.kbUserSourceDao.all(), hasLength(1));
+    expect(find.text(l10n.libraryEnabled), findsOneWidget);
+  });
+
+  testWidgets('P-07 a source chip of a deleted document says so', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final id = await save('Alas kandang dijaga kering memakai sekam.');
+    final passage = Passage(
+      store: KbStoreKind.user,
+      chunkId: 'c',
+      sourceId: id,
+      title: 'Catatan karangan',
+      publisher: null,
+      year: null,
+      heading: '',
+      text: 'Alas kandang dijaga kering memakai sekam.',
+      hash: 'h',
+      kbVersion: null,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          paramFilesProvider.overrideWith((ref) async => params()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('id'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(child: SourceList([passage])),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Catatan karangan');
+    expect(find.text(l10n.libraryOpen), findsOneWidget);
+    expect(find.text(l10n.libraryDeletedSource), findsNothing);
+
+    await store.delete(id);
+    await tester.tap(find.text(l10n.libraryClose));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Catatan karangan');
+    expect(find.text(l10n.libraryDeletedSource), findsOneWidget);
+    expect(find.text(l10n.libraryOpen), findsNothing);
+    expect(
+      find.text('Alas kandang dijaga kering memakai sekam.'),
+      findsOneWidget,
+    );
   });
 }

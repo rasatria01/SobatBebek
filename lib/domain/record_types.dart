@@ -122,7 +122,9 @@ enum DecisionChoice implements Coded {
 enum KbOrigin implements Coded {
   pdf('pdf'),
   text('text'),
-  photo('photo');
+  photo('photo'),
+  docx('docx'),
+  txt('txt');
 
   const KbOrigin(this.code);
 

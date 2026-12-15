@@ -81,7 +81,7 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final cageMoveDao = RecordDao(this, cageMoves);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -179,6 +179,16 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             schema.kandangMoveNoUpdate,
             schema.kandangMoveNoDelete,
           ]);
+        },
+        // The switch for the shipped guides (D-5); on, as before.
+        from9To10: (m, schema) async {
+          final added = await customSelect(
+            "SELECT 1 FROM pragma_table_info('farm') "
+            "WHERE name = 'use_builtin_kb'",
+          ).get();
+          if (added.isEmpty) {
+            await m.addColumn(schema.farm, schema.farm.useBuiltinKb);
+          }
         },
       )(m, from, to),
     ),

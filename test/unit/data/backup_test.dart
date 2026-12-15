@@ -35,7 +35,11 @@ import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../drift/sobat_bebek/generated/schema_v1.dart' as v1;
+
+import 'package:sobat_bebek/data/kb/library_store.dart';
+
 import '../../drift/sobat_bebek/generated/schema_v8.dart' as v8;
+import '../../drift/sobat_bebek/generated/schema_v9.dart' as v9;
 import '../../support/llm_fake.dart';
 import '../../support/record_app.dart';
 
@@ -121,7 +125,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 9,
+    int schema = 10,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -170,7 +174,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 9,
+      'schema_version': 10,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -284,7 +288,7 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 9);
+    expect(version.data.values.single, 10);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
@@ -319,6 +323,58 @@ void main() {
     expect(data.placements, isEmpty);
     expect(data.moves, isEmpty);
   });
+
+  test('T1-13 P-07 a v9 backup restores with the guides on', () async {
+    final old = File('${dir.path}/v9.sqlite');
+    final oldDb = v9.DatabaseAtV9(NativeDatabase(old));
+    const at = "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'";
+    await oldDb.customStatement(
+      'INSERT INTO farm (id, farm_id, created_at, updated_at, name) '
+      "VALUES ('f', 'f', $at, 'Lama')",
+    );
+    await oldDb.customStatement(
+      'INSERT INTO kb_user_source (id, farm_id, created_at, updated_at, '
+      "title, origin) VALUES ('s', 'f', $at, 'Catatan', 'pdf')",
+    );
+    await oldDb.close();
+
+    final prepared = await prepare(
+      zip({
+        manifestEntry: manifest(schema: 9),
+        databaseEntry: old.readAsBytesSync(),
+      }),
+    );
+    await prepared.apply(db);
+
+    expect((await db.farmDao.current())!.useBuiltinKb, isTrue);
+    expect((await db.kbUserSourceDao.all()).single.title, 'Catatan');
+  });
+
+  test(
+    'T1-13 P-07 the switch of the guides and a Word document come back',
+    () async {
+      final farm = (await db.farmDao.current())!;
+      await db.farmDao.edit(
+        farm.id,
+        const FarmsCompanion(useBuiltinKb: Value(false)),
+      );
+      await LibraryStore(db, farmId: farm.id).add(
+        (title: 'Modul', publisher: null, year: null),
+        KbOrigin.docx,
+        const [],
+      );
+      final bytes = await export();
+      await db.farmDao.edit(
+        farm.id,
+        const FarmsCompanion(useBuiltinKb: Value(true)),
+      );
+
+      await (await prepare(bytes)).apply(db);
+
+      expect((await db.farmDao.current())!.useBuiltinKb, isFalse);
+      expect((await db.kbUserSourceDao.all()).single.origin, KbOrigin.docx);
+    },
+  );
 
   test('T1-13 D-2 kandang, placements and moves come back', () async {
     await store.cages.place(cohort, [
@@ -607,7 +663,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 10)}),
+        () => with_({manifestEntry: manifest(schema: 11)}),
         BackupProblem.newer,
       ),
       'a newer format': (

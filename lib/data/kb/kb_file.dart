@@ -54,3 +54,31 @@ KbInfo readKbInfo(File file) {
     db.close();
   }
 }
+
+/// A document of the shipped guides, as the file describes it.
+typedef KbListing = ({
+  String title,
+  String? publisher,
+  String? year,
+  String? licence,
+});
+
+/// The shipped documents, by title. Throws if [file] is not a knowledge base.
+List<KbListing> readKbSources(File file) {
+  final db = sqlite3.open(file.path, mode: OpenMode.readOnly);
+  try {
+    return [
+      for (final row in db.select(
+        'SELECT title, publisher, year, licence FROM kb_source ORDER BY title',
+      ))
+        (
+          title: row['title'] as String,
+          publisher: row['publisher'] as String?,
+          year: row['year'] as String?,
+          licence: row['licence'] as String?,
+        ),
+    ];
+  } finally {
+    db.close();
+  }
+}
