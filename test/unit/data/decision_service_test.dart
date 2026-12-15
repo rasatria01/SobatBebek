@@ -387,6 +387,8 @@ void main() {
     await cases().reportSigns((await only()).id, _noRedFlag);
     expect((await only()).status, CaseStatus.referred);
     expect(await db.referralDao.all(), hasLength(1));
+    // T5-01: a cohort at the vet no longer counts as evidence.
+    expect(await service().countedOutcomes(), isEmpty);
     await cases().verify();
   });
 

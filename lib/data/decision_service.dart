@@ -281,7 +281,8 @@ class DecisionService {
   }
 
   /// The closed outcomes the counts took in (T5-01): an accepted plan with a known
-  /// result that did not run with another one, as [_check] judged it. A decision
+  /// result that did not run with another one, as [_check] judged it, of a cohort
+  /// not sent to the vet since. A decision
   /// whose parameters are gone is logged and left out.
   Future<List<CountedOutcome>> countedOutcomes() async {
     final outcomes = await _db.outcomeDao.all();
@@ -299,7 +300,12 @@ class DecisionService {
       try {
         final row = await _db.caseDao.byId(decision.caseId);
         final posterior = row?.posteriorJson;
-        if (row == null || posterior == null) continue;
+        // A cohort sent to the vet since is no evidence for a farm's own change.
+        if (row == null ||
+            posterior == null ||
+            await _sentToVet(row.cohortId)) {
+          continue;
+        }
         final last = (await _checks(decision, await _plan(row))).last.date;
         if (await _overlaps(decision, row, last)) continue;
         found.add((

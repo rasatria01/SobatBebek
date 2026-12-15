@@ -6,6 +6,9 @@
 // (the inverse of priorCounts), and a change toward it is proposed:
 //
 //   m = (alpha0 + sum pi y) / (strength + sum pi)    alpha0 from the shipped delta_h
+//
+// where the sums run over the cases shown to the farmer (the likely ones), so
+// the number on screen is the evidence behind the proposal.
 //   target = even_odds_delta_h m / (1 - m)
 //
 // The prior is the shipped value, so the evidence is the farm's outcomes alone,
@@ -84,14 +87,7 @@ List<Proposal> proposeChanges({
     final start = shipped[path], now = current[path];
     if (pair == null || start == null || now == null) continue;
 
-    final mine = [
-      for (final o in outcomes)
-        if (o.action == pair.action) o,
-    ];
-    final likely = [
-      for (final o in mine)
-        if ((o.causes[pair.cause] ?? 0) >= params.likelyFrom) o,
-    ];
+    final likely = likelyCases(outcomes, pair, params);
     final cases = likely.length;
     final review = reviewedAt[path];
     if (cases < params.minCases ||
@@ -100,7 +96,7 @@ List<Proposal> proposeChanges({
     }
 
     var counts = priorCounts(learning, start.toDouble());
-    for (final o in mine) {
+    for (final o in likely) {
       counts = addOutcome(
         counts,
         (o.causes[pair.cause] ?? 0).clamp(0.0, 1.0),
@@ -138,5 +134,18 @@ List<Proposal> proposeChanges({
   }
   return found;
 }
+
+/// The outcomes of the pair's action in which its cause was likely: the cases
+/// the farmer is told about.
+List<CountedOutcome> likelyCases(
+  List<CountedOutcome> outcomes,
+  ({ActionId action, Cause cause}) pair,
+  ProposalParams params,
+) => [
+  for (final o in outcomes)
+    if (o.action == pair.action &&
+        (o.causes[pair.cause] ?? 0) >= params.likelyFrom)
+      o,
+];
 
 double _tenth(double value) => (value * 10).roundToDouble() / 10;

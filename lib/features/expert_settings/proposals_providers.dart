@@ -23,6 +23,8 @@ final proposalServiceProvider = FutureProvider<ProposalService>((ref) async {
 typedef ProposalList = ({List<Proposal> open, Approval? approval});
 
 final proposalsProvider = FutureProvider.autoDispose<ProposalList>((ref) async {
+  // An edit in the expert settings changes the values in use.
+  ref.watch(paramChangesProvider);
   final service = await ref.watch(proposalServiceProvider.future);
   return (
     open: await service.proposals(),

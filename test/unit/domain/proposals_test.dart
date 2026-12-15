@@ -88,6 +88,16 @@ void main() {
     expect((p.cases, p.proposed, p.capped), (10, 4.0, false));
   });
 
+  test('K4 the target comes from the cases shown, not from every outcome', () {
+    // Ten certain cases, all better, and twenty at 0.4 that failed. The twenty
+    // are not shown as cases, so they are not in the evidence either:
+    // (8 + 10, 2) = m 0.9, target 18, from 8 the step is capped to 10.
+    final mixed = [...run(10, 10), ...run(20, 0, c1: 0.4)];
+    final p = propose(mixed, shipped: 8, current: 8).single;
+    expect((p.cases, p.recovered), (10, 10));
+    expect((p.proposed, p.capped), (10.0, true));
+  });
+
   test('K4 the difference from the value in use must reach the minimum', () {
     // All ten recovered: (15, 5), m = 0.75, target 6.
     final all = run(10, 10);

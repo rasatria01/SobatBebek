@@ -210,6 +210,23 @@ void main() {
     await expectLater(service.revert(), throwsStateError);
   });
 
+  test('K-05 taking back after new cases does not bring the same proposal '
+      'back', () async {
+    await start();
+    await service.approve((await service.proposals()).single);
+    // Three more cases reopen the pair, from the value in use (6 to 4).
+    outcomes = _cases(13, 0);
+    expect((await service.proposals()).single.proposed, 4.0);
+
+    await service.revert();
+    expect(await activeVersion(), 2);
+    expect(await audited(proposalRevertKind), ['n:13;utility:1001>2']);
+    expect(await service.proposals(), isEmpty);
+    // Three more cases after that: shown again, from 8.
+    outcomes = _cases(16, 0);
+    expect((await service.proposals()).single.current, 8.0);
+  });
+
   test('K-05 a second approval is taken back to the first one', () async {
     await start();
     await service.approve((await service.proposals()).single);

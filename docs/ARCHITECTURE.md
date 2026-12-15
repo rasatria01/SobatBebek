@@ -171,14 +171,14 @@ network; every number comes from the stored outcomes.
 
 - **What is proposed:** only the gain of an action for a cause, `delta_h.<action>.<cause>` of the utility file, from
   the Beta counts of K4 (inverse of `priorCounts`: `target = even_odds * m / (1 - m)`, `m` the chance after the
-  farm's outcomes on top of the shipped value). The network's links (p_ij) are not proposed: the counts say how often
+  farm's shown cases on top of the shipped value, so the numbers on screen are the evidence). The network's links (p_ij) are not proposed: the counts say how often
   an action helped, not how a sign follows a cause, so they cannot inform them. The K1 scenario suite reads no
   gain, so it is not run (the screen's own text says the cause estimate and the vet rules do not change).
 - **When:** a pair needs `min_cases` (10, per pair) checked cases in which the cause had at least `likely_from`
   (0.5) at the decision; the target must differ from the value in use by `min_change_points` (1). One approval moves
   a number by at most `max_step_points` (2) and the screen says when the counts point further. Cases are the
   outcomes K4 counted (`DecisionService.countedOutcomes`, same eligibility as the counts: plan accepted as offered,
-  result known, not overlapping another plan, cohort not with the vet).
+  result known, not overlapping another plan, cohort not sent to the vet, also since). No cumulative cap: each approval is one capped step.
 - **Safety list:** `tunable` in the file names the paths that may be proposed (feed, stress and old-feed gains).
   Code refuses, whatever a file says, any path that is not `delta_h.<a>.<c>`, any A4 or C4, and any path the expert
   settings do not allow editing. No red-flag, referral, sudden-death, blocklist, prompt or model value is reachable.

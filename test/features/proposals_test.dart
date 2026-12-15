@@ -92,6 +92,7 @@ void main() {
     expect(find.text(l10n.expertOldNew('8', '6')), findsOneWidget);
     expect(find.text(l10n.proposalCapped), findsOneWidget);
     expect(find.text(l10n.proposalWhy), findsOneWidget);
+    expect(find.text(l10n.expertSuiteUnaffected), findsOneWidget);
     // Only words: no code of an action or a cause.
     expect(find.textContaining(RegExp(r'\b[ac][1-6]\b')), findsNothing);
     expect(await version(), 2);

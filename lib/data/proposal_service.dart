@@ -12,6 +12,7 @@ import 'dart:convert';
 
 import '../core/audit_log.dart';
 import '../domain/reasoning/param_edit.dart';
+import '../domain/reasoning/proposal_params.dart';
 import '../domain/reasoning/proposals.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
@@ -137,12 +138,13 @@ class ProposalService {
     final approval = await lastApproval();
     if (approval == null) throw StateError('no approved proposal to take back');
     await _store.activate(ParamKind.utility, approval.from);
+    // Held back from the cases there are now, not from those of the approval.
+    final cases = await _casesNow(approval.path) ?? approval.cases;
     await AuditLogWriter(_db).append(
       farmId: farmId,
       kind: proposalRevertKind,
       refId: approval.path,
-      paramVersion:
-          'n:${approval.cases};utility:${approval.to}>${approval.from}',
+      paramVersion: 'n:$cases;utility:${approval.to}>${approval.from}',
       payload: jsonEncode({
         'path': approval.path,
         'from': approval.to,
@@ -153,6 +155,16 @@ class ProposalService {
   });
 
   String _cases(Proposal p) => 'n:${p.cases}';
+
+  /// The cases of the pair of [path] the counts hold now; null without limits.
+  Future<int?> _casesNow(String path) async {
+    final content = (await _store.active(ParamKind.learning))?.content;
+    final params = (content as LearningContent?)?.learning.proposals;
+    final pair = proposablePair(path);
+    return params == null || pair == null
+        ? null
+        : likelyCases(await evidence(), pair, params).length;
+  }
 
   Future<void> _log(
     String kind,

@@ -67,6 +67,7 @@ class _ProposalCard extends ConsumerWidget {
         Text(field.section, style: Theme.of(context).textTheme.bodySmall),
         if (proposal.capped) Text(l10n.proposalCapped),
         Text(l10n.proposalWhy),
+        Text(l10n.expertSuiteUnaffected),
         Row(
           spacing: 8,
           children: [
