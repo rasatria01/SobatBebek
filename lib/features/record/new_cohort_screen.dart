@@ -1,12 +1,9 @@
-// P1 cohorts (D-01): create a cohort.
-import 'dart:async';
-
+// P1 cohorts (D-01): a new cohort, step 1 of 2. Step 2 gives it its kandang
+// (lib/features/cage, D-2).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/notifications.dart';
-import '../../core/logger.dart';
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'providers.dart';
@@ -27,24 +24,22 @@ class NewCohortScreen extends ConsumerWidget {
   );
 }
 
-class _Form extends ConsumerStatefulWidget {
+class _Form extends StatefulWidget {
   const _Form(this.store, this.breeds);
 
   final RecordStore store;
   final Map<String, String> breeds;
 
   @override
-  ConsumerState<_Form> createState() => _FormState();
+  State<_Form> createState() => _FormState();
 }
 
-class _FormState extends ConsumerState<_Form> {
+class _FormState extends State<_Form> {
   final _name = TextEditingController();
   final _age = TextEditingController();
   final _count = TextEditingController();
   late String _breed = widget.breeds.keys.first;
   late DateTime _arrival = widget.store.today;
-  bool _busy = false;
-
   @override
   void dispose() {
     _name.dispose();
@@ -56,47 +51,28 @@ class _FormState extends ConsumerState<_Form> {
   bool get _complete =>
       _name.text.trim().isNotEmpty && (parseCount(_count.text) ?? 0) > 0;
 
-  Future<void> _save() async {
-    setState(() => _busy = true);
-    final controller = ref.read(recordControllerProvider);
-    final saved = await trySave(
-      context,
-      () => controller.write(
-        (store) => store.createCohort(
-          name: _name.text,
-          breedId: _breed,
-          arrivalDate: _arrival,
-          ageAtArrivalWk: parseCount(_age.text),
-          startCount: parseCount(_count.text)!,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (saved) {
-      // D-07: the background job cannot ask, so ask once there is a cohort.
-      unawaited(_askToNotify(ref.read(alertNotifierProvider)));
-      context.pop();
-    } else {
-      setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _askToNotify(AlertNotifier notifier) async {
-    try {
-      await notifier.requestPermission();
-    } catch (error, stack) {
-      Logger().error('notification permission not asked', error, stack);
-    }
-  }
+  /// Step 2 stores the batch with its kandang, so backing out keeps nothing.
+  void _next() => context.push<void>(
+    '/new-cohort/place',
+    extra: (
+      name: _name.text,
+      breedId: _breed,
+      arrivalDate: _arrival,
+      ageAtArrivalWk: parseCount(_age.text),
+      startCount: parseCount(_count.text)!,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return FormScaffold(
       title: l10n.cohortNew,
-      buttonLabel: l10n.save,
-      onPressed: _busy || !_complete ? null : _save,
+      buttonLabel: l10n.nextSplit,
+      onPressed: _complete ? _next : null,
       children: [
+        Text(l10n.newCohortStep),
+        const SizedBox(height: 12),
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
@@ -137,6 +113,7 @@ class _FormState extends ConsumerState<_Form> {
           label: l10n.startCount,
           onChanged: (_) => setState(() {}),
         ),
+        Text(l10n.nextSplitNote),
       ],
     );
   }

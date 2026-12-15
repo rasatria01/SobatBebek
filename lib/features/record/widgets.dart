@@ -15,12 +15,18 @@ class CountField extends StatelessWidget {
     required this.label,
     this.onChanged,
     this.autofocus = false,
+    this.blocked,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
   final String label;
   final ValueChanged<String>? onChanged;
   final bool autofocus;
+  final bool enabled;
+
+  /// Why nothing may be entered, shown under the disabled field.
+  final String? blocked;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -28,6 +34,7 @@ class CountField extends StatelessWidget {
     child: TextField(
       controller: controller,
       autofocus: autofocus,
+      enabled: enabled && blocked == null,
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.next,
       inputFormatters: [
@@ -37,6 +44,8 @@ class CountField extends StatelessWidget {
       onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
+        helperText: blocked,
+        helperMaxLines: 3,
         border: const OutlineInputBorder(),
       ),
     ),

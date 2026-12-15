@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/database.dart';
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../cage/cage_view.dart';
+import '../cage/providers.dart';
 import '../case/case_tile.dart';
 import 'providers.dart';
 import 'widgets.dart';
@@ -110,6 +113,11 @@ class _CohortListState extends ConsumerState<_CohortList> {
           title: Text(l10n.appTitle),
           actions: [
             IconButton(
+              tooltip: l10n.cagesTitle,
+              icon: const Icon(Icons.home_work_outlined),
+              onPressed: () => context.push('/kandang'),
+            ),
+            IconButton(
               tooltip: l10n.chatTitle,
               icon: const Icon(Icons.chat),
               onPressed: () => context.push('/chat'),
@@ -165,15 +173,23 @@ class _CohortListState extends ConsumerState<_CohortList> {
   }
 }
 
-class _OpenCohort extends StatelessWidget {
+class _OpenCohort extends ConsumerWidget {
   const _OpenCohort(this.summary);
 
   final CohortSummary summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final (:cohort, :live, :ageWk, :recordedToday) = summary;
+    final cages = ref.watch(cageDataProvider).value;
+    final names = [
+      for (final p in cages?.placements ?? const <Placement>[])
+        if (p.cohortId == cohort.id) cages!.everyCage[p.cageId]!.name,
+    ];
+    final unplaced =
+        cages != null &&
+        unplacedCohorts(cages).any((c) => c.summary.cohort.id == cohort.id);
     final entry = ListTile(
       leading: Icon(
         recordedToday ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -181,6 +197,7 @@ class _OpenCohort extends StatelessWidget {
       title: Text(cohort.name),
       subtitle: Text(
         [
+          if (names.isNotEmpty) names.join(', '),
           l10n.liveBirds(live),
           if (ageWk != null) l10n.ageWeeks(ageWk),
           recordedToday ? l10n.recordedToday : l10n.notRecordedToday,
@@ -199,6 +216,22 @@ class _OpenCohort extends StatelessWidget {
       child: Column(
         children: [
           entry,
+          if (unplaced)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(l10n.unplacedShort),
+                  TextButton(
+                    onPressed: () =>
+                        context.push('/cohorts/${cohort.id}/place'),
+                    child: Text(l10n.placeAction),
+                  ),
+                ],
+              ),
+            ),
           CohortCases(cohort.id, show: ShownCases.leading),
         ],
       ),

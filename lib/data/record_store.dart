@@ -15,6 +15,7 @@ import '../core/clock.dart';
 import '../domain/indicators/entry_checks.dart';
 import '../domain/indicators/indicators.dart';
 import '../domain/record_types.dart';
+import 'cage_store.dart';
 import 'database.dart';
 import 'params/param_content.dart';
 import 'params/param_store.dart';
@@ -112,6 +113,9 @@ class RecordStore {
 
   late final _params = ParamStore(_db, farmId: farmId);
 
+  /// The kandang of the same farm (D-2).
+  late final cages = CageStore(_db, this);
+
   DateTime get today => _db.clock.today();
 
   Future<ThresholdsContent> thresholds() async =>
@@ -165,10 +169,14 @@ class RecordStore {
     );
   }
 
-  Future<void> closeCohort(String cohortId) => _db.cohortDao.edit(
-    cohortId,
-    CohortsCompanion(closedAt: Value(_db.clock.nowUtc())),
-  );
+  /// Closing also empties the cohort's kandang.
+  Future<void> closeCohort(String cohortId) => _db.transaction(() async {
+    await cages.vacate(cohortId);
+    await _db.cohortDao.edit(
+      cohortId,
+      CohortsCompanion(closedAt: Value(_db.clock.nowUtc())),
+    );
+  });
 
   Future<Cohort> cohort(String id) async =>
       await _db.cohortDao.byId(id) ?? (throw StateError('no cohort $id'));

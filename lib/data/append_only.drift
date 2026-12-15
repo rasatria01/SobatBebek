@@ -1,3 +1,4 @@
+import 'cage_tables.dart';
 import 'tables.dart';
 
 -- INSERT OR REPLACE and UPDATE OR REPLACE remove the conflicting row without
@@ -78,4 +79,21 @@ END;
 CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision
 BEGIN
   SELECT RAISE(ABORT, 'case_revision is append-only');
+END;
+
+-- A move between kandang is history (D-2).
+CREATE TRIGGER kandang_move_no_replace BEFORE INSERT ON kandang_move
+WHEN EXISTS (SELECT 1 FROM kandang_move WHERE id = NEW.id OR rowid = NEW.rowid)
+BEGIN
+  SELECT RAISE(ABORT, 'kandang_move is append-only');
+END;
+
+CREATE TRIGGER kandang_move_no_update BEFORE UPDATE ON kandang_move
+BEGIN
+  SELECT RAISE(ABORT, 'kandang_move is append-only');
+END;
+
+CREATE TRIGGER kandang_move_no_delete BEFORE DELETE ON kandang_move
+BEGIN
+  SELECT RAISE(ABORT, 'kandang_move is append-only');
 END;

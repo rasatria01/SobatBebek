@@ -7,6 +7,7 @@ import '../domain/reasoning/bn.dart';
 import '../domain/reasoning/catalog.dart';
 import '../domain/reasoning/utility.dart';
 import '../domain/record_types.dart';
+import 'cage_tables.dart';
 import 'converters.dart';
 import 'daos/audit_log_dao.dart';
 import 'daos/cohort_day_dao.dart';
@@ -41,6 +42,9 @@ part 'database.g.dart';
     ExtractionRows,
     KbUserSources,
     KbUserChunks,
+    Cages,
+    Placements,
+    CageMoves,
   ],
   include: {'append_only.drift', 'kb/kb_user.drift'},
 )
@@ -72,9 +76,12 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
   late final extractionDao = RecordDao(this, extractionRows);
   late final kbUserSourceDao = RecordDao(this, kbUserSources);
   late final kbUserChunkDao = RecordDao(this, kbUserChunks);
+  late final cageDao = RecordDao(this, cages);
+  late final placementDao = RecordDao(this, placements);
+  late final cageMoveDao = RecordDao(this, cageMoves);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   // A schema change bumps schemaVersion, then `dart run drift_dev
   // make-migrations` writes the snapshot, step helpers and migration test.
@@ -160,6 +167,18 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
           // Cases opened by a question no longer take a day from an alert.
           await customStatement('DROP INDEX IF EXISTS case_alert_day');
           await m.create(schema.caseAlertDay);
+        },
+        // Kandang (D-2). Cohorts stay unplaced: nothing is made up for them.
+        from8To9: (m, schema) async {
+          await _createMissing(m, [
+            schema.kandang,
+            schema.placement,
+            schema.kandangMove,
+            schema.placementCage,
+            schema.kandangMoveNoReplace,
+            schema.kandangMoveNoUpdate,
+            schema.kandangMoveNoDelete,
+          ]);
         },
       )(m, from, to),
     ),

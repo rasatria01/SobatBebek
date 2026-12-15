@@ -9,11 +9,32 @@ enum EventType implements Coded {
   feedChangeSudden('feed_change_sudden'),
   feedChangeGradual('feed_change_gradual'),
   birdsAdded('birds_added'),
-  moved('moved'),
+  moved('moved'), // ducks into another batch; old records only
   vaccination('vaccination'), // a log entry only
-  other('other');
+  other('other'),
+  kandangMove('kandang_move'); // marks a move between kandang (D-2)
 
   const EventType(this.code);
+
+  /// Those the farmer can log: moves are between kandang, on their own screen.
+  /// What can still be entered. The two kinds of move are written elsewhere
+  /// or no more (D-2).
+  static final loggable = [
+    for (final type in values)
+      if (type != moved && type != kandangMove) type,
+  ];
+
+  @override
+  final String code;
+}
+
+/// Floor of a kandang.
+enum CageType implements Coded {
+  litter('lantai_sekam'),
+  raised('panggung'),
+  range('umbaran');
+
+  const CageType(this.code);
 
   @override
   final String code;

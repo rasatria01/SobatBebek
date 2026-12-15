@@ -6,18 +6,19 @@ import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/data/database.dart';
+import 'package:sobat_bebek/domain/record_types.dart';
 
 import 'generated/schema.dart';
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
 
-  test('a fresh install creates exactly the committed v8 snapshot', () async {
+  test('a fresh install creates exactly the committed v9 snapshot', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     // Fails if the tables changed without a new schema version and snapshot.
-    expect(db.schemaVersion, 8);
-    await verifier.migrateAndValidate(db, 8);
+    expect(db.schemaVersion, 9);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   const farm =
@@ -29,7 +30,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     final row = (await db.farmDao.current())!;
     expect(
@@ -48,7 +49,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 1');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('R3 v2 to v5 keeps the data and adds the empty case tables', () async {
@@ -57,7 +58,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET reminder_minute = 600');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     expect((await db.farmDao.current())!.reminderMinute, 600);
     for (final table in <TableInfo<Table, Object?>>[
@@ -77,7 +78,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 2');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('R2 v3 to v4 keeps the data and adds an unset feed price', () async {
@@ -86,7 +87,7 @@ void main() {
     old.rawDatabase.execute('UPDATE farm SET egg_price_rp = 2000');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     final row = (await db.farmDao.current())!;
     expect((row.eggPriceRp, row.feedPriceRp), (2000, null));
@@ -103,7 +104,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 3');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('O-06 v4 to v5 keeps the farm and adds the usage table', () async {
@@ -111,7 +112,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.llmUsageDao.all(), isEmpty);
@@ -134,7 +135,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 4');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('M-03 v5 to v6 keeps the farm and adds the message tables', () async {
@@ -142,7 +143,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.select(db.messages).get(), isEmpty);
@@ -168,7 +169,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 5');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('M4 v6 to v7 keeps the farm and adds the document store', () async {
@@ -176,7 +177,7 @@ void main() {
     old.rawDatabase.execute(farm);
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     expect((await db.farmDao.current())!.name, 'Uji');
     expect(await db.kbUserSourceDao.all(), isEmpty);
@@ -280,7 +281,7 @@ void main() {
     );
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     final row = (await db.messageDao.all()).single;
     expect(
@@ -294,7 +295,7 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 7');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
   });
 
   test('M4 a v7 step another connection already ran is skipped', () async {
@@ -302,6 +303,83 @@ void main() {
     old.rawDatabase.execute('PRAGMA user_version = 6');
     final db = AppDatabase(old.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
+  });
+
+  test('D-2 v8 to v9 keeps the batch and its records, without kandang', () async {
+    final old = await verifier.schemaAt(8);
+    const at = "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'";
+    const day = "'2026-01-02'";
+    old.rawDatabase.execute(farm);
+    for (final id in ['c', 'd']) {
+      old.rawDatabase.execute(
+        'INSERT INTO cohort (id, farm_id, created_at, updated_at, name, '
+        'arrival_date, start_count) '
+        "VALUES ('$id', 'f', $at, '$id', $day, 100)",
+      );
+    }
+    old.rawDatabase.execute(
+      'INSERT INTO daily_record (id, farm_id, created_at, updated_at, '
+      'cohort_id, date, eggs_whole, live_start) '
+      "VALUES ('r', 'f', $at, 'c', $day, 60, 100)",
+    );
+    // A move between cohorts, as entered before kandang.
+    old.rawDatabase.execute(
+      'INSERT INTO event (id, farm_id, created_at, updated_at, cohort_id, '
+      'date, type, details_json) '
+      "VALUES ('e', 'f', $at, 'c', $day, 'moved', "
+      "'{\"count\":3,\"to_cohort_id\":\"d\"}')",
+    );
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+
+    expect(await db.cohortDao.all(), hasLength(2));
+    expect((await db.dailyRecordDao.all()).single.eggsWhole, 60);
+    final event = (await db.eventDao.all()).single;
+    expect(
+      (event.type, event.detailsJson),
+      (EventType.moved, '{"count":3,"to_cohort_id":"d"}'),
+    );
+    for (final table in <TableInfo<Table, Object?>>[
+      db.cages,
+      db.placements,
+      db.cageMoves,
+    ]) {
+      expect(await db.select(table).get(), isEmpty);
+    }
+
+    // At most one batch in a kandang, whatever writes it.
+    await db.customStatement(
+      'INSERT INTO kandang (id, farm_id, created_at, updated_at, name) '
+      "VALUES ('k', 'f', $at, 'Petak 1')",
+    );
+    String stay(String id, String cohort) =>
+        'INSERT INTO placement (id, farm_id, created_at, updated_at, cage_id, '
+        'cohort_id, birds, since) '
+        "VALUES ('$id', 'f', $at, 'k', '$cohort', 100, $day)";
+    await db.customStatement(stay('p1', 'c'));
+    await expectLater(db.customStatement(stay('p2', 'd')), throwsA(anything));
+    // The triggers of the history came with the step.
+    await db.customStatement(
+      'INSERT INTO kandang_move (id, farm_id, created_at, updated_at, '
+      'cohort_id, to_cage_id, birds, date) '
+      "VALUES ('m', 'f', $at, 'c', 'k', 100, $day)",
+    );
+    await expectLater(
+      db.customStatement('DELETE FROM kandang_move'),
+      throwsA(anything),
+    );
+    // A kandang left may be used again.
+    await db.customStatement('UPDATE placement SET deleted_at = updated_at');
+    await db.customStatement(stay('p2', 'd'));
+  });
+
+  test('D-2 a v9 step another connection already ran is skipped', () async {
+    final old = await verifier.schemaAt(9);
+    old.rawDatabase.execute('PRAGMA user_version = 8');
+    final db = AppDatabase(old.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
   });
 }

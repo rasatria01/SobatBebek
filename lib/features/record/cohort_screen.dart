@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
 import '../../data/record_store.dart';
+import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
+import '../cage/cohort_cages.dart';
+import '../cage/providers.dart';
 import '../case/case_tile.dart';
 import 'event_screen.dart';
 import 'providers.dart';
@@ -38,6 +41,11 @@ class CohortScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final dates = MaterialLocalizations.of(context);
     final names = {for (final s in all) s.cohort.id: s.cohort.name};
+    final cages = {
+      for (final c
+          in ref.watch(cageDataProvider).value?.everyCage.values ?? <Cage>[])
+        c.id: c.name,
+    };
     final s = all.firstWhere((s) => s.cohort.id == cohortId);
     final open = s.cohort.closedAt == null;
     return Scaffold(
@@ -49,6 +57,7 @@ class CohortScreen extends ConsumerWidget {
           if (s.ageWk case final age?) Text(l10n.ageWeeks(age)),
           Text(l10n.arrivedOn(dates.formatFullDate(s.cohort.arrivalDate))),
           if (!open) Text(l10n.cohortIsClosed),
+          CohortCages(cohortId),
           const SizedBox(height: 16),
           FilledButton.tonal(
             onPressed: () => context.push('/cohorts/$cohortId/dashboard'),
@@ -87,7 +96,7 @@ class CohortScreen extends ConsumerWidget {
               subtitle: Text(
                 [
                   dates.formatFullDate(e.date),
-                  ..._details(l10n, e, names),
+                  ..._details(l10n, e, names, cages),
                 ].join('\n'),
               ),
             ),
@@ -100,10 +109,22 @@ class CohortScreen extends ConsumerWidget {
     AppLocalizations l10n,
     FarmEvent e,
     Map<String, String> names,
+    Map<String, String> cages,
   ) {
     final raw = e.detailsJson;
     if (raw == null) return const [];
     final d = jsonDecode(raw) as Map<String, dynamic>;
+    // A move between kandang (D-2); 'to_cohort_id' is from older records.
+    if (e.type == EventType.kandangMove) {
+      return [
+        l10n.eventMoveDetail(
+          d['count'] as int,
+          cages[d['from_cage_id']] ?? '-',
+          cages[d['to_cage_id']] ?? '-',
+        ),
+        if (d['note'] case final String note) note,
+      ];
+    }
     return [
       if (d['count'] case final int n) l10n.birdCountValue(n),
       if (names[d['to_cohort_id']] case final name?) l10n.movedTo(name),

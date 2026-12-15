@@ -35,6 +35,7 @@ import 'package:sobat_bebek/features/record/providers.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../drift/sobat_bebek/generated/schema_v1.dart' as v1;
+import '../../drift/sobat_bebek/generated/schema_v8.dart' as v8;
 import '../../support/llm_fake.dart';
 import '../../support/record_app.dart';
 
@@ -120,7 +121,7 @@ void main() {
   }
 
   List<int> manifest({
-    int schema = 8,
+    int schema = 9,
     int format = 1,
     String? kind,
     String app = appVersion,
@@ -169,7 +170,7 @@ void main() {
     expect(jsonDecode(utf8.decode(unzip(bytes)[manifestEntry]!)), {
       'format': 'sobatbebek-backup',
       'format_version': 1,
-      'schema_version': 8,
+      'schema_version': 9,
       'app_version': appVersion,
       'created_at': '2026-03-10T03:00:00.000Z',
     });
@@ -283,10 +284,101 @@ void main() {
       ('Lama', null, null),
     );
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 8);
+    expect(version.data.values.single, 9);
     // The shipped parameters came with the check.
     expect(await db.paramSetDao.all(), isNotEmpty);
   });
+
+  test('T1-13 D-2 a v8 backup restores, its batch without a kandang', () async {
+    final old = File('${dir.path}/v8.sqlite');
+    final oldDb = v8.DatabaseAtV8(NativeDatabase(old));
+    const at = "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'";
+    await oldDb.customStatement(
+      'INSERT INTO farm (id, farm_id, created_at, updated_at, name) '
+      "VALUES ('f', 'f', $at, 'Lama')",
+    );
+    await oldDb.customStatement(
+      'INSERT INTO cohort (id, farm_id, created_at, updated_at, name, '
+      'arrival_date, start_count) '
+      "VALUES ('c', 'f', $at, 'Lama 1', '2026-01-01', 100)",
+    );
+    await oldDb.close();
+
+    final prepared = await prepare(
+      zip({
+        manifestEntry: manifest(schema: 8),
+        databaseEntry: old.readAsBytesSync(),
+      }),
+    );
+    expect((prepared.farmName, prepared.cohorts), ('Lama', 1));
+    await prepared.apply(db);
+
+    final data = await RecordStore(db, farmId: 'f').cages.read();
+    expect(data.cohorts['c']!.summary.live, 100);
+    expect(data.cages, isEmpty);
+    expect(data.placements, isEmpty);
+    expect(data.moves, isEmpty);
+  });
+
+  test('T1-13 D-2 kandang, placements and moves come back', () async {
+    await store.cages.place(cohort, [
+      (
+        cageId: null,
+        create: (
+          name: 'Petak 1',
+          capacity: 120,
+          areaM2: null,
+          type: null,
+          note: '',
+        ),
+        birds: 100,
+      ),
+    ], date: today);
+    final before = await rows(db);
+    final bytes = await export();
+    await store.cages.vacate(cohort);
+    expect(await rows(db), isNot(before));
+
+    await (await prepare(bytes)).apply(db);
+
+    expect(await rows(db), before);
+  });
+
+  test(
+    'T1-13 D-2 a stay in a deleted kandang or closed batch is refused',
+    () async {
+      await store.cages.place(cohort, [
+        (
+          cageId: null,
+          create: (
+            name: 'Petak 1',
+            capacity: 120,
+            areaM2: null,
+            type: null,
+            note: null,
+          ),
+          birds: 100,
+        ),
+      ], date: today);
+      for (final change in [
+        'UPDATE kandang SET deleted_at = updated_at',
+        'UPDATE cohort SET closed_at = updated_at',
+        'UPDATE cohort SET deleted_at = updated_at',
+      ]) {
+        await expectLater(
+          prepare(await tampered(change)),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.damaged,
+            ),
+          ),
+          reason: change,
+        );
+      }
+    },
+  );
 
   test("M4 the farmer's documents are restored, indexed and scanned", () async {
     final source = await db.kbUserSourceDao.add(
@@ -515,7 +607,7 @@ void main() {
         BackupProblem.damaged,
       ),
       'a newer schema': (
-        () => with_({manifestEntry: manifest(schema: 9)}),
+        () => with_({manifestEntry: manifest(schema: 10)}),
         BackupProblem.newer,
       ),
       'a newer format': (

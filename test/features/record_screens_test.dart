@@ -363,55 +363,18 @@ void main() {
       expect(find.text(l10n.liveBirds(115)), findsOneWidget);
     });
 
-    testWidgets('moving more birds than present is saved flagged', (
-      tester,
-    ) async {
-      await seed();
-      final b = await newCohort(store, name: 'Kandang B');
-      await start(tester);
-      await openEvent(tester);
-      await tapText(tester, l10n.eventMoved);
-      await type(tester, l10n.birdCount, '101');
-      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Kandang B');
-      await tapText(tester, l10n.save);
-      expect(find.text(l10n.warnMoveOverLive), findsOneWidget);
-
-      await tapText(tester, l10n.saveAnyway);
-      expect((await todays())!.flags, '["event_only","culls_over_live"]');
-      expect((await db.dailyRecordDao.forDay(b, today))!.added, 101);
-    });
-
-    testWidgets('a move says what the target already has', (tester) async {
-      await seed();
-      final b = await newCohort(store, name: 'Kandang B');
-      await store.saveDay(b, today, values(added: 7));
-      await start(tester);
-      await openEvent(tester);
-      await tapText(tester, l10n.eventMoved);
-      await type(tester, l10n.birdCount, '3');
-      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'Kandang B');
-      await tapText(tester, l10n.save);
-
-      expect(find.text(l10n.warnAlreadyInTarget(7)), findsOneWidget);
-    });
-
     testWidgets('each event type is offered; a log entry moves no birds', (
       tester,
     ) async {
       await seed();
       await start(tester);
       await openEvent(tester);
-      for (final t in EventType.values) {
+      for (final t in EventType.loggable) {
         expect(find.text(eventLabel(l10n, t)), findsOneWidget);
       }
+      // Birds move between kandang now (D-2), not between cohorts.
+      expect(find.text(eventLabel(l10n, EventType.moved)), findsNothing);
+      expect(find.text(eventLabel(l10n, EventType.kandangMove)), findsNothing);
       await tapText(tester, eventLabel(l10n, EventType.vaccination));
       expect(field(l10n.birdCount), findsNothing);
       await tapText(tester, l10n.save);
@@ -422,6 +385,23 @@ void main() {
         find.text(eventLabel(l10n, EventType.vaccination)),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a move recorded before D-2 still shows', (tester) async {
+      await seed();
+      final b = await newCohort(store, name: 'Kandang B');
+      await store.addEvent(
+        cohortId: a,
+        date: today,
+        type: EventType.moved,
+        count: 3,
+        toCohortId: b,
+      );
+      await start(tester);
+      await openCohort(tester);
+
+      expect(find.text(eventLabel(l10n, EventType.moved)), findsOneWidget);
+      expect(find.textContaining(l10n.movedTo('Kandang B')), findsOneWidget);
     });
 
     testWidgets('closing asks first, then the cohort leaves daily entry', (
