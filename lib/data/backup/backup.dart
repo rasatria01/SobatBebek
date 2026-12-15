@@ -385,7 +385,8 @@ Future<({String farmName, int cohorts, int records})> _verify(
   for (final kind in ParamKind.values) {
     await store.active(kind);
   }
-  await RecordStore(clean, farmId: farm.id).summaries();
+  // D-2: kandang, placements and moves read back as the screens read them.
+  await RecordStore(clean, farmId: farm.id).cages.read();
   // R3: every stored case reads back consistently, and no stored text could put
   // blocked wording on screen.
   await CaseService(clean, farmId: farm.id, blocklist: blocklist).verify();

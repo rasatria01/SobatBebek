@@ -14847,6 +14847,1900 @@ class ExtractionRowsCompanion extends UpdateCompanion<ExtractionRow> {
   }
 }
 
+class $CagesTable extends Cages with TableInfo<$CagesTable, Cage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _capacityMeta = const VerificationMeta(
+    'capacity',
+  );
+  @override
+  late final GeneratedColumn<int> capacity = GeneratedColumn<int>(
+    'capacity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _areaM2Meta = const VerificationMeta('areaM2');
+  @override
+  late final GeneratedColumn<double> areaM2 = GeneratedColumn<double>(
+    'area_m2',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CageType?, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<CageType?>($CagesTable.$convertertypen);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    capacity,
+    areaM2,
+    type,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kandang';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Cage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('capacity')) {
+      context.handle(
+        _capacityMeta,
+        capacity.isAcceptableOrUnknown(data['capacity']!, _capacityMeta),
+      );
+    }
+    if (data.containsKey('area_m2')) {
+      context.handle(
+        _areaM2Meta,
+        areaM2.isAcceptableOrUnknown(data['area_m2']!, _areaM2Meta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Cage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Cage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      capacity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}capacity'],
+      ),
+      areaM2: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}area_m2'],
+      ),
+      type: $CagesTable.$convertertypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        ),
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $CagesTable createAlias(String alias) {
+    return $CagesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<CageType, String> $convertertype = const CodedConverter(
+    CageType.values,
+  );
+  static TypeConverter<CageType?, String?> $convertertypen =
+      NullAwareTypeConverter.wrap($convertertype);
+}
+
+class Cage extends DataClass implements Insertable<Cage> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+  final int? capacity;
+  final double? areaM2;
+  final CageType? type;
+  final String? note;
+  const Cage({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    this.capacity,
+    this.areaM2,
+    this.type,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || capacity != null) {
+      map['capacity'] = Variable<int>(capacity);
+    }
+    if (!nullToAbsent || areaM2 != null) {
+      map['area_m2'] = Variable<double>(areaM2);
+    }
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>($CagesTable.$convertertypen.toSql(type));
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  CagesCompanion toCompanion(bool nullToAbsent) {
+    return CagesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      capacity: capacity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(capacity),
+      areaM2: areaM2 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(areaM2),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory Cage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Cage(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      capacity: serializer.fromJson<int?>(json['capacity']),
+      areaM2: serializer.fromJson<double?>(json['areaM2']),
+      type: serializer.fromJson<CageType?>(json['type']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'capacity': serializer.toJson<int?>(capacity),
+      'areaM2': serializer.toJson<double?>(areaM2),
+      'type': serializer.toJson<CageType?>(type),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  Cage copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    Value<int?> capacity = const Value.absent(),
+    Value<double?> areaM2 = const Value.absent(),
+    Value<CageType?> type = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+  }) => Cage(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    capacity: capacity.present ? capacity.value : this.capacity,
+    areaM2: areaM2.present ? areaM2.value : this.areaM2,
+    type: type.present ? type.value : this.type,
+    note: note.present ? note.value : this.note,
+  );
+  Cage copyWithCompanion(CagesCompanion data) {
+    return Cage(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      capacity: data.capacity.present ? data.capacity.value : this.capacity,
+      areaM2: data.areaM2.present ? data.areaM2.value : this.areaM2,
+      type: data.type.present ? data.type.value : this.type,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Cage(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('capacity: $capacity, ')
+          ..write('areaM2: $areaM2, ')
+          ..write('type: $type, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    capacity,
+    areaM2,
+    type,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Cage &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.capacity == this.capacity &&
+          other.areaM2 == this.areaM2 &&
+          other.type == this.type &&
+          other.note == this.note);
+}
+
+class CagesCompanion extends UpdateCompanion<Cage> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<int?> capacity;
+  final Value<double?> areaM2;
+  final Value<CageType?> type;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const CagesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.capacity = const Value.absent(),
+    this.areaM2 = const Value.absent(),
+    this.type = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CagesCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.capacity = const Value.absent(),
+    this.areaM2 = const Value.absent(),
+    this.type = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name);
+  static Insertable<Cage> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? name,
+    Expression<int>? capacity,
+    Expression<double>? areaM2,
+    Expression<String>? type,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (capacity != null) 'capacity': capacity,
+      if (areaM2 != null) 'area_m2': areaM2,
+      if (type != null) 'type': type,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CagesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<int?>? capacity,
+    Value<double?>? areaM2,
+    Value<CageType?>? type,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return CagesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      capacity: capacity ?? this.capacity,
+      areaM2: areaM2 ?? this.areaM2,
+      type: type ?? this.type,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (capacity.present) {
+      map['capacity'] = Variable<int>(capacity.value);
+    }
+    if (areaM2.present) {
+      map['area_m2'] = Variable<double>(areaM2.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $CagesTable.$convertertypen.toSql(type.value),
+      );
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CagesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('capacity: $capacity, ')
+          ..write('areaM2: $areaM2, ')
+          ..write('type: $type, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlacementsTable extends Placements
+    with TableInfo<$PlacementsTable, Placement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cageIdMeta = const VerificationMeta('cageId');
+  @override
+  late final GeneratedColumn<String> cageId = GeneratedColumn<String>(
+    'cage_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kandang (id)',
+    ),
+  );
+  static const VerificationMeta _cohortIdMeta = const VerificationMeta(
+    'cohortId',
+  );
+  @override
+  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
+    'cohort_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cohort (id)',
+    ),
+  );
+  static const VerificationMeta _birdsMeta = const VerificationMeta('birds');
+  @override
+  late final GeneratedColumn<int> birds = GeneratedColumn<int>(
+    'birds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, String> since =
+      GeneratedColumn<String>(
+        'since',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($PlacementsTable.$convertersince);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cageId,
+    cohortId,
+    birds,
+    since,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'placement';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Placement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('cage_id')) {
+      context.handle(
+        _cageIdMeta,
+        cageId.isAcceptableOrUnknown(data['cage_id']!, _cageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cageIdMeta);
+    }
+    if (data.containsKey('cohort_id')) {
+      context.handle(
+        _cohortIdMeta,
+        cohortId.isAcceptableOrUnknown(data['cohort_id']!, _cohortIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cohortIdMeta);
+    }
+    if (data.containsKey('birds')) {
+      context.handle(
+        _birdsMeta,
+        birds.isAcceptableOrUnknown(data['birds']!, _birdsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_birdsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Placement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Placement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cage_id'],
+      )!,
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      birds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birds'],
+      )!,
+      since: $PlacementsTable.$convertersince.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}since'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $PlacementsTable createAlias(String alias) {
+    return $PlacementsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $convertersince =
+      const LocalDateConverter();
+}
+
+class Placement extends DataClass implements Insertable<Placement> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String cageId;
+  final String cohortId;
+
+  /// Birds put here. It counts only while the batch is in several kandang: one
+  /// that has the whole batch shows the batch's live count.
+  final int birds;
+  final DateTime since;
+  const Placement({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cageId,
+    required this.cohortId,
+    required this.birds,
+    required this.since,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['cage_id'] = Variable<String>(cageId);
+    map['cohort_id'] = Variable<String>(cohortId);
+    map['birds'] = Variable<int>(birds);
+    {
+      map['since'] = Variable<String>(
+        $PlacementsTable.$convertersince.toSql(since),
+      );
+    }
+    return map;
+  }
+
+  PlacementsCompanion toCompanion(bool nullToAbsent) {
+    return PlacementsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cageId: Value(cageId),
+      cohortId: Value(cohortId),
+      birds: Value(birds),
+      since: Value(since),
+    );
+  }
+
+  factory Placement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Placement(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      cageId: serializer.fromJson<String>(json['cageId']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      birds: serializer.fromJson<int>(json['birds']),
+      since: serializer.fromJson<DateTime>(json['since']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'cageId': serializer.toJson<String>(cageId),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'birds': serializer.toJson<int>(birds),
+      'since': serializer.toJson<DateTime>(since),
+    };
+  }
+
+  Placement copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? cageId,
+    String? cohortId,
+    int? birds,
+    DateTime? since,
+  }) => Placement(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cageId: cageId ?? this.cageId,
+    cohortId: cohortId ?? this.cohortId,
+    birds: birds ?? this.birds,
+    since: since ?? this.since,
+  );
+  Placement copyWithCompanion(PlacementsCompanion data) {
+    return Placement(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cageId: data.cageId.present ? data.cageId.value : this.cageId,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      birds: data.birds.present ? data.birds.value : this.birds,
+      since: data.since.present ? data.since.value : this.since,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Placement(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cageId: $cageId, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('birds: $birds, ')
+          ..write('since: $since')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cageId,
+    cohortId,
+    birds,
+    since,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Placement &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cageId == this.cageId &&
+          other.cohortId == this.cohortId &&
+          other.birds == this.birds &&
+          other.since == this.since);
+}
+
+class PlacementsCompanion extends UpdateCompanion<Placement> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> cageId;
+  final Value<String> cohortId;
+  final Value<int> birds;
+  final Value<DateTime> since;
+  final Value<int> rowid;
+  const PlacementsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cageId = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.birds = const Value.absent(),
+    this.since = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacementsCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cageId,
+    required String cohortId,
+    required int birds,
+    required DateTime since,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cageId = Value(cageId),
+       cohortId = Value(cohortId),
+       birds = Value(birds),
+       since = Value(since);
+  static Insertable<Placement> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? cageId,
+    Expression<String>? cohortId,
+    Expression<int>? birds,
+    Expression<String>? since,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cageId != null) 'cage_id': cageId,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (birds != null) 'birds': birds,
+      if (since != null) 'since': since,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? cageId,
+    Value<String>? cohortId,
+    Value<int>? birds,
+    Value<DateTime>? since,
+    Value<int>? rowid,
+  }) {
+    return PlacementsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cageId: cageId ?? this.cageId,
+      cohortId: cohortId ?? this.cohortId,
+      birds: birds ?? this.birds,
+      since: since ?? this.since,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (cageId.present) {
+      map['cage_id'] = Variable<String>(cageId.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (birds.present) {
+      map['birds'] = Variable<int>(birds.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<String>(
+        $PlacementsTable.$convertersince.toSql(since.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cageId: $cageId, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('birds: $birds, ')
+          ..write('since: $since, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CageMovesTable extends CageMoves
+    with TableInfo<$CageMovesTable, CageMove> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CageMovesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farm (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cohortIdMeta = const VerificationMeta(
+    'cohortId',
+  );
+  @override
+  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
+    'cohort_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cohort (id)',
+    ),
+  );
+  static const VerificationMeta _fromCageIdMeta = const VerificationMeta(
+    'fromCageId',
+  );
+  @override
+  late final GeneratedColumn<String> fromCageId = GeneratedColumn<String>(
+    'from_cage_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kandang (id)',
+    ),
+  );
+  static const VerificationMeta _toCageIdMeta = const VerificationMeta(
+    'toCageId',
+  );
+  @override
+  late final GeneratedColumn<String> toCageId = GeneratedColumn<String>(
+    'to_cage_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kandang (id)',
+    ),
+  );
+  static const VerificationMeta _birdsMeta = const VerificationMeta('birds');
+  @override
+  late final GeneratedColumn<int> birds = GeneratedColumn<int>(
+    'birds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, String> date =
+      GeneratedColumn<String>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CageMovesTable.$converterdate);
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mergedMeta = const VerificationMeta('merged');
+  @override
+  late final GeneratedColumn<bool> merged = GeneratedColumn<bool>(
+    'merged',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("merged" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    fromCageId,
+    toCageId,
+    birds,
+    date,
+    reason,
+    merged,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kandang_move';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CageMove> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('cohort_id')) {
+      context.handle(
+        _cohortIdMeta,
+        cohortId.isAcceptableOrUnknown(data['cohort_id']!, _cohortIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cohortIdMeta);
+    }
+    if (data.containsKey('from_cage_id')) {
+      context.handle(
+        _fromCageIdMeta,
+        fromCageId.isAcceptableOrUnknown(
+          data['from_cage_id']!,
+          _fromCageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('to_cage_id')) {
+      context.handle(
+        _toCageIdMeta,
+        toCageId.isAcceptableOrUnknown(data['to_cage_id']!, _toCageIdMeta),
+      );
+    }
+    if (data.containsKey('birds')) {
+      context.handle(
+        _birdsMeta,
+        birds.isAcceptableOrUnknown(data['birds']!, _birdsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_birdsMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('merged')) {
+      context.handle(
+        _mergedMeta,
+        merged.isAcceptableOrUnknown(data['merged']!, _mergedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CageMove map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CageMove(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      fromCageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_cage_id'],
+      ),
+      toCageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_cage_id'],
+      ),
+      birds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birds'],
+      )!,
+      date: $CageMovesTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      merged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}merged'],
+      )!,
+    );
+  }
+
+  @override
+  $CageMovesTable createAlias(String alias) {
+    return $CageMovesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $converterdate =
+      const LocalDateConverter();
+}
+
+class CageMove extends DataClass implements Insertable<CageMove> {
+  final String id;
+  final String farmId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String cohortId;
+  final String? fromCageId;
+  final String? toCageId;
+  final int birds;
+  final DateTime date;
+  final String? reason;
+
+  /// The birds joined others of their batch in [toCageId].
+  final bool merged;
+  const CageMove({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cohortId,
+    this.fromCageId,
+    this.toCageId,
+    required this.birds,
+    required this.date,
+    this.reason,
+    required this.merged,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['cohort_id'] = Variable<String>(cohortId);
+    if (!nullToAbsent || fromCageId != null) {
+      map['from_cage_id'] = Variable<String>(fromCageId);
+    }
+    if (!nullToAbsent || toCageId != null) {
+      map['to_cage_id'] = Variable<String>(toCageId);
+    }
+    map['birds'] = Variable<int>(birds);
+    {
+      map['date'] = Variable<String>(
+        $CageMovesTable.$converterdate.toSql(date),
+      );
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    map['merged'] = Variable<bool>(merged);
+    return map;
+  }
+
+  CageMovesCompanion toCompanion(bool nullToAbsent) {
+    return CageMovesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cohortId: Value(cohortId),
+      fromCageId: fromCageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromCageId),
+      toCageId: toCageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toCageId),
+      birds: Value(birds),
+      date: Value(date),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      merged: Value(merged),
+    );
+  }
+
+  factory CageMove.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CageMove(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      fromCageId: serializer.fromJson<String?>(json['fromCageId']),
+      toCageId: serializer.fromJson<String?>(json['toCageId']),
+      birds: serializer.fromJson<int>(json['birds']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      merged: serializer.fromJson<bool>(json['merged']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'fromCageId': serializer.toJson<String?>(fromCageId),
+      'toCageId': serializer.toJson<String?>(toCageId),
+      'birds': serializer.toJson<int>(birds),
+      'date': serializer.toJson<DateTime>(date),
+      'reason': serializer.toJson<String?>(reason),
+      'merged': serializer.toJson<bool>(merged),
+    };
+  }
+
+  CageMove copyWith({
+    String? id,
+    String? farmId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? cohortId,
+    Value<String?> fromCageId = const Value.absent(),
+    Value<String?> toCageId = const Value.absent(),
+    int? birds,
+    DateTime? date,
+    Value<String?> reason = const Value.absent(),
+    bool? merged,
+  }) => CageMove(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cohortId: cohortId ?? this.cohortId,
+    fromCageId: fromCageId.present ? fromCageId.value : this.fromCageId,
+    toCageId: toCageId.present ? toCageId.value : this.toCageId,
+    birds: birds ?? this.birds,
+    date: date ?? this.date,
+    reason: reason.present ? reason.value : this.reason,
+    merged: merged ?? this.merged,
+  );
+  CageMove copyWithCompanion(CageMovesCompanion data) {
+    return CageMove(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      fromCageId: data.fromCageId.present
+          ? data.fromCageId.value
+          : this.fromCageId,
+      toCageId: data.toCageId.present ? data.toCageId.value : this.toCageId,
+      birds: data.birds.present ? data.birds.value : this.birds,
+      date: data.date.present ? data.date.value : this.date,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      merged: data.merged.present ? data.merged.value : this.merged,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CageMove(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('fromCageId: $fromCageId, ')
+          ..write('toCageId: $toCageId, ')
+          ..write('birds: $birds, ')
+          ..write('date: $date, ')
+          ..write('reason: $reason, ')
+          ..write('merged: $merged')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cohortId,
+    fromCageId,
+    toCageId,
+    birds,
+    date,
+    reason,
+    merged,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CageMove &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cohortId == this.cohortId &&
+          other.fromCageId == this.fromCageId &&
+          other.toCageId == this.toCageId &&
+          other.birds == this.birds &&
+          other.date == this.date &&
+          other.reason == this.reason &&
+          other.merged == this.merged);
+}
+
+class CageMovesCompanion extends UpdateCompanion<CageMove> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> cohortId;
+  final Value<String?> fromCageId;
+  final Value<String?> toCageId;
+  final Value<int> birds;
+  final Value<DateTime> date;
+  final Value<String?> reason;
+  final Value<bool> merged;
+  final Value<int> rowid;
+  const CageMovesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.fromCageId = const Value.absent(),
+    this.toCageId = const Value.absent(),
+    this.birds = const Value.absent(),
+    this.date = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.merged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CageMovesCompanion.insert({
+    required String id,
+    required String farmId,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cohortId,
+    this.fromCageId = const Value.absent(),
+    this.toCageId = const Value.absent(),
+    required int birds,
+    required DateTime date,
+    this.reason = const Value.absent(),
+    this.merged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cohortId = Value(cohortId),
+       birds = Value(birds),
+       date = Value(date);
+  static Insertable<CageMove> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? cohortId,
+    Expression<String>? fromCageId,
+    Expression<String>? toCageId,
+    Expression<int>? birds,
+    Expression<String>? date,
+    Expression<String>? reason,
+    Expression<bool>? merged,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (fromCageId != null) 'from_cage_id': fromCageId,
+      if (toCageId != null) 'to_cage_id': toCageId,
+      if (birds != null) 'birds': birds,
+      if (date != null) 'date': date,
+      if (reason != null) 'reason': reason,
+      if (merged != null) 'merged': merged,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CageMovesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? cohortId,
+    Value<String?>? fromCageId,
+    Value<String?>? toCageId,
+    Value<int>? birds,
+    Value<DateTime>? date,
+    Value<String?>? reason,
+    Value<bool>? merged,
+    Value<int>? rowid,
+  }) {
+    return CageMovesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cohortId: cohortId ?? this.cohortId,
+      fromCageId: fromCageId ?? this.fromCageId,
+      toCageId: toCageId ?? this.toCageId,
+      birds: birds ?? this.birds,
+      date: date ?? this.date,
+      reason: reason ?? this.reason,
+      merged: merged ?? this.merged,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (fromCageId.present) {
+      map['from_cage_id'] = Variable<String>(fromCageId.value);
+    }
+    if (toCageId.present) {
+      map['to_cage_id'] = Variable<String>(toCageId.value);
+    }
+    if (birds.present) {
+      map['birds'] = Variable<int>(birds.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(
+        $CageMovesTable.$converterdate.toSql(date.value),
+      );
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (merged.present) {
+      map['merged'] = Variable<bool>(merged.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CageMovesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('fromCageId: $fromCageId, ')
+          ..write('toCageId: $toCageId, ')
+          ..write('birds: $birds, ')
+          ..write('date: $date, ')
+          ..write('reason: $reason, ')
+          ..write('merged: $merged, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14982,6 +16876,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision BEGIN SELECT RAISE (ABORT, \'case_revision is append-only\');END',
     'case_revision_no_delete',
   );
+  late final $CagesTable cages = $CagesTable(this);
+  late final $PlacementsTable placements = $PlacementsTable(this);
+  late final $CageMovesTable cageMoves = $CageMovesTable(this);
+  late final Index placementCage = Index(
+    'placement_cage',
+    'CREATE UNIQUE INDEX placement_cage ON placement (cage_id) WHERE deleted_at IS NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15036,6 +16937,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     caseRevisionNoReplace,
     caseRevisionNoUpdate,
     caseRevisionNoDelete,
+    cages,
+    placements,
+    cageMoves,
+    placementCage,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -15732,6 +17637,61 @@ final class $$FarmsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$CagesTable, List<Cage>> _cagesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cages,
+    aliasName: 'farm__id__kandang__farm_id',
+  );
+
+  $$CagesTableProcessedTableManager get cagesRefs {
+    final manager = $$CagesTableTableManager(
+      $_db,
+      $_db.cages,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
+  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placements,
+    aliasName: 'farm__id__placement__farm_id',
+  );
+
+  $$PlacementsTableProcessedTableManager get placementsRefs {
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CageMovesTable, List<CageMove>>
+  _cageMovesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.cageMoves,
+    aliasName: 'farm__id__kandang_move__farm_id',
+  );
+
+  $$CageMovesTableProcessedTableManager get cageMovesRefs {
+    final manager = $$CageMovesTableTableManager(
+      $_db,
+      $_db.cageMoves,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cageMovesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
@@ -16293,6 +18253,81 @@ class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
           }) => $$ExtractionRowsTableFilterComposer(
             $db: $db,
             $table: $db.extractionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cagesRefs(
+    Expression<bool> Function($$CagesTableFilterComposer f) f,
+  ) {
+    final $$CagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableFilterComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> placementsRefs(
+    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
+  ) {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cageMovesRefs(
+    Expression<bool> Function($$CageMovesTableFilterComposer f) f,
+  ) {
+    final $$CageMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.cageMoves,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16923,6 +18958,81 @@ class $$FarmsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cagesRefs<T extends Object>(
+    Expression<T> Function($$CagesTableAnnotationComposer a) f,
+  ) {
+    final $$CagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> placementsRefs<T extends Object>(
+    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> cageMovesRefs<T extends Object>(
+    Expression<T> Function($$CageMovesTableAnnotationComposer a) f,
+  ) {
+    final $$CageMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FarmsTableTableManager
@@ -16959,6 +19069,9 @@ class $$FarmsTableTableManager
             bool llmUsagesRefs,
             bool messagesRefs,
             bool extractionRowsRefs,
+            bool cagesRefs,
+            bool placementsRefs,
+            bool cageMovesRefs,
           })
         > {
   $$FarmsTableTableManager(_$AppDatabase db, $FarmsTable table)
@@ -17062,6 +19175,9 @@ class $$FarmsTableTableManager
                 llmUsagesRefs = false,
                 messagesRefs = false,
                 extractionRowsRefs = false,
+                cagesRefs = false,
+                placementsRefs = false,
+                cageMovesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -17086,6 +19202,9 @@ class $$FarmsTableTableManager
                     if (llmUsagesRefs) db.llmUsages,
                     if (messagesRefs) db.messages,
                     if (extractionRowsRefs) db.extractionRows,
+                    if (cagesRefs) db.cages,
+                    if (placementsRefs) db.placements,
+                    if (cageMovesRefs) db.cageMoves,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -17478,6 +19597,62 @@ class $$FarmsTableTableManager
                           referencedColumn: 'farm_id',
                           typedResults: items,
                         ),
+                      if (cagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          Cage,
+                          $CagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._cagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(db, table, p0).cagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (placementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          Placement,
+                          $PlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._placementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
+                      if (cageMovesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Farm,
+                          $FarmsTable,
+                          CageMove,
+                          $CageMovesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FarmsTableReferences
+                              ._cageMovesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FarmsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cageMovesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'farm_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -17519,6 +19694,9 @@ typedef $$FarmsTableProcessedTableManager =
         bool llmUsagesRefs,
         bool messagesRefs,
         bool extractionRowsRefs,
+        bool cagesRefs,
+        bool placementsRefs,
+        bool cageMovesRefs,
       })
     >;
 typedef $$KbUserSourcesTableCreateCompanionBuilder =
@@ -19278,6 +21456,42 @@ final class $$CohortsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
+  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placements,
+    aliasName: 'cohort__id__placement__cohort_id',
+  );
+
+  $$PlacementsTableProcessedTableManager get placementsRefs {
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CageMovesTable, List<CageMove>>
+  _cageMovesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.cageMoves,
+    aliasName: 'cohort__id__kandang_move__cohort_id',
+  );
+
+  $$CageMovesTableProcessedTableManager get cageMovesRefs {
+    final manager = $$CageMovesTableTableManager(
+      $_db,
+      $_db.cageMoves,
+    ).filter((f) => f.cohortId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cageMovesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CohortsTableFilterComposer
@@ -19498,6 +21712,56 @@ class $$CohortsTableFilterComposer
           }) => $$MessagesTableFilterComposer(
             $db: $db,
             $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> placementsRefs(
+    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
+  ) {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cageMovesRefs(
+    Expression<bool> Function($$CageMovesTableFilterComposer f) f,
+  ) {
+    final $$CageMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.cageMoves,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -19822,6 +22086,56 @@ class $$CohortsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> placementsRefs<T extends Object>(
+    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> cageMovesRefs<T extends Object>(
+    Expression<T> Function($$CageMovesTableAnnotationComposer a) f,
+  ) {
+    final $$CageMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.cohortId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CohortsTableTableManager
@@ -19845,6 +22159,8 @@ class $$CohortsTableTableManager
             bool indicatorDaysRefs,
             bool casesRefs,
             bool messagesRefs,
+            bool placementsRefs,
+            bool cageMovesRefs,
           })
         > {
   $$CohortsTableTableManager(_$AppDatabase db, $CohortsTable table)
@@ -19931,6 +22247,8 @@ class $$CohortsTableTableManager
                 indicatorDaysRefs = false,
                 casesRefs = false,
                 messagesRefs = false,
+                placementsRefs = false,
+                cageMovesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -19940,6 +22258,8 @@ class $$CohortsTableTableManager
                     if (indicatorDaysRefs) db.indicatorDays,
                     if (casesRefs) db.cases,
                     if (messagesRefs) db.messages,
+                    if (placementsRefs) db.placements,
+                    if (cageMovesRefs) db.cageMoves,
                   ],
                   addJoins:
                       <
@@ -20080,6 +22400,46 @@ class $$CohortsTableTableManager
                           referencedColumn: 'cohort_id',
                           typedResults: items,
                         ),
+                      if (placementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cohort,
+                          $CohortsTable,
+                          Placement,
+                          $PlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CohortsTableReferences
+                              ._placementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CohortsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cohort_id',
+                          typedResults: items,
+                        ),
+                      if (cageMovesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cohort,
+                          $CohortsTable,
+                          CageMove,
+                          $CageMovesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CohortsTableReferences
+                              ._cageMovesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CohortsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cageMovesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cohort_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -20108,6 +22468,8 @@ typedef $$CohortsTableProcessedTableManager =
         bool indicatorDaysRefs,
         bool casesRefs,
         bool messagesRefs,
+        bool placementsRefs,
+        bool cageMovesRefs,
       })
     >;
 typedef $$DailyRecordsTableCreateCompanionBuilder =
@@ -28902,6 +31264,1968 @@ typedef $$ExtractionRowsTableProcessedTableManager =
       ExtractionRow,
       PrefetchHooks Function({bool farmId, bool messageId})
     >;
+typedef $$CagesTableCreateCompanionBuilder = CagesCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required String name,
+  Value<int?> capacity,
+  Value<double?> areaM2,
+  Value<CageType?> type,
+  Value<String?> note,
+  Value<int> rowid,
+});
+typedef $$CagesTableUpdateCompanionBuilder = CagesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> name,
+  Value<int?> capacity,
+  Value<double?> areaM2,
+  Value<CageType?> type,
+  Value<String?> note,
+  Value<int> rowid,
+});
+
+final class $$CagesTableReferences
+    extends BaseReferences<_$AppDatabase, $CagesTable, Cage> {
+  $$CagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('kandang__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
+  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placements,
+    aliasName: 'kandang__id__placement__cage_id',
+  );
+
+  $$PlacementsTableProcessedTableManager get placementsRefs {
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.cageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CageMovesTable, List<CageMove>> _movesOutTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cageMoves,
+    aliasName: 'kandang__id__kandang_move__from_cage_id',
+  );
+
+  $$CageMovesTableProcessedTableManager get movesOut {
+    final manager = $$CageMovesTableTableManager(
+      $_db,
+      $_db.cageMoves,
+    ).filter((f) => f.fromCageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movesOutTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CageMovesTable, List<CageMove>> _movesInTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cageMoves,
+    aliasName: 'kandang__id__kandang_move__to_cage_id',
+  );
+
+  $$CageMovesTableProcessedTableManager get movesIn {
+    final manager = $$CageMovesTableTableManager(
+      $_db,
+      $_db.cageMoves,
+    ).filter((f) => f.toCageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_movesInTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CagesTableFilterComposer extends Composer<_$AppDatabase, $CagesTable> {
+  $$CagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get capacity => $composableBuilder(
+    column: $table.capacity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get areaM2 => $composableBuilder(
+    column: $table.areaM2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CageType?, CageType, String> get type =>
+      $composableBuilder(
+        column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> placementsRefs(
+    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
+  ) {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.cageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movesOut(
+    Expression<bool> Function($$CageMovesTableFilterComposer f) f,
+  ) {
+    final $$CageMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.fromCageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movesIn(
+    Expression<bool> Function($$CageMovesTableFilterComposer f) f,
+  ) {
+    final $$CageMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.toCageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CagesTable> {
+  $$CagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get capacity => $composableBuilder(
+    column: $table.capacity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get areaM2 => $composableBuilder(
+    column: $table.areaM2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CagesTable> {
+  $$CagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get capacity =>
+      $composableBuilder(column: $table.capacity, builder: (column) => column);
+
+  GeneratedColumn<double> get areaM2 =>
+      $composableBuilder(column: $table.areaM2, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CageType?, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> placementsRefs<T extends Object>(
+    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.cageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movesOut<T extends Object>(
+    Expression<T> Function($$CageMovesTableAnnotationComposer a) f,
+  ) {
+    final $$CageMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.fromCageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movesIn<T extends Object>(
+    Expression<T> Function($$CageMovesTableAnnotationComposer a) f,
+  ) {
+    final $$CageMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cageMoves,
+      getReferencedColumn: (t) => t.toCageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CageMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cageMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CagesTable,
+          Cage,
+          $$CagesTableFilterComposer,
+          $$CagesTableOrderingComposer,
+          $$CagesTableAnnotationComposer,
+          $$CagesTableCreateCompanionBuilder,
+          $$CagesTableUpdateCompanionBuilder,
+          (Cage, $$CagesTableReferences),
+          Cage,
+          PrefetchHooks Function({
+            bool farmId,
+            bool placementsRefs,
+            bool movesOut,
+            bool movesIn,
+          })
+        > {
+  $$CagesTableTableManager(_$AppDatabase db, $CagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> capacity = const Value.absent(),
+                Value<double?> areaM2 = const Value.absent(),
+                Value<CageType?> type = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CagesCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                capacity: capacity,
+                areaM2: areaM2,
+                type: type,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String name,
+                Value<int?> capacity = const Value.absent(),
+                Value<double?> areaM2 = const Value.absent(),
+                Value<CageType?> type = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CagesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                capacity: capacity,
+                areaM2: areaM2,
+                type: type,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CagesTable, Cage>(table),
+                  $$CagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                farmId = false,
+                placementsRefs = false,
+                movesOut = false,
+                movesIn = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (placementsRefs) db.placements,
+                    if (movesOut) db.cageMoves,
+                    if (movesIn) db.cageMoves,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (farmId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.farmId,
+                            referencedTable: $$CagesTableReferences
+                                ._farmIdTable(db),
+                            referencedColumn: $$CagesTableReferences
+                                ._farmIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (placementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Cage,
+                          $CagesTable,
+                          Placement,
+                          $PlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CagesTableReferences
+                              ._placementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'cage_id',
+                          typedResults: items,
+                        ),
+                      if (movesOut)
+                        await $_getPrefetchedDataByColumns<
+                          Cage,
+                          $CagesTable,
+                          CageMove,
+                          $CageMovesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CagesTableReferences
+                              ._movesOutTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CagesTableReferences(db, table, p0).movesOut,
+                          currentColumn: 'id',
+                          referencedColumn: 'from_cage_id',
+                          typedResults: items,
+                        ),
+                      if (movesIn)
+                        await $_getPrefetchedDataByColumns<
+                          Cage,
+                          $CagesTable,
+                          CageMove,
+                          $CageMovesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CagesTableReferences._movesInTable(
+                            db,
+                          ),
+                          managerFromTypedResult: (p0) =>
+                              $$CagesTableReferences(db, table, p0).movesIn,
+                          currentColumn: 'id',
+                          referencedColumn: 'to_cage_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CagesTable,
+      Cage,
+      $$CagesTableFilterComposer,
+      $$CagesTableOrderingComposer,
+      $$CagesTableAnnotationComposer,
+      $$CagesTableCreateCompanionBuilder,
+      $$CagesTableUpdateCompanionBuilder,
+      (Cage, $$CagesTableReferences),
+      Cage,
+      PrefetchHooks Function({
+        bool farmId,
+        bool placementsRefs,
+        bool movesOut,
+        bool movesIn,
+      })
+    >;
+typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required String cageId,
+  required String cohortId,
+  required int birds,
+  required DateTime since,
+  Value<int> rowid,
+});
+typedef $$PlacementsTableUpdateCompanionBuilder = PlacementsCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> cageId,
+  Value<String> cohortId,
+  Value<int> birds,
+  Value<DateTime> since,
+  Value<int> rowid,
+});
+
+final class $$PlacementsTableReferences
+    extends BaseReferences<_$AppDatabase, $PlacementsTable, Placement> {
+  $$PlacementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('placement__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CagesTable _cageIdTable(_$AppDatabase db) =>
+      db.cages.createAlias('placement__cage_id__kandang__id');
+
+  $$CagesTableProcessedTableManager get cageId {
+    final $_column = $_itemColumn<String>('cage_id')!;
+
+    final manager = $$CagesTableTableManager(
+      $_db,
+      $_db.cages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CohortsTable _cohortIdTable(_$AppDatabase db) =>
+      db.cohorts.createAlias('placement__cohort_id__cohort__id');
+
+  $$CohortsTableProcessedTableManager get cohortId {
+    final $_column = $_itemColumn<String>('cohort_id')!;
+
+    final manager = $$CohortsTableTableManager(
+      $_db,
+      $_db.cohorts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cohortIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlacementsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacementsTable> {
+  $$PlacementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get since =>
+      $composableBuilder(
+        column: $table.since,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableFilterComposer get cageId {
+    final $$CagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableFilterComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableFilterComposer get cohortId {
+    final $$CohortsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableFilterComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacementsTable> {
+  $$PlacementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableOrderingComposer get cageId {
+    final $$CagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableOrderingComposer get cohortId {
+    final $$CohortsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacementsTable> {
+  $$PlacementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get birds =>
+      $composableBuilder(column: $table.birds, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, String> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableAnnotationComposer get cageId {
+    final $$CagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableAnnotationComposer get cohortId {
+    final $$CohortsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlacementsTable,
+          Placement,
+          $$PlacementsTableFilterComposer,
+          $$PlacementsTableOrderingComposer,
+          $$PlacementsTableAnnotationComposer,
+          $$PlacementsTableCreateCompanionBuilder,
+          $$PlacementsTableUpdateCompanionBuilder,
+          (Placement, $$PlacementsTableReferences),
+          Placement,
+          PrefetchHooks Function({bool farmId, bool cageId, bool cohortId})
+        > {
+  $$PlacementsTableTableManager(_$AppDatabase db, $PlacementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> cageId = const Value.absent(),
+                Value<String> cohortId = const Value.absent(),
+                Value<int> birds = const Value.absent(),
+                Value<DateTime> since = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacementsCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cageId: cageId,
+                cohortId: cohortId,
+                birds: birds,
+                since: since,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String cageId,
+                required String cohortId,
+                required int birds,
+                required DateTime since,
+                Value<int> rowid = const Value.absent(),
+              }) => PlacementsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cageId: cageId,
+                cohortId: cohortId,
+                birds: birds,
+                since: since,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlacementsTable, Placement>(table),
+                  $$PlacementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({farmId = false, cageId = false, cohortId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (farmId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.farmId,
+                            referencedTable: $$PlacementsTableReferences
+                                ._farmIdTable(db),
+                            referencedColumn: $$PlacementsTableReferences
+                                ._farmIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (cageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cageId,
+                            referencedTable: $$PlacementsTableReferences
+                                ._cageIdTable(db),
+                            referencedColumn: $$PlacementsTableReferences
+                                ._cageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (cohortId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cohortId,
+                            referencedTable: $$PlacementsTableReferences
+                                ._cohortIdTable(db),
+                            referencedColumn: $$PlacementsTableReferences
+                                ._cohortIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PlacementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlacementsTable,
+      Placement,
+      $$PlacementsTableFilterComposer,
+      $$PlacementsTableOrderingComposer,
+      $$PlacementsTableAnnotationComposer,
+      $$PlacementsTableCreateCompanionBuilder,
+      $$PlacementsTableUpdateCompanionBuilder,
+      (Placement, $$PlacementsTableReferences),
+      Placement,
+      PrefetchHooks Function({bool farmId, bool cageId, bool cohortId})
+    >;
+typedef $$CageMovesTableCreateCompanionBuilder = CageMovesCompanion Function({
+  required String id,
+  required String farmId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required String cohortId,
+  Value<String?> fromCageId,
+  Value<String?> toCageId,
+  required int birds,
+  required DateTime date,
+  Value<String?> reason,
+  Value<bool> merged,
+  Value<int> rowid,
+});
+typedef $$CageMovesTableUpdateCompanionBuilder = CageMovesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> cohortId,
+  Value<String?> fromCageId,
+  Value<String?> toCageId,
+  Value<int> birds,
+  Value<DateTime> date,
+  Value<String?> reason,
+  Value<bool> merged,
+  Value<int> rowid,
+});
+
+final class $$CageMovesTableReferences
+    extends BaseReferences<_$AppDatabase, $CageMovesTable, CageMove> {
+  $$CageMovesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('kandang_move__farm_id__farm__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CohortsTable _cohortIdTable(_$AppDatabase db) =>
+      db.cohorts.createAlias('kandang_move__cohort_id__cohort__id');
+
+  $$CohortsTableProcessedTableManager get cohortId {
+    final $_column = $_itemColumn<String>('cohort_id')!;
+
+    final manager = $$CohortsTableTableManager(
+      $_db,
+      $_db.cohorts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cohortIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CagesTable _fromCageIdTable(_$AppDatabase db) =>
+      db.cages.createAlias('kandang_move__from_cage_id__kandang__id');
+
+  $$CagesTableProcessedTableManager? get fromCageId {
+    final $_column = $_itemColumn<String>('from_cage_id');
+    if ($_column == null) return null;
+    final manager = $$CagesTableTableManager(
+      $_db,
+      $_db.cages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fromCageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CagesTable _toCageIdTable(_$AppDatabase db) =>
+      db.cages.createAlias('kandang_move__to_cage_id__kandang__id');
+
+  $$CagesTableProcessedTableManager? get toCageId {
+    final $_column = $_itemColumn<String>('to_cage_id');
+    if ($_column == null) return null;
+    final manager = $$CagesTableTableManager(
+      $_db,
+      $_db.cages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toCageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CageMovesTableFilterComposer
+    extends Composer<_$AppDatabase, $CageMovesTable> {
+  $$CageMovesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get merged => $composableBuilder(
+    column: $table.merged,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableFilterComposer get cohortId {
+    final $$CohortsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableFilterComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableFilterComposer get fromCageId {
+    final $$CagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableFilterComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableFilterComposer get toCageId {
+    final $$CagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableFilterComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CageMovesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CageMovesTable> {
+  $$CageMovesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get merged => $composableBuilder(
+    column: $table.merged,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableOrderingComposer get cohortId {
+    final $$CohortsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableOrderingComposer get fromCageId {
+    final $$CagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableOrderingComposer get toCageId {
+    final $$CagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CageMovesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CageMovesTable> {
+  $$CageMovesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get birds =>
+      $composableBuilder(column: $table.birds, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<bool> get merged =>
+      $composableBuilder(column: $table.merged, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CohortsTableAnnotationComposer get cohortId {
+    final $$CohortsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cohortId,
+      referencedTable: $db.cohorts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CohortsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cohorts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableAnnotationComposer get fromCageId {
+    final $$CagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CagesTableAnnotationComposer get toCageId {
+    final $$CagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toCageId,
+      referencedTable: $db.cages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CageMovesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CageMovesTable,
+          CageMove,
+          $$CageMovesTableFilterComposer,
+          $$CageMovesTableOrderingComposer,
+          $$CageMovesTableAnnotationComposer,
+          $$CageMovesTableCreateCompanionBuilder,
+          $$CageMovesTableUpdateCompanionBuilder,
+          (CageMove, $$CageMovesTableReferences),
+          CageMove,
+          PrefetchHooks Function({
+            bool farmId,
+            bool cohortId,
+            bool fromCageId,
+            bool toCageId,
+          })
+        > {
+  $$CageMovesTableTableManager(_$AppDatabase db, $CageMovesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CageMovesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CageMovesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CageMovesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> cohortId = const Value.absent(),
+                Value<String?> fromCageId = const Value.absent(),
+                Value<String?> toCageId = const Value.absent(),
+                Value<int> birds = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<bool> merged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CageMovesCompanion(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cohortId: cohortId,
+                fromCageId: fromCageId,
+                toCageId: toCageId,
+                birds: birds,
+                date: date,
+                reason: reason,
+                merged: merged,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String cohortId,
+                Value<String?> fromCageId = const Value.absent(),
+                Value<String?> toCageId = const Value.absent(),
+                required int birds,
+                required DateTime date,
+                Value<String?> reason = const Value.absent(),
+                Value<bool> merged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CageMovesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                cohortId: cohortId,
+                fromCageId: fromCageId,
+                toCageId: toCageId,
+                birds: birds,
+                date: date,
+                reason: reason,
+                merged: merged,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CageMovesTable, CageMove>(table),
+                  $$CageMovesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                farmId = false,
+                cohortId = false,
+                fromCageId = false,
+                toCageId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (farmId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.farmId,
+                            referencedTable: $$CageMovesTableReferences
+                                ._farmIdTable(db),
+                            referencedColumn: $$CageMovesTableReferences
+                                ._farmIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (cohortId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cohortId,
+                            referencedTable: $$CageMovesTableReferences
+                                ._cohortIdTable(db),
+                            referencedColumn: $$CageMovesTableReferences
+                                ._cohortIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (fromCageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fromCageId,
+                            referencedTable: $$CageMovesTableReferences
+                                ._fromCageIdTable(db),
+                            referencedColumn: $$CageMovesTableReferences
+                                ._fromCageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (toCageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.toCageId,
+                            referencedTable: $$CageMovesTableReferences
+                                ._toCageIdTable(db),
+                            referencedColumn: $$CageMovesTableReferences
+                                ._toCageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CageMovesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CageMovesTable,
+      CageMove,
+      $$CageMovesTableFilterComposer,
+      $$CageMovesTableOrderingComposer,
+      $$CageMovesTableAnnotationComposer,
+      $$CageMovesTableCreateCompanionBuilder,
+      $$CageMovesTableUpdateCompanionBuilder,
+      (CageMove, $$CageMovesTableReferences),
+      CageMove,
+      PrefetchHooks Function({
+        bool farmId,
+        bool cohortId,
+        bool fromCageId,
+        bool toCageId,
+      })
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -28950,4 +33274,10 @@ class $AppDatabaseManager {
       $$MessagesTableTableManager(_db, _db.messages);
   $$ExtractionRowsTableTableManager get extractionRows =>
       $$ExtractionRowsTableTableManager(_db, _db.extractionRows);
+  $$CagesTableTableManager get cages =>
+      $$CagesTableTableManager(_db, _db.cages);
+  $$PlacementsTableTableManager get placements =>
+      $$PlacementsTableTableManager(_db, _db.placements);
+  $$CageMovesTableTableManager get cageMoves =>
+      $$CageMovesTableTableManager(_db, _db.cageMoves);
 }
