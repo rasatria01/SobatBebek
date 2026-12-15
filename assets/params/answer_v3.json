@@ -1,0 +1,14 @@
+{
+  "version": 3,
+  "note": "O-02 (D-4): the limits of a free answer. number_words are numbers spelled out, refused unless the records sent hold the word: a check of digits would not see them. months tells a date.",
+  "max_chars": 1000,
+  "number_words": [
+    "nol", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas",
+    "belas", "puluh", "ratus", "ribu", "juta", "seratus", "seribu", "sejuta", "belasan", "puluhan", "ratusan", "ribuan",
+    "setengah", "separuh", "sepertiga", "seperempat"
+  ],
+  "months": [
+    "januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember",
+    "jan", "feb", "mar", "apr", "jun", "jul", "agu", "agt", "ags", "sep", "okt", "nov", "des"
+  ]
+}

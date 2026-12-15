@@ -160,9 +160,10 @@ class RedFlagWords {
     return false;
   }
 
-  /// Whether [clause] reports [flag]. Every word is tried as a start, so that a
-  /// denied sign cannot swallow a real one that begins inside it.
-  bool _reports(String clause, RedFlag flag, RegExp pattern) {
+  /// Whether [clause] holds [pattern] without a "no" before it. Every word is
+  /// tried as a start, so that a denied sign cannot swallow a real one that
+  /// begins inside it. [flag] is null for the sickness words.
+  bool _reports(String clause, RegExp pattern, [RedFlag? flag]) {
     var denied = 0;
     for (var at = 0; at < clause.length; at++) {
       if (at > 0 && clause[at - 1] != ' ') continue;
@@ -182,6 +183,13 @@ class RedFlagWords {
     return false;
   }
 
+  /// Whether [text] speaks of a sick or dead duck at all, whether or not a
+  /// referral sign or a request goes with it. Denied ones do not count.
+  bool mentionsIllness(String text) => [false, true].any(
+    (single) =>
+        _clauses(text, single: single).any((c) => _reports(c, _sickness)),
+  );
+
   Set<RedFlag> find(String text, Blocklist blocklist) {
     final found = <RedFlag>{
       if (blocklist.isBlocked(text)) RedFlag.asksForTreatment,
@@ -191,7 +199,7 @@ class RedFlagWords {
       final whole = clauses.join(' ');
       found.addAll([
         for (final MapEntry(key: flag, value: pattern) in _signs.entries)
-          if (clauses.any((c) => _reports(c, flag, pattern))) flag,
+          if (clauses.any((c) => _reports(c, pattern, flag))) flag,
         if (_questions.hasMatch(whole) && _sickness.hasMatch(whole))
           RedFlag.asksForTreatment,
       ]);
