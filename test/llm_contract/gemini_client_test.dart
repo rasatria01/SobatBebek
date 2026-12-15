@@ -335,6 +335,53 @@ void main() {
     ]);
   });
 
+  test('M3 P2 photos and audio fall back to the shipped Lite model', () async {
+    final quota = QuotaGuard(
+      db,
+      params: LlmParams.fromJson({
+        ...shipped(),
+        'flash_lite_model': {'v': 'gemini-1.0-flash-lite'},
+      }),
+      paramVersion: 1,
+      shippedLite: lite,
+      shippedFlash: flash,
+    );
+    final net = FakeAdapter([
+      answer(404, fixture('error_404')),
+      answer(200, fixture('generate_ok')),
+      answer(200, fixture('generate_ok')),
+      answer(200, fixture('generate_ok')),
+    ]);
+    final llm = client(net, quota: quota);
+    final bytes = Uint8List.fromList([1, 2, 3]);
+
+    Future<Object?> photos() => llm.readPhotos(
+      instruction: 'x',
+      images: [bytes],
+      mimeType: 'image/jpeg',
+      schema: const {'type': 'object'},
+    );
+
+    expect((await photos()), isA<Ok<Object?>>());
+    expect(
+      await llm.transcribeAudio(
+        instruction: 'x',
+        audio: bytes,
+        mimeType: 'audio/mp4',
+        schema: const {'type': 'object'},
+      ),
+      isA<Ok<Object?>>(),
+    );
+    expect((await photos()), isA<Ok<Object?>>());
+    // The refused choice is asked once, then never again.
+    expect(net.requests.map((r) => r.uri.pathSegments.last.split(':').first), [
+      'gemini-1.0-flash-lite',
+      lite,
+      lite,
+      lite,
+    ]);
+  });
+
   test('O-02 a budget of requests is never passed', () async {
     final net = FakeAdapter([
       answer(503, fixture('error_503')),

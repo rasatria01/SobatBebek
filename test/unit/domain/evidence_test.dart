@@ -10,6 +10,7 @@ import 'package:sobat_bebek/domain/evidence/evidence.dart';
 import 'package:sobat_bebek/domain/evidence/extraction.dart';
 import 'package:sobat_bebek/domain/evidence/params.dart';
 import 'package:sobat_bebek/domain/indicators/indicators.dart';
+import 'package:sobat_bebek/domain/photo/photo_signs.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 
 Map<String, dynamic> _json(String path) =>
@@ -572,6 +573,31 @@ void main() {
     expect(found.abnormal, isTrue);
     expect(found.inputs, {
       'symptoms': ['diarrhoea', 'lethargy'],
+    });
+  });
+
+  test('M3 E8: a sure photo sign is abnormal, none is unobserved', () {
+    Evidence e8(List<SeenSign> visual) => computeEvidence(
+      date: _d(0),
+      days: const [],
+      statuses: const [],
+      farmCohorts: const [],
+      events: const [],
+      params: _params,
+      visual: visual,
+    ).e8;
+
+    expect(e8(const []), unobservedEvidence);
+    final seen = e8([
+      (code: 'ruffled_feathers', confidence: 0.904),
+      (code: 'droppings_watery', confidence: 0.7),
+    ]);
+    expect(seen.abnormal, isTrue);
+    expect(seen.inputs, {
+      'signs': [
+        {'code': 'droppings_watery', 'confidence': 0.7},
+        {'code': 'ruffled_feathers', 'confidence': 0.9},
+      ],
     });
   });
 }

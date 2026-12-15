@@ -1,12 +1,15 @@
 // O-02 (T3-08, D-4) question pipeline: the order in which a farmer's question
 // is taken. Everything that can stop a question is decided on the phone before
 // anything is sent: the words about a red flag, sickness or treatment (R4), a
-// hold, a case that sends to the vet, a photo. Only then comes extraction (LLM
-// call 1), the gate again, what the records of an attached kandang say, its
+// hold, a case that sends to the vet. A photo cannot be screened before it is
+// sent, so it goes only after those, and what it shows (M3: a red-flag sign
+// goes to the vet like a typed one) is read before extraction. Then comes
+// extraction (LLM call 1), the gate again, what the records of an attached kandang say, its
 // case, retrieval and the answer (LLM call 3). The app gives the steps; the
 // order is here. Pure Dart.
 
 import '../evidence/extraction.dart';
+import '../photo/photo_signs.dart';
 import '../reasoning/red_flags.dart';
 import '../safety/send_gate.dart';
 
@@ -58,6 +61,11 @@ abstract interface class QuestionSteps<S, A> {
   /// Every active batch the words name, by its own name or its kandang's, with
   /// no network.
   Future<List<String>> named(String text);
+
+  /// What the photos of the question show, read by the model; null if they
+  /// could not be read (offline, no key, no calls left, a broken answer). Only
+  /// asked after the gates, so it is never asked for a held batch.
+  Future<PhotoReading?> readPhotos();
 
   /// Keeps the message and, with [useModel], has the model read it.
   Future<QuestionRead> read(String text, {required bool useModel});
@@ -125,7 +133,8 @@ final class QuestionGated<S, A> extends QuestionOutcome<S, A> {
   final bool unsent;
 }
 
-/// A message with a photo, which cannot be read yet. Nothing was sent.
+/// A photo, with no question the words or the records could answer: it was
+/// read (or could not be), and what it showed is for the farmer to see.
 final class QuestionPhoto<S, A> extends QuestionOutcome<S, A> {
   const QuestionPhoto(super.read);
 }
@@ -290,12 +299,48 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     await kept();
     return stopped;
   }
-  if (photo) return QuestionPhoto(await kept());
 
-  final taken = await steps.read(text, useModel: true);
+  final words = _word.hasMatch(text);
+  final taken = words ? await steps.read(text, useModel: true) : _unread;
+  // R4: with words, a photo is sent only after what they say has been judged:
+  // a batch they name may be held or have an open vet case (the same gate as
+  // below), and red flags in them go to the vet whatever the photo shows.
+  if (photo && words && taken.redFlags.isEmpty) {
+    if (taken.cohortId case final other?) {
+      if (await gateAll(taken, unsent: false, also: other)
+          case final stopped?) {
+        return stopped;
+      }
+    }
+  }
+  PhotoReading? seen;
+  if (photo && taken.redFlags.isEmpty) {
+    try {
+      seen = await steps.readPhotos();
+    } catch (_) {
+      // A photo that cannot be read is no photo: the words still count.
+    }
+    // R4: a red-flag sign of a photo sends to the vet, as typed words do.
+    if (seen != null && seen.redFlags.isNotEmpty) {
+      return vet(
+        words ? taken : await kept(),
+        seen.redFlags,
+        cohort: attached ?? taken.cohortId ?? meant,
+        unsent: false,
+      );
+    }
+  }
+  // A photo alone: no message is kept or read, and with nothing sure to see
+  // there is nothing to answer.
+  if (!words && (seen == null || seen.visible.isEmpty)) {
+    return QuestionPhoto(_unread);
+  }
+
   // The model may know a sign or a symptom that the words do not list.
   final symptoms = taken.extraction?.symptoms ?? const <Symptom>{};
-  if (taken.redFlags.isNotEmpty || symptoms.isNotEmpty) {
+  // A sure sign on a photo is a sign of a sick duck, a symptom (E8).
+  final sick = seen?.visible.isNotEmpty ?? false;
+  if (taken.redFlags.isNotEmpty || symptoms.isNotEmpty || sick) {
     final cohort = attached ?? taken.cohortId ?? meant;
     if (taken.redFlags.isNotEmpty || cohort == null) {
       return vet(taken, taken.redFlags, cohort: cohort, unsent: false);
@@ -315,7 +360,9 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
       return stopped;
     }
   }
-  if (_asksNothing(taken.extraction)) return QuestionNotAsked(taken);
+  if (_asksNothing(taken.extraction) && (seen?.visible.isEmpty ?? true)) {
+    return QuestionNotAsked(taken);
+  }
 
   RecordsReading? records;
   String? caseId;

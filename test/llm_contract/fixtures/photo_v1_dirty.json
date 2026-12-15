@@ -1,0 +1,22 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026), with invented signs. Not recorded: no call with a key has been made for photos (T4-02).",
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"tanda\": [{\"kode\": \"droppings_watery\", \"yakin\": 0.6}, {\"kode\": \"droppings_watery\", \"yakin\": 0.9}, {\"kode\": \"flu_burung\", \"yakin\": 0.99}, {\"kode\": \"ruffled_feathers\", \"yakin\": \"tinggi\"}, {\"kode\": \"drooping_posture\", \"yakin\": 1.7}, {\"kode\": \"droppings_odd_colour\"}, {\"kode\": \"eye_or_nose_discharge\", \"yakin\": 0.71, \"saran\": \"ganti pakan\"}, \"bukan objek\"]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 900,
+    "candidatesTokenCount": 40,
+    "totalTokenCount": 940
+  }
+}

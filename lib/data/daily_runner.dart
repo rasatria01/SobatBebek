@@ -31,6 +31,7 @@ import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
 import '../domain/orchestrator/question_pipeline.dart' show RecordsReading;
+import '../domain/photo/photo_signs.dart';
 import '../domain/reasoning/referral.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
@@ -73,6 +74,7 @@ typedef _EvidenceAt = EvidenceSet Function(
   DateTime date, {
   Set<Symptom> symptoms,
   bool? saysSuddenChange,
+  List<SeenSign> visual,
 });
 
 typedef _Run = ({
@@ -126,9 +128,10 @@ class DailyRunner {
     String cohortId, {
     Set<Symptom> symptoms = const {},
     bool? saysSuddenChange,
+    List<SeenSign> visual = const [],
   }) => _queued(() async {
     await _run();
-    final now = await _asked(cohortId, symptoms, saysSuddenChange);
+    final now = await _asked(cohortId, symptoms, saysSuddenChange, visual);
     final service = _cases();
     final id = await service.openFromQuestion(
       cohortId: cohortId,
@@ -147,8 +150,9 @@ class DailyRunner {
     String cohortId, {
     Set<Symptom> symptoms = const {},
     bool? saysSuddenChange,
+    List<SeenSign> visual = const [],
   }) => _queued(() async {
-    final now = await _asked(cohortId, symptoms, saysSuddenChange);
+    final now = await _asked(cohortId, symptoms, saysSuddenChange, visual);
     if (now.counted == null) return RecordsReading.missing;
     final e = now.evidence;
     // No drop: the week's change is known and not one, no warning stands, and
@@ -161,6 +165,7 @@ class DailyRunner {
       return RecordsReading.dropping;
     }
     return e.e7.abnormal == true ||
+            e.e8.abnormal == true ||
             e.e9.abnormal == true ||
             now.said.answers.any((a) => a.abnormal == true)
         ? RecordsReading.steadyButReported
@@ -168,7 +173,12 @@ class DailyRunner {
   });
 
   Future<({DateTime? counted, EvidenceSet evidence, String version, Said said})>
-  _asked(String cohortId, Set<Symptom> symptoms, bool? saysSuddenChange) async {
+  _asked(
+    String cohortId,
+    Set<Symptom> symptoms,
+    bool? saysSuddenChange,
+    List<SeenSign> visual,
+  ) async {
     final run = await _db.transaction(_recompute);
     final today = _db.clock.today();
     final since = today.subtract(Duration(days: run.maxAgeDays));
@@ -189,6 +199,7 @@ class DailyRunner {
         counted ?? today,
         symptoms: {...symptoms, ...said.symptoms},
         saysSuddenChange: saysSuddenChange ?? said.suddenChange,
+        visual: mergeSeen(said.visual, visual),
       ),
       version: run.version,
       said: said,
@@ -440,6 +451,7 @@ class DailyRunner {
       DateTime date, {
       Set<Symptom> symptoms = const {},
       bool? saysSuddenChange,
+      List<SeenSign> visual = const [],
     }) {
       final c = result.cohorts.firstWhere((c) => c.id == cohortId);
       return computeEvidence(
@@ -451,6 +463,7 @@ class DailyRunner {
         params: bn.evidence,
         weather: weather,
         symptoms: symptoms,
+        visual: visual,
         farmerSaysSuddenChange: saysSuddenChange,
       );
     }

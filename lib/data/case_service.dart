@@ -29,6 +29,7 @@ import '../domain/indicators/indicators.dart';
 import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/daily_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
+import '../domain/photo/photo_signs.dart';
 import '../domain/reasoning/bn.dart';
 import '../domain/reasoning/catalog.dart';
 import '../domain/reasoning/red_flags.dart';
@@ -145,6 +146,7 @@ typedef CaseAction = ({
 /// What the farmer said of a cohort before (O-02).
 typedef Said = ({
   Set<Symptom> symptoms,
+  List<SeenSign> visual,
   bool? suddenChange,
   List<FollowUp> answers,
 });
@@ -248,13 +250,14 @@ class CaseService {
 
   /// The case a question about a cohort is answered from (O-02): its newest
   /// one still within its test plan. Null if there is none, or if the message
-  /// brings [symptoms] or an answer about a sudden feed change that it does not
-  /// hold: a new case is then opened. Throws [CaseNotJudged] if the plan cannot
+  /// brings [symptoms], photo signs ([visual], E8) or an answer about a sudden
+  /// feed change that it does not hold: a new case is then opened. Throws [CaseNotJudged] if the plan cannot
   /// be loaded.
   Future<String?> caseForQuestion(
     String cohortId, {
     Set<Symptom> symptoms = const {},
     bool? saysSuddenChange,
+    List<SeenSign> visual = const [],
   }) async {
     final horizon = (await _activeParams()).plan.checkDayLast;
     final today = _db.clock.today();
@@ -268,6 +271,7 @@ class CaseService {
       if (a == null) return row.id;
       final adds =
           symptoms.isNotEmpty && a.observed[EvidenceId.e7] != true ||
+          visual.isNotEmpty && a.observed[EvidenceId.e8] != true ||
           switch (saysSuddenChange) {
             null => false,
             true => a.observed[EvidenceId.e9] != true,
@@ -305,12 +309,14 @@ class CaseService {
     if (row == null || today.difference(_dateOf(row)).inDays > horizon) {
       return (
         symptoms: const <Symptom>{},
+        visual: const <SeenSign>[],
         suddenChange: null,
         answers: const <FollowUp>[],
       );
     }
     final evidence = evidenceFromJson(jsonDecode(row.evidenceJson));
     final codes = evidence[EvidenceId.e7]?.inputs['symptoms'];
+    final seen = evidence[EvidenceId.e8]?.inputs['signs'];
     final sudden = evidence[EvidenceId.e9]?.inputs['farmer_says_sudden'];
     final inputs = row.inputsJson;
     return (
@@ -319,6 +325,12 @@ class CaseService {
           for (final s in Symptom.values)
             if (codes.contains(s.code)) s,
       },
+      visual: [
+        if (seen is List)
+          for (final s in seen)
+            if (s case {'code': final String code, 'confidence': final num c})
+              (code: code, confidence: c.toDouble()),
+      ],
       suddenChange: sudden is bool ? sudden : null,
       answers: inputs == null
           ? const <FollowUp>[]

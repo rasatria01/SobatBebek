@@ -12,6 +12,7 @@ import 'background/scheduler.dart';
 import 'background/workmanager_scheduler.dart';
 import 'core/logger.dart';
 import 'data/backup/backup.dart';
+import 'features/chat/photo/photo_source.dart' show clearPhotoCopies;
 import 'features/chat/voice/voice_files.dart';
 
 Future<void> main() async {
@@ -36,6 +37,8 @@ Future<void> main() async {
     await clearBackupLeftovers([Directory.systemTemp, temp]);
     // P2: a voice note left by an app that was killed.
     await clearVoiceFiles(temp);
+    // M3: photo copies the picker left behind in the same way.
+    await clearPhotoCopies(temp);
   } catch (error, stack) {
     log.error('leftovers not cleared', error, stack);
   }

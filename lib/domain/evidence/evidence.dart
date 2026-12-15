@@ -4,6 +4,7 @@
 
 import '../curve/status.dart';
 import '../indicators/indicators.dart';
+import '../photo/photo_signs.dart';
 import '../record_types.dart';
 import 'extraction.dart';
 import 'params.dart';
@@ -21,7 +22,7 @@ typedef EvidenceSet = ({
   Evidence e5, // mortality up
   Evidence e6, // weather stress
   Evidence e7, // symptoms reported
-  Evidence e8, // visual sign: slot, filled from photos in Phase 4
+  Evidence e8, // visual sign: from photos (M3)
   Evidence e9, // feed changed suddenly
 });
 
@@ -44,6 +45,8 @@ const _eps = 1e-9;
 /// day; null when there is none at all. [farmerSaysSuddenChange] is the
 /// farmer's answer about a sudden feed change, null when not asked.
 /// [symptoms] are those the farmer reported (M-03); none is not "no symptoms".
+/// [visual] are the signs a photo showed with the confidence E8 needs (M3);
+/// none is not "nothing to see".
 ///
 /// Records after [date] are ignored. Outside the cohort's life the evidence
 /// from records is unobserved.
@@ -57,6 +60,7 @@ EvidenceSet computeEvidence({
   Iterable<WeatherInput>? weather,
   bool? farmerSaysSuddenChange,
   Set<Symptom> symptoms = const {},
+  List<SeenSign> visual = const [],
 }) {
   _checkLabel(date);
   if (statuses.length != days.length) {
@@ -71,10 +75,29 @@ EvidenceSet computeEvidence({
     e5: _mortalityUp(date, days, i, farmCohorts, params),
     e6: _weatherStress(date, weather, params),
     e7: _symptomsReported(symptoms),
-    e8: unobservedEvidence,
+    e8: _visualSigns(visual),
     e9: _feedChanged(date, events, farmerSaysSuddenChange, params),
   );
 }
+
+/// E8: at least one sign of a photo with confidence of the minimum or more. The
+/// inputs name the signs and how sure the model was, never the photo.
+Evidence _visualSigns(List<SeenSign> visual) => visual.isEmpty
+    ? unobservedEvidence
+    : (
+        abnormal: true,
+        inputs: {
+          'signs': [
+            for (final s in [
+              ...visual,
+            ]..sort((a, b) => a.code.compareTo(b.code)))
+              {
+                'code': s.code,
+                'confidence': (s.confidence * 100).round() / 100,
+              },
+          ],
+        },
+      );
 
 /// E7: at least one sign reported.
 Evidence _symptomsReported(Set<Symptom> symptoms) => symptoms.isEmpty

@@ -1,13 +1,18 @@
 // O-02 R4 (T3-08, D-4): the order of the question pipeline, with steps that
 // only note that they were taken.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/domain/evidence/extraction.dart';
 import 'package:sobat_bebek/domain/orchestrator/question_pipeline.dart';
+import 'package:sobat_bebek/domain/photo/photo_rules.dart';
+import 'package:sobat_bebek/domain/photo/photo_signs.dart';
 import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import 'package:sobat_bebek/domain/safety/send_gate.dart';
 
 /// The steps that reach the network.
-const _network = ['read model', 'retrieve', 'answer'];
+const _network = ['read model', 'photos', 'retrieve', 'answer'];
 
 class _Steps implements QuestionSteps<String, String> {
   _Steps({
@@ -23,7 +28,15 @@ class _Steps implements QuestionSteps<String, String> {
     this.holdingOnly,
     this.found = RecordsReading.dropping,
     this.vetBroken = false,
+    this.photos,
+    this.readCohort,
   });
+
+  /// The batch the model finds in the words, when the words only name it.
+  final String? readCohort;
+
+  /// What the photos show; null: they could not be read.
+  final PhotoReading? photos;
 
   /// A hold is already in force.
   final bool holding;
@@ -70,8 +83,11 @@ class _Steps implements QuestionSteps<String, String> {
       _take('read${useModel ? ' model' : ''}', (
         extraction: useModel ? extraction : null,
         redFlags: useModel ? readFlags : words,
-        cohortId: null,
+        cohortId: useModel ? readCohort : null,
       ));
+
+  @override
+  Future<PhotoReading?> readPhotos() async => _take('photos', photos);
 
   @override
   Future<List<String>> activeCohorts() async => _take('cohorts', cohorts);
@@ -294,12 +310,147 @@ void main() {
     expect(steps.taken, isNot(contains('retrieve')));
   });
 
-  test('O-02 a photo is checked, kept and never sent', () async {
-    for (final text in ['', 'lihat ini']) {
-      final steps = _Steps();
-      expect(await runQuestion(steps, text, photo: true), isA<QuestionPhoto>());
+  group('M3 photos', () {
+    final rules = PhotoRules.fromJson(
+      jsonDecode(File('assets/params/photo_v1.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+    PhotoReading reading(Map<String, double> signs) => PhotoReading.of([
+      for (final e in signs.entries) (code: e.key, confidence: e.value),
+    ], rules);
+
+    test('M3 R4 a photo waits for the gates: held, nothing is sent', () async {
+      final steps = _Steps(
+        holding: true,
+        photos: reading({'ruffled_feathers': 0.9}),
+      );
+      final outcome = await runQuestion(
+        steps,
+        'lihat ini',
+        attached: 'a',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect(steps.taken, isNot(contains('photos')));
       expect(sent(steps), isFalse);
-    }
+    });
+
+    test('M3 R4 a red-flag sign at any confidence goes to the vet', () async {
+      final steps = _Steps(photos: reading({'neck_twisted': 0.2}));
+      final outcome = await runQuestion(
+        steps,
+        'lihat ini',
+        attached: 'a',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect((outcome as QuestionGated).flags, {RedFlag.nerve});
+      expect(steps.taken, containsAllInOrder(['photos', 'hold', 'signs']));
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test('M3 a sure sign is a symptom of a sick duck: to the vet', () async {
+      final steps = _Steps(photos: reading({'droppings_watery': 0.8}));
+      final outcome = await runQuestion(
+        steps,
+        'kenapa telur turun',
+        attached: 'a',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect(steps.taken, containsAllInOrder(['read model', 'photos', 'case']));
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test('M3 R4 words naming a held batch stop the photo too', () async {
+      // No kandang attached, two batches, and the held one only loosely named.
+      final steps = _Steps(
+        cohorts: const ['a', 'b'],
+        holdingOnly: 'b',
+        readCohort: 'b',
+        photos: reading({'ruffled_feathers': 0.9}),
+      );
+      final outcome = await runQuestion(
+        steps,
+        'itik di kandang belakang lesu',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect((outcome as QuestionGated).cohortId, 'b');
+      expect(steps.taken, isNot(contains('photos')));
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test('M3 R4 red flags in the words stop the photo too', () async {
+      final steps = _Steps(
+        readFlags: {RedFlag.nerve},
+        photos: reading({'ruffled_feathers': 0.9}),
+      );
+      final outcome = await runQuestion(
+        steps,
+        'leher itik terpuntir',
+        attached: 'a',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect(steps.taken, isNot(contains('photos')));
+    });
+
+    test('M3 a sure sign with no kandang attached is still the vet', () async {
+      final steps = _Steps(photos: reading({'droppings_watery': 0.8}));
+      for (final text in ['', 'kenapa telur turun']) {
+        final outcome = await runQuestion(steps, text, photo: true);
+        expect(outcome, isA<QuestionGated>(), reason: text);
+      }
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test(
+      'M3 a sign below the confidence is not evidence: it is answered',
+      () async {
+        final steps = _Steps(photos: reading({'droppings_watery': 0.5}));
+        final outcome = await runQuestion(
+          steps,
+          'kenapa telur turun',
+          attached: 'a',
+          photo: true,
+        );
+        expect(outcome, isA<QuestionAnswered>());
+      },
+    );
+
+    test('M3 a photo alone: no message is read, nothing is answered', () async {
+      for (final photos in [
+        null,
+        PhotoReading.none,
+        reading({'ruffled_feathers': 0.4}),
+      ]) {
+        final steps = _Steps(photos: photos);
+        final outcome = await runQuestion(
+          steps,
+          '',
+          attached: 'a',
+          photo: true,
+        );
+        expect(outcome, isA<QuestionPhoto>());
+        expect(steps.taken, isNot(contains('read model')));
+        expect(steps.taken, isNot(contains('answer')));
+      }
+    });
+
+    test(
+      'M3 a photo that cannot be read: the words are still answered',
+      () async {
+        final steps = _Steps();
+        final outcome = await runQuestion(
+          steps,
+          'kenapa telur turun',
+          attached: 'a',
+          photo: true,
+        );
+        expect(outcome, isA<QuestionAnswered>());
+      },
+    );
   });
 
   test('O-02 a message without a word asks no model', () async {

@@ -22,7 +22,9 @@ import 'chat_service.dart';
 import 'composer.dart';
 import 'data_sheet.dart';
 import 'kandang_sheet.dart';
-import 'photo_picker.dart';
+import 'photo/photo_controller.dart';
+import 'photo/photo_reply.dart';
+import 'photo/photo_source.dart';
 import 'providers.dart';
 import 'replies.dart';
 import 'vet_reply.dart';
@@ -47,7 +49,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// The batch whose kandang is attached, until the farmer chooses one.
   late String? _cohortId = widget.cohortId;
-  var _photo = false;
 
   /// The box holds words from a voice note that the farmer has not sent yet.
   var _transcribed = false;
@@ -77,21 +78,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _send(String? cageId) async {
     final text = _input.text;
-    final photo = _photo;
     final voice = _transcribed;
+    final photos = ref.read(photoProvider.notifier).take();
     _input.clear();
     ref.read(voiceProvider.notifier).clearNotice();
-    setState(() {
-      _photo = false;
-      _transcribed = false;
-    });
+    setState(() => _transcribed = false);
     final reply = await ref
         .read(chatProvider.notifier)
-        .send(text, cageId: cageId, photo: photo, voice: voice);
+        .send(text, cageId: cageId, photos: photos, voice: voice);
     // Not taken (a message is being taken already): the farmer keeps it.
     if (reply == null && mounted) {
       if (_input.text.isEmpty) _input.text = text;
-      if (photo) setState(() => _photo = true);
+      if (photos.isNotEmpty) ref.read(photoProvider.notifier).restore(photos);
     }
     _open(reply);
   }
@@ -138,8 +136,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         false;
   }
 
-  Future<void> _attach() async {
-    final picked = await showAttachSheet(context);
+  /// Tells the farmer where photos go before the first one is taken.
+  Future<bool> _explainPhoto() async {
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context);
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l10n.photoAskTitle),
+            content: SingleChildScrollView(child: Text(l10n.photoAskBody)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.photoAskNo),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.photoAskYes),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  /// [held] and [loading]: the kandang attached has a danger sign, or its
+  /// records are not read yet, so no photo is taken or sent (R4).
+  Future<void> _attach({required bool held, required bool loading}) async {
+    final blocked = held || loading;
+    final why = held
+        ? PhotoBlock.held
+        : loading
+        ? PhotoBlock.loading
+        : ref.read(photoProvider).checking
+        ? PhotoBlock.checking
+        : null;
+    final picked = await showAttachSheet(context, photoBlock: why);
     if (!mounted) return;
     switch (picked) {
       case Attachment.kandang:
@@ -149,15 +181,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           _cageId = cageId;
           _cohortId = null;
         });
-      case Attachment.photo:
-        try {
-          if (await ref.read(chatPhotoPickerProvider)() && mounted) {
-            setState(() => _photo = true);
-          }
-        } catch (error) {
-          // The type only: a fault can quote the file.
-          Logger().warn('photo not picked: ${error.runtimeType}');
-        }
+      case Attachment.camera || Attachment.gallery:
+        await ref
+            .read(photoProvider.notifier)
+            .add(
+              picked == Attachment.camera
+                  ? PhotoFrom.camera
+                  : PhotoFrom.gallery,
+              explain: _explainPhoto,
+              blocked: blocked,
+            );
       case null:
         break;
     }
@@ -217,6 +250,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
     final voice = ref.watch(voiceProvider);
+    final photo = ref.watch(photoProvider);
     final fuller = ref.watch(chatProvider).value?.fuller ?? false;
     final saving = ref.watch(chatModeProvider(fuller)).value?.saving ?? false;
     // Only a kandang with a batch is attached.
@@ -289,7 +323,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               Composer(
                 input: _input,
                 kandang: kandang,
-                photo: _photo,
+                photos: photo.photos,
+                photoNotice: photo.notice,
+                alsoRejected: photo.alsoRejected,
+                checkingPhoto: photo.checking,
                 busy: chat.busy,
                 voice: voice,
                 maxVoiceSeconds:
@@ -300,7 +337,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 onStopVoice: ref.read(voiceProvider.notifier).stop,
                 onCancelVoice: ref.read(voiceProvider.notifier).cancel,
-                onAttach: _attach,
+                onAttach: () => _attach(
+                  held: kandang?.held == true,
+                  loading: kandang?.loading == true,
+                ),
                 onShowData: () => showDataSheet(
                   context,
                   cageId: cage!.id,
@@ -311,7 +351,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   _cageId = null;
                   _cohortId = null;
                 }),
-                onDropPhoto: () => setState(() => _photo = false),
+                onDropPhoto: ref.read(photoProvider.notifier).remove,
                 onSend: () => _send(cage?.id),
               ),
             ],
@@ -337,6 +377,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       child: switch (entry) {
         FarmerEntry() => const SizedBox.shrink(),
         NoteEntry(:final note) => Note(note),
+        PhotoEntry() => PhotoReply(entry),
         VetEntry() => VetReply(entry),
         PastAdviceEntry(:final cohortId) => about(cohortId, PastReply(entry)),
         ReplyEntry(:final cohortId) => about(cohortId, Reply(entry)),

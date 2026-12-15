@@ -87,6 +87,17 @@ abstract interface class LlmProvider {
     String? refId,
   });
 
+  /// [generateJson] on up to three photos at once, in one request of the
+  /// Flash-Lite model and no other (M3). The photos go to the service, so the
+  /// caller has told the farmer. A failure costs one call at most.
+  Future<Result<LlmReply<Map<String, dynamic>>>> readPhotos({
+    required String instruction,
+    required List<Uint8List> images,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  });
+
   /// One vector for each of [texts], at most [maxEmbedTexts] of them. [title]
   /// names the document the texts of an [EmbedUse.document] call come from.
   Future<Result<LlmReply<List<List<double>>>>> embed(

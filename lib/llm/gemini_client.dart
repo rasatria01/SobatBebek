@@ -210,16 +210,60 @@ class GeminiClient implements LlmProvider {
     final part = {
       'inlineData': {'mimeType': mimeType, 'data': base64Encode(audio)},
     };
-    return _call(
+    return _lite(
       'transcribe',
-      _params.flashLiteModel,
-      'generateContent',
       _requestBody(instruction, part, schema),
       key,
-      _generated,
       refId,
     );
   });
+
+  @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> readPhotos({
+    required String instruction,
+    required List<Uint8List> images,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  }) => _safely('photos', () async {
+    final (key, noKey) = await _key();
+    if (key == null) return Err(noKey!);
+    return _lite(
+      'photos',
+      _requestBody(instruction, [
+        for (final image in images)
+          {
+            'inlineData': {'mimeType': mimeType, 'data': base64Encode(image)},
+          },
+      ], schema),
+      key,
+      refId,
+    );
+  });
+
+  /// One call of the Flash-Lite model, the shipped one in place of a chosen
+  /// model the service refuses (as in [_generate]), once more if calls are left.
+  Future<Result<LlmReply<Map<String, dynamic>>>> _lite(
+    String op,
+    Map<String, Object?> body,
+    String key,
+    String? refId,
+  ) async {
+    final chosen = _params.flashLiteModel;
+    final shipped = _guard.shippedFor(chosen);
+    final model = shipped != null && _refused.contains(chosen)
+        ? shipped
+        : chosen;
+    Future<Result<LlmReply<Map<String, dynamic>>>> ask(String m) =>
+        _call(op, m, 'generateContent', body, key, _generated, refId);
+    var reply = await ask(model);
+    if (reply case Err(error: LlmFailure.rejected)
+        when shipped != null && model != shipped) {
+      _refused.add(chosen);
+      if (_left != 0) reply = await ask(shipped);
+    }
+    return reply;
+  }
 
   @override
   Future<Result<LlmReply<List<List<double>>>>> embed(
@@ -420,7 +464,7 @@ class GeminiClient implements LlmProvider {
 
 Map<String, Object?> _requestBody(
   String instruction,
-  Map<String, Object?> part,
+  Object part, // one part, or a list of them
   Map<String, Object?> schema,
 ) => {
   'systemInstruction': {
@@ -431,7 +475,7 @@ Map<String, Object?> _requestBody(
   'contents': [
     {
       'role': 'user',
-      'parts': [part],
+      'parts': part is List ? part : [part],
     },
   ],
   'generationConfig': {

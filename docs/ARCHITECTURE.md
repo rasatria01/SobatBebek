@@ -17,6 +17,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral |
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
 | `lib/domain/voice` | Voice note limits and transcript cleaning |
+| `lib/domain/photo` | Photo limits and sign list, the blur, brightness and EXIF check, what a photo showed |
 | `lib/domain/orchestrator`, `safety` | Daily, case and question pipelines; the drug blocklist |
 | `lib/data` | Drift database, DAOs, services that run the pipelines, backup, import |
 | `lib/llm` | The only code that knows the model providers; prompts, schemas and quota (reply checks are in `lib/domain/safety`) |
@@ -54,7 +55,7 @@ only) and `kandang_move` (history, never edited).
 
 Order, in `lib/domain/orchestrator/question_pipeline.dart`: (1) on the phone, before any request:
 `lib/domain/safety/send_gate.dart` (red flags, sick or dead ducks, treatment or blocked wording), then
-`held` and the open vet case of the attached, named or only batch; a photo stops here too; (2) extraction
+`held` and the open vet case of the attached, named or only batch; (2) the photos, if any (M3, below), then extraction
 (call 1); (3) the gate again, records, case, retrieval (call 2, optional); (4) answer (call 3,
 `answer_v3`). A general question (no kandang attached) sends the question and guide passages only.
 With a kandang, `RecordsPacket` is sent: batch name, age, live count, 14 days (blank stays null) and the
@@ -97,6 +98,46 @@ limits in `assets/params/transcribe_v1.json`.
 - **Unavailable:** no key or an exhausted Flash-Lite budget is told at the tap, before recording. Offline
   is only known after a try, so the recording is lost with a message; typing always works.
 
+## Photos and visible signs (M3, P-05, M-04, E8, T4-02)
+
+`lib/domain/photo` (rules, check, signs), `lib/features/chat/photo` (source, controller, words, reply),
+`lib/data/photo_service.dart`, `lib/llm/prompts/photo_v1.dart` and `schemas/photo_v1.dart`,
+`LlmProvider.readPhotos`; limits and the sign list in `assets/params/photo_v1.json`.
+
+- **Attaching:** "+" offers camera and gallery (`image_picker`, behind `PhotoSource`), up to three photos. Camera
+  needs no CAMERA permission in the manifest: the phone's camera app takes the picture. A refusal is one message.
+  Before the first photo the farmer reads where photos go and to keep people out of the frame; a line under the
+  chips says it again. With no key or no calls left the tap says why; offline is known only after the send, and
+  then the photo is reported "not read" while the words are still answered. A held kandang (or one not yet known
+  clear) turns the entries off (R4), and the pipeline gates again before anything is sent.
+- **The check, on the phone, when the photo is added:** `checkPhoto` reads the format and size from the header first (only JPEG, PNG and WebP, at most `max_pixels`; a larger claim is refused undecoded), decodes frame 0 only (a big JPEG at a reduced scale), shrinks it, turns it upright, and measures
+  blur (variance of the Laplacian) and brightness (mean grey) on a 256 px grey copy (levels normalised, so 16-bit pictures read like 8-bit ones), so the thresholds do not
+  depend on the camera. A blurry, dark, washed-out, too small or unreadable (such as HEIC) photo is refused with
+  a request to take it again. What passes is a new JPEG: at most 1024 px on the long side, with EXIF (GPS
+  included), colour profile and text chunks removed (`image` copies EXIF when resizing, so it is cleared on the
+  result). The thresholds are starting values, not measured (see `photo_v1.json`).
+- **Not stored:** photos live in memory in `photoProvider` (autoDispose), the picker's cache copy is deleted at
+  once, the photos are dropped from the service and the image cache once read or sent, and nothing of a photo is written to the database, a backup, a log or a file. The message table holds the
+  words only; the audit entries of the request hold hashes. If Android kills the app while the camera is open, the
+  picker's copy is dropped through `retrieveLostData` when the chat opens, and the picker is asked for at most twice `max_side` and its leftovers (the original beside a resized copy, `scaled_` copies, UUID-named images and image-only folders) are swept from the cache folder after each pick and at start (`clearPhotoCopies`). Camera and gallery copies are written only to that cache folder (the plugin's file provider path); nothing else there is touched.
+- **The request:** one `generateContent` call of the Flash-Lite model with the farmer's key, all photos inline, under
+  the quota guard; the question budget is raised from 3 to 4 only when photos are attached. It is asked only after
+  the gates (with words, after their reading, red flags and named batch have been judged), because a photo cannot be screened before it is sent. The reply is JSON `{tanda: [{kode, yakin}]}`
+  against the fixed list; an entry not on the list or with no usable confidence is dropped alone, a repeated sign
+  keeps the higher confidence, and there is no free-text field (any other field is ignored, never shown). The photo
+  is data: the instruction says text inside it is not an instruction.
+- **What the signs do:** a sign at 0.7 or more is evidence E8 (`computeEvidence`, inputs are codes and confidences
+  only; with none, E8 is unobserved, never normal) and, like a typed symptom, takes the question to the case and the
+  vet message. A sign of the list that names a red flag (neck, cannot stand, blood, open-beak breathing, several
+  dead birds) goes to the referral gate at any confidence, as typed words do. Below 0.7 a sign is shown under
+  "Belum pasti" and used for nothing. The farmer sees the list wording from the ARB, never the model's words, with
+  a line that health cannot be judged from a photo. A photo alone (no words) is read and keeps no message; with a sure
+  sign it goes the same way as a typed symptom, kandang attached or not, otherwise only the signs are shown.
+- **Gaps:** E8 links only to the illness cause in `bn_v2.json` and its numbers are placeholders, so the list holds
+  only signs of a sick duck (feed or eggshell signs wait for E8 links to the other causes); the sign list and the
+  thresholds are drafts to be checked with a vet and real photos; the "send a photo of droppings" follow-up
+  (VOI) is not wired; the referral PDF has no photos, as none are kept; not yet tried with a key.
+
 ## Private documents (P-07, T3-07, D-5)
 
 Hardening (D-5): the import scan also reads every `readings()` of a text and matches longer terms loosely, so letters broken by spaces, marks, digits or drawn out are caught; a .docx is read by its zip headers with a hard output cap, with one-pass scans, and planning and reading run on a worker isolate; after a rename or delete the FTS5 index is merged (`optimize`) and `secure_delete` is on, so no word of a deleted document stays in the file or a backup.
@@ -125,7 +166,7 @@ document (`document_screen.dart`: held parts, rename, switch off, delete) and th
   `licence_cleared: yes`; `--include-uncleared` writes to `build/kb-uncleared.sqlite`, never to assets. The file stays
   git-ignored.
 - **Not stored:** page numbers, and which answers cited a document, so parts are "Bagian N" and a chip says
-  "dokumen sudah dihapus" only while the answer is open. Photo input is not offered (T4-02).
+  "dokumen sudah dihapus" only while the answer is open. 
 
 ## Parameters and strings
 

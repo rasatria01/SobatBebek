@@ -1,9 +1,14 @@
-// O-02 (D-4): where a question is written, with what is attached to it above:
-// "+" on the left, send on the right.
+// O-02 (D-4, M3): where a question is written, with what is attached to it above
+// (a kandang, up to three photos): "+" on the left, send on the right.
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/extraction_service.dart' show maxMessageRunes;
 import '../../l10n/app_localizations.dart';
+import 'photo/photo_controller.dart';
+import 'photo/photo_text.dart';
+import 'photo/photo_thumb.dart';
 import 'voice/voice_bar.dart';
 import 'voice/voice_controller.dart';
 
@@ -15,7 +20,10 @@ class Composer extends StatelessWidget {
   const Composer({
     required this.input,
     required this.kandang,
-    required this.photo,
+    required this.photos,
+    required this.photoNotice,
+    required this.alsoRejected,
+    required this.checkingPhoto,
     required this.busy,
     required this.voice,
     required this.maxVoiceSeconds,
@@ -33,7 +41,12 @@ class Composer extends StatelessWidget {
 
   final TextEditingController input;
   final AttachedKandang? kandang;
-  final bool photo;
+
+  /// The cleaned photos attached, shown small, and why a photo was not added.
+  final List<Uint8List> photos;
+  final PhotoNotice? photoNotice;
+  final int alsoRejected;
+  final bool checkingPhoto;
   final bool busy;
 
   /// A voice note being recorded or transcribed, or why there is none.
@@ -45,7 +58,7 @@ class Composer extends StatelessWidget {
   final VoidCallback onAttach;
   final VoidCallback onShowData;
   final VoidCallback onDropKandang;
-  final VoidCallback onDropPhoto;
+  final void Function(int index) onDropPhoto;
   final VoidCallback onSend;
   final VoidCallback onMic;
   final VoidCallback onStopVoice;
@@ -61,11 +74,12 @@ class Composer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (kandang != null || photo)
+          if (kandang != null || photos.isNotEmpty || checkingPhoto)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Wrap(
                 spacing: 8,
+                runSpacing: 4,
                 children: [
                   if (kandang case final k?)
                     InputChip(
@@ -91,14 +105,56 @@ class Composer extends StatelessWidget {
                       deleteButtonTooltipMessage: l10n.chatDropKandang,
                       onDeleted: onDropKandang,
                     ),
-                  if (photo)
+                  for (final (i, bytes) in photos.indexed)
                     InputChip(
-                      avatar: const Icon(Icons.image_outlined),
-                      label: Text(l10n.chatPhotoChip),
-                      deleteButtonTooltipMessage: l10n.chatDropPhoto,
-                      onDeleted: onDropPhoto,
+                      avatar: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image(
+                          // Only the small copy is decoded, and the sheet
+                          // forgets it with the photo.
+                          image: photoThumb(bytes),
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                      label: Text(l10n.chatPhotoChip(i + 1, photos.length)),
+                      deleteButtonTooltipMessage: l10n.chatDropPhoto(
+                        i + 1,
+                        photos.length,
+                      ),
+                      // Not while they are checked (see photoProvider).
+                      onDeleted: checkingPhoto ? null : () => onDropPhoto(i),
+                    ),
+                  if (checkingPhoto)
+                    Chip(
+                      avatar: const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      label: Text(l10n.chatPhotoChecking),
                     ),
                 ],
+              ),
+            ),
+          if (photos.isNotEmpty && kandang?.held != true)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                l10n.chatPhotoGoes,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          if (photoNotice case final notice?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  photoNoticeText(l10n, notice, alsoRejected: alsoRejected),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ),
           // Not while recording: the note under the bar says where it goes.
@@ -168,7 +224,10 @@ class Composer extends StatelessWidget {
                   icon: const Icon(Icons.mic_none),
                   // R4: a held kandang sends nothing, a recording included.
                   onPressed:
-                      busy || kandang?.loading == true || kandang?.held == true
+                      busy ||
+                          checkingPhoto ||
+                          kandang?.loading == true ||
+                          kandang?.held == true
                       ? null
                       : onMic,
                 ),
@@ -179,8 +238,9 @@ class Composer extends StatelessWidget {
                     icon: const Icon(Icons.send),
                     onPressed:
                         busy ||
+                            checkingPhoto ||
                             kandang?.loading == true ||
-                            value.text.trim().isEmpty && !photo
+                            value.text.trim().isEmpty && photos.isEmpty
                         ? null
                         : onSend,
                   ),

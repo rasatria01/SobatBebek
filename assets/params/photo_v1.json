@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "note": "M3 (T4-02): photo input and visible signs. The model for the sign request is the Flash-Lite one of llm_v*.json (one request for up to 3 photos, farmer's key, quota guard). Every threshold below is a STARTING VALUE chosen by design, not measured: try them on real phone photos of ducks in poor light before relying on them. The sign list is a STARTING LIST drafted for this task, not elicited from a vet: only what can be seen, never a cause or disease. A sign with red_flag set goes to the referral gate (R4) like a typed danger sign. Every sign is one of a sick duck, so a sure sign sends to the vet like a typed symptom does, and enters evidence E8, which in bn_v*.json links to the illness cause only: signs about feed or eggshells wait until E8 has links to the other causes. Not yet tried with a key.",
+  "max_photos": { "v": 3, "source": "PRD D-06: up to 3 photos" },
+  "max_pixels": { "v": 50000000, "source": "design: width times height read from the file header; a file that claims more is refused before it is decoded, so a small file cannot fill the memory. 50 million is above any phone camera (200 MP sensors save 50 MP by default)" },
+  "min_side": { "v": 240, "source": "design: below this the signs cannot be made out" },
+  "max_side": { "v": 1024, "source": "design: enough to see droppings or feathers, about 100 to 250 kB as JPEG, and little else of the surroundings" },
+  "jpeg_quality": { "v": 80, "source": "design: visible artefacts start below about 70" },
+  "analysis_side": { "v": 256, "source": "design: blur and brightness are measured on a copy of this longest side, so they do not depend on the camera" },
+  "min_sharpness": { "v": 35.0, "source": "STARTING VALUE: variance of the Laplacian of the grey copy; below it the photo is rejected as blurry (PRD P-05). To be tuned on phone photos" },
+  "min_brightness": { "v": 50.0, "source": "STARTING VALUE: mean grey level, 0 to 255; below it the photo is rejected as too dark (PRD P-05). To be tuned" },
+  "max_brightness": { "v": 235.0, "source": "STARTING VALUE: mean grey level, 0 to 255; above it the photo is washed out. To be tuned" },
+  "min_confidence": { "v": 0.7, "source": "System design, evidence E8: confidence >= 0.7 enters the network" },
+  "red_flag_min_confidence": { "v": 0.0, "source": "design (R4): a red-flag sign at any confidence goes to the referral gate; a false alarm costs a call to the vet, a miss costs more, as with typed words" },
+  "max_signs": { "v": 8, "source": "design: more than this in one reply is not a reading" },
+  "signs": [
+    { "code": "droppings_watery", "source": "STARTING LIST: drafted, not elicited" },
+    { "code": "droppings_odd_colour", "source": "STARTING LIST: drafted, not elicited" },
+    { "code": "ruffled_feathers", "source": "STARTING LIST: drafted, not elicited; same sign as symptom ruffled_feathers (E7)" },
+    { "code": "eye_or_nose_discharge", "source": "STARTING LIST: drafted, not elicited; same sign as symptom eye_or_nose_discharge (E7)" },
+    { "code": "drooping_posture", "source": "STARTING LIST: drafted, not elicited; a duck standing hunched or with its head down" },
+    { "code": "neck_twisted", "red_flag": "nerve", "source": "STARTING LIST: drafted, not elicited; nerve sign of the redflags_v*.json list" },
+    { "code": "cannot_stand", "red_flag": "nerve", "source": "STARTING LIST: drafted, not elicited; nerve sign of the redflags_v*.json list" },
+    { "code": "blood_visible", "red_flag": "bleeding", "source": "STARTING LIST: drafted, not elicited; bleeding sign of the redflags_v*.json list" },
+    { "code": "open_beak_breathing", "red_flag": "breathing", "source": "STARTING LIST: drafted, not elicited; breathing sign of the redflags_v*.json list" },
+    { "code": "several_dead_birds", "red_flag": "sudden_death", "source": "STARTING LIST: drafted, not elicited; sudden deaths of the PRD red-flag list" }
+  ]
+}

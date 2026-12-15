@@ -94,7 +94,6 @@ class Note extends StatelessWidget {
       ChatNote.notAsked => l10n.chatNotAsked,
       ChatNote.recordData => l10n.chatRecordData,
       ChatNote.failed => l10n.chatFailed,
-      ChatNote.photo => l10n.chatPhotoUnreadable,
     });
   }
 }
