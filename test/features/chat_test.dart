@@ -15,6 +15,7 @@ import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/features/chat/chat_screen.dart';
+import 'package:sobat_bebek/features/chat/photo_picker.dart';
 import 'package:sobat_bebek/features/chat/providers.dart';
 import 'package:sobat_bebek/features/library/providers.dart';
 import 'package:sobat_bebek/features/record/providers.dart';
@@ -35,6 +36,7 @@ void main() {
     bool second = false,
     bool asking = false,
     bool brokenRules = false,
+    bool photo = false,
   }) async {
     usePhone(tester);
     FlutterSecureStorage.setMockInitialValues({
@@ -42,7 +44,29 @@ void main() {
     });
     final seed = await seedCase(feed: !asking, switched: !asking);
     addTearDown(seed.db.close);
-    if (second) await newCohort(seed.store, name: 'Kandang B');
+    await seed.store.cages.place(seed.cohort, [
+      (
+        cageId: null,
+        create: (
+          name: 'Petak 1',
+          capacity: 150,
+          areaM2: null,
+          type: null,
+          note: null,
+        ),
+        birds: 100,
+      ),
+    ], date: today.subtract(const Duration(days: 22)));
+    if (second) {
+      await newCohort(seed.store, name: 'Kandang B');
+      await seed.store.cages.add((
+        name: 'Petak 2',
+        capacity: 40,
+        areaM2: null,
+        type: null,
+        note: null,
+      ));
+    }
     await addDocument(seed.db, seed.store.farmId);
     final net = FakeAdapter([...replies]);
     await tester.pumpWidget(
@@ -66,6 +90,7 @@ void main() {
           kbFileProvider.overrideWith((ref) async => null),
           llmAdapterProvider.overrideWithValue(net),
           forceExhaustedProvider.overrideWithValue(exhausted),
+          chatPhotoPickerProvider.overrideWithValue(() async => photo),
         ],
         child: const SobatBebekApp(),
       ),
@@ -82,6 +107,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Attaches the kandang of the batch through the plus button.
+  Future<void> attach(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(l10n.chatAttach));
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.chatAttachKandang);
+    await tapText(tester, 'Petak 1');
+  }
+
   const question = 'Kenapa pakan diganti, telur turun?';
   final summary = find.textContaining('Dugaan utama untuk Kandang A');
 
@@ -90,10 +123,14 @@ void main() {
   ) async {
     final (db, net) = await start(tester);
     expect(find.text(l10n.chatEmpty), findsOneWidget);
+    await attach(tester);
 
     await ask(tester, question);
 
     expect(summary, findsOneWidget);
+    expect(find.text(l10n.chatSender), findsOneWidget);
+    // The chip stays with the question in the chat.
+    expect(find.text(l10n.chatChip('Petak 1')), findsWidgets);
     expect(find.textContaining(RegExp(r'^[123]\. ')), findsNWidgets(3));
     expect(find.text(l10n.chatTemplateNote), findsOneWidget);
     expect(find.text(l10n.chatSources), findsOneWidget);
@@ -119,7 +156,12 @@ void main() {
   ) async {
     final (_, net) = await start(tester, exhausted: true);
     expect(find.text(l10n.aiSaving), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.chatAttach));
+    await tester.pumpAndSettle();
     await tapText(tester, l10n.chatFuller);
+    await tester.tap(find.byTooltip(l10n.chatClose));
+    await tester.pumpAndSettle();
+    await attach(tester);
 
     await ask(tester, question);
 
@@ -162,6 +204,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
+    await attach(tester);
     await ask(tester, question);
     expect(summary, findsOneWidget);
 
@@ -204,6 +247,7 @@ void main() {
         }),
       ],
     );
+    await attach(tester);
     await ask(tester, question);
     expect(summary, findsOneWidget);
 
@@ -299,9 +343,17 @@ void main() {
     tester,
   ) async {
     final waiting = Completer<ResponseBody>();
-    await start(tester, replies: [() => waiting.future, offline, offline]);
+    await start(
+      tester,
+      replies: [() => waiting.future, offline, offline],
+      second: true,
+    );
+    // The hold is of Kandang A alone, so Kandang B can still be asked about.
+    await attach(tester);
     await ask(tester, 'bebek saya kejang');
     await back(tester);
+    await tester.tap(find.byTooltip(l10n.chatDropKandang));
+    await tester.pumpAndSettle();
     bool enabled() =>
         tester
             .widget<OutlinedButton>(
@@ -311,7 +363,7 @@ void main() {
         null;
     expect(enabled(), isTrue);
 
-    await type(tester, l10n.chatInput, question);
+    await type(tester, l10n.chatInput, 'telur Kandang B turun');
     await tester.tap(find.byTooltip(l10n.chatSend));
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -340,18 +392,54 @@ void main() {
     );
   });
 
-  testWidgets('O-02 answering a question keeps a waiting pick list', (
+  testWidgets('R4 O-02 a sick duck after a fault: still the vet, unsent', (
     tester,
   ) async {
-    await start(tester, second: true, asking: true);
-    await ask(tester, 'telur Kandang A turun');
-    expect(find.text(l10n.caseQuestionTitle), findsOneWidget);
-    await ask(tester, 'telur turun');
-    expect(find.text(l10n.chatPickCohort), findsOneWidget);
+    final (_, net) = await start(tester, brokenRules: true);
 
-    await tapText(tester, l10n.answerUnknown);
+    await ask(tester, 'Dua itik saya lemas dan tidak mau makan, kenapa?');
 
-    expect(find.text(l10n.chatPickCohort), findsOneWidget);
+    expect(find.text(l10n.referralMessage), findsOneWidget);
+    expect(find.text(l10n.chatNotSent), findsOneWidget);
+    expect(find.text(l10n.chatFailed), findsNothing);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('O-02 a free answer: words, can-be-wrong, sources, case', (
+    tester,
+  ) async {
+    final (_, net) = await start(
+      tester,
+      replies: [
+        // SYNTHETIC: a plain question, then the model's words.
+        synthetic({
+          'intent': 'ask_question',
+          'symptoms': <String>[],
+          'red_flags': <String>[],
+          'cohort': null,
+          'since_days': null,
+          'recent_changes': <String>[],
+        }),
+        synthetic({'jawaban': 'Telur turun. Periksa pakan dan air minum.'}),
+      ],
+    );
+    await attach(tester);
+
+    await ask(tester, question);
+
+    expect(
+      find.text('Telur turun. Periksa pakan dan air minum.'),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.chatSender), findsOneWidget);
+    expect(find.text(l10n.chatCanBeWrong), findsOneWidget);
+    expect(find.text(l10n.chatSources), findsOneWidget);
+    expect(find.text(l10n.chatOpenCase), findsOneWidget);
+    expect(find.text(l10n.chatTemplateNote), findsNothing);
+    // The request carried the records of the attached kandang, no farm name.
+    final sent = net.bodies.last;
+    expect(sent, contains('catatan_harian'));
+    expect(sent, isNot(contains('Petak 1')));
   });
 
   testWidgets('O-02 keyboard and large text on a small phone: no overflow', (
@@ -369,15 +457,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    // The pick list was scrolled into view.
+    // The answer was scrolled into view.
+    final reply = find.text(l10n.chatGeneralFallback);
     expect(
-      tester.getTopLeft(find.text(l10n.chatPickCohort)).dy,
+      tester.getTopLeft(reply).dy,
       lessThan(tester.getTopLeft(find.byType(TextField)).dy),
     );
-    expect(
-      tester.getTopLeft(find.text(l10n.chatPickCohort)).dy,
-      greaterThanOrEqualTo(0),
-    );
+    expect(tester.getTopLeft(reply).dy, greaterThanOrEqualTo(0));
     expect(
       tester
           .widgetList<Semantics>(find.byType(Semantics))
@@ -386,8 +472,154 @@ void main() {
     );
   });
 
+  testWidgets('O-02 a general question: no kandang, built-in words', (
+    tester,
+  ) async {
+    final (db, net) = await start(tester);
+    expect(find.text(l10n.chatEmpty), findsOneWidget);
+
+    await ask(tester, 'Bagaimana mengatur pakan itik petelur?');
+
+    expect(find.text(l10n.chatSender), findsOneWidget);
+    expect(find.text(l10n.chatGeneralFallback), findsOneWidget);
+    expect(find.text(l10n.chatCanBeWrong), findsNothing);
+    expect(net.requests, isEmpty);
+    // The built-in answer of a general question is kept and shown again.
+    expect((await db.messageDao.all()).last.cohortId, isNull);
+  });
+
+  testWidgets('O-02 the plus sheet: kandang picker, reasons, no camera', (
+    tester,
+  ) async {
+    await start(tester, second: true);
+
+    await tester.tap(find.byTooltip(l10n.chatAttach));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.chatAttachKandangHelp), findsOneWidget);
+    expect(find.text(l10n.chatAttachPhoto), findsOneWidget);
+    expect(find.textContaining('Ambil foto'), findsNothing);
+    expect(find.text(l10n.chatFuller), findsOneWidget);
+    await tapText(tester, l10n.chatAttachKandang);
+
+    // The empty kandang says why it cannot be picked.
+    expect(find.text(l10n.chatKandangEmpty), findsOneWidget);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Petak 2')).enabled,
+      isFalse,
+    );
+    await tapText(tester, 'Petak 1');
+    expect(find.text(l10n.chatChip('Petak 1')), findsOneWidget);
+
+    await tester.tap(find.byTooltip(l10n.chatDropKandang));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.chatChip('Petak 1')), findsNothing);
+  });
+
+  testWidgets('O-02 the chip shows what will be sent, from the packet', (
+    tester,
+  ) async {
+    await start(tester);
+    await attach(tester);
+
+    await tester.tap(find.byTooltip(l10n.chatShowData));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.chatDataTitle), findsOneWidget);
+    expect(
+      find.text(
+        l10n.chatDataIntro('Kandang A', l10n.answerAge('33'), '100 ekor'),
+      ),
+      findsOneWidget,
+    );
+    for (final head in [
+      l10n.chatColDate,
+      l10n.chatColLay,
+      l10n.chatColEggs,
+      l10n.chatColFeed,
+      l10n.chatColDeaths,
+    ]) {
+      expect(find.text(head), findsOneWidget);
+    }
+    expect(find.text(l10n.chatDataOffline), findsOneWidget);
+    // Fourteen days, today included: the 10 March of the test clock.
+    expect(find.text('10 Mar'), findsOneWidget);
+    expect(find.text('25 Feb'), findsOneWidget);
+    expect(find.text('24 Feb'), findsNothing);
+  });
+
+  testWidgets('O-02 opened from a kandang, it is attached already', (
+    tester,
+  ) async {
+    final (db, _) = await start(tester);
+    final cage = (await db.cageDao.all()).first;
+    GoRouter.of(tester.element(find.byType(ChatScreen)))
+        .pushReplacement('/chat?kandang=${cage.id}')
+        .ignore();
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.chatChip('Petak 1')), findsOneWidget);
+  });
+
+  testWidgets('R4 O-02 a sick duck: the vet, nothing sent, even with a key', (
+    tester,
+  ) async {
+    final (db, net) = await start(tester, replies: [offline, offline]);
+    await attach(tester);
+
+    await ask(tester, 'Dua itik saya lemas dan tidak mau makan, kenapa?');
+
+    expect(find.text(l10n.referralMessage), findsOneWidget);
+    expect(find.text(l10n.chatNotSent), findsOneWidget);
+    expect(find.text(l10n.signsReport), findsOneWidget);
+    expect(net.requests, isEmpty);
+    expect(find.text(l10n.chatSources), findsNothing);
+    expect((await db.messageDao.all()).map((m) => m.role), [
+      MessageRole.farmer,
+      MessageRole.vet,
+    ]);
+  });
+
+  testWidgets('R4 O-02 a held kandang: chip and note, and nothing is sent', (
+    tester,
+  ) async {
+    final (_, net) = await start(tester, replies: [offline, offline]);
+    await ask(tester, 'bebek saya kejang');
+    await back(tester);
+    await attach(tester);
+
+    expect(find.text(l10n.chatChipHeld('Petak 1')), findsOneWidget);
+    expect(find.text(l10n.chatHeldNothingSent('Petak 1')), findsOneWidget);
+    await ask(tester, question);
+
+    expect(find.text(l10n.chatNotSent), findsWidgets);
+    expect(summary, findsNothing);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('O-02 a photo: said it cannot be read, and never sent', (
+    tester,
+  ) async {
+    final (_, net) = await start(
+      tester,
+      replies: [offline, offline],
+      photo: true,
+    );
+    await tester.tap(find.byTooltip(l10n.chatAttach));
+    await tester.pumpAndSettle();
+    await tapText(tester, l10n.chatAttachPhoto);
+    expect(find.text(l10n.chatPhotoChip), findsOneWidget);
+
+    await ask(tester, 'lihat foto ini');
+
+    expect(find.text(l10n.chatPhotoUnreadable), findsOneWidget);
+    expect(net.requests, isEmpty);
+    // The chip is gone once the message left.
+    expect(find.byTooltip(l10n.chatDropPhoto), findsNothing);
+  });
+
   testWidgets('O-02 the chat is there again after a restart', (tester) async {
     final (db, _) = await start(tester);
+    await attach(tester);
     await ask(tester, question);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(

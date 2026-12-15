@@ -61,7 +61,8 @@ class CageDetailScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/chat'),
+        onPressed: () =>
+            context.push(occupied ? '/chat?kandang=$cageId' : '/chat'),
         icon: const Icon(Icons.chat),
         label: Text(occupied ? l10n.cageAsk : l10n.cageAskAny),
       ),
