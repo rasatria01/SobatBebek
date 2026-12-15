@@ -31,7 +31,7 @@ import 'records_reader.dart';
 /// The shipped answer rules and red-flag words; a change is a new file named
 /// here.
 const answerRulesAsset = 'assets/params/answer_v3.json';
-const redFlagWordsAsset = 'assets/params/redflags_v3.json';
+const redFlagWordsAsset = 'assets/params/redflags_v4.json';
 
 Future<Map<String, dynamic>> _asset(String path) async =>
     jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;

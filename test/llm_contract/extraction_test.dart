@@ -120,7 +120,7 @@ const _quiet = {
 };
 
 final _words = RedFlagWords.fromJson(
-  jsonDecode(File('assets/params/redflags_v3.json').readAsStringSync())
+  jsonDecode(File('assets/params/redflags_v4.json').readAsStringSync())
       as Map<String, dynamic>,
 );
 
