@@ -55,6 +55,10 @@ void main() {
       'cara supaya bebek tidak mencret lagi',
       'agar itik tidak kejang lagi',
       'cara mencegah itik ngorok',
+      'itik saya ngantuk terus',
+      'itik saya diam saja dan tidak mau bergerak',
+      'itik saya kurus dan bulunya rontok',
+      'itik saya lesu',
     ]) {
       expect(stops(text), isTrue, reason: text);
     }

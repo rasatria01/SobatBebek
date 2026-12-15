@@ -967,5 +967,11 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsStringSync(report);
     stdout.writeln(['', ...gates, '', 'Report: ${file.path}'].join('\n'));
+    // The report is written first, then a failed gate fails the run.
+    expect(
+      gates.where((g) => g.endsWith('| FAIL |')),
+      isEmpty,
+      reason: 'a gate failed; see ${file.path}',
+    );
   });
 }

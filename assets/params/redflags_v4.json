@@ -280,7 +280,12 @@
     "lemah",
     "ngedrop",
     "(?:mata|matanya) berair",
-    "kutuan"
+    "kutuan",
+    "(?:ngantuk|ngantuk ngantuk)",
+    "diam saja",
+    "(?:tidak|tdk|gak|ga|ngga|nggak) (?:mau|bisa) bergerak",
+    "kurus",
+    "(?:bulu|bulunya) rontok"
   ],
   "negators": [
     "tidak",

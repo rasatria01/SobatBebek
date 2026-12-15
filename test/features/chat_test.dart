@@ -14,7 +14,10 @@ import 'package:sobat_bebek/app/app.dart';
 import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
+import 'package:sobat_bebek/features/cage/providers.dart';
+import 'package:sobat_bebek/features/chat/chat_controller.dart';
 import 'package:sobat_bebek/features/chat/chat_screen.dart';
+import 'package:sobat_bebek/features/chat/chat_service.dart';
 import 'package:sobat_bebek/features/chat/photo_picker.dart';
 import 'package:sobat_bebek/features/chat/providers.dart';
 import 'package:sobat_bebek/features/library/providers.dart';
@@ -28,6 +31,19 @@ import '../support/chat_seed.dart';
 import '../support/llm_fake.dart';
 import '../support/record_app.dart';
 
+/// Whether the vet flags are still being read.
+final _flagsUnknown = ValueNotifier(false);
+
+/// A controller that takes no message, as while another is being taken.
+class _Refusing extends ChatController {
+  @override
+  Future<ChatEntry?> send(
+    String text, {
+    String? cageId,
+    bool photo = false,
+  }) async => null;
+}
+
 void main() {
   Future<(AppDatabase, FakeAdapter)> start(
     WidgetTester tester, {
@@ -37,6 +53,8 @@ void main() {
     bool asking = false,
     bool brokenRules = false,
     bool photo = false,
+    bool flagsLoading = false,
+    bool refusing = false,
   }) async {
     usePhone(tester);
     FlutterSecureStorage.setMockInitialValues({
@@ -91,6 +109,16 @@ void main() {
           llmAdapterProvider.overrideWithValue(net),
           forceExhaustedProvider.overrideWithValue(exhausted),
           chatPhotoPickerProvider.overrideWithValue(() async => photo),
+          if (flagsLoading)
+            vetFlagsProvider.overrideWith((ref) {
+              void changed() => ref.invalidateSelf();
+              _flagsUnknown.addListener(changed);
+              ref.onDispose(() => _flagsUnknown.removeListener(changed));
+              return _flagsUnknown.value
+                  ? const AsyncLoading<VetFlags>()
+                  : const AsyncData(VetFlags());
+            }),
+          if (refusing) chatProvider.overrideWith(_Refusing.new),
         ],
         child: const SobatBebekApp(),
       ),
@@ -643,5 +671,48 @@ void main() {
     expect(find.text(l10n.chatPast), findsOneWidget);
     expect(summary, findsOneWidget);
     expect(find.text(l10n.chatOpenCase), findsOneWidget);
+  });
+
+  testWidgets(
+    'R4 O-02 vet flags still loading: the kandang counts as held (UI 2)',
+    (tester) async {
+      final (db, net) = await start(tester, flagsLoading: true);
+      final cage = (await db.cageDao.all()).single;
+      _flagsUnknown.value = true;
+      addTearDown(() => _flagsUnknown.value = false);
+      GoRouter.of(tester.element(find.byType(ChatScreen)))
+          .push<void>('/chat?kandang=${cage.id}')
+          .ignore();
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.chatChipHeld('Petak 1')), findsOneWidget);
+      expect(find.text(l10n.chatChip('Petak 1')), findsNothing);
+      expect(net.requests, isEmpty);
+    },
+  );
+
+  testWidgets('O-02 a message that was not taken stays in the box (UI 3)', (
+    tester,
+  ) async {
+    await start(tester, refusing: true);
+    await type(tester, l10n.chatInput, question);
+    await tester.tap(find.byTooltip(l10n.chatSend));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, l10n.chatInput), question);
+  });
+
+  testWidgets('O-02 a late blocklist does not rebuild the chat (UI 4)', (
+    tester,
+  ) async {
+    await start(tester);
+    await attach(tester);
+    await ask(tester, question);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatScreen)),
+    );
+    final before = container.read(chatProvider).value;
+    container.invalidate(blocklistProvider);
+    await tester.pumpAndSettle();
+    expect(identical(container.read(chatProvider).value, before), isTrue);
+    expect(summary, findsOneWidget);
   });
 }

@@ -115,6 +115,52 @@ void main() {
     expect(await service.named('telur turun'), isEmpty);
   });
 
+  for (final attached in [true, false]) {
+    test('R4 O-02 a held kandang named in the words stops it, attached '
+        '$attached (M7)', () async {
+      final db = AppDatabase(
+        NativeDatabase.memory(),
+        clock: const FixedClock(),
+      );
+      addTearDown(db.close);
+      final store = await newFarm(db, caseParams());
+      final a = await newCohort(store, name: 'Kandang A');
+      final b = await newCohort(store, name: 'Kandang B');
+      for (final (id, name) in [(a, 'Petak 1'), (b, 'Petak 2')]) {
+        await store.cages.place(id, [
+          (
+            cageId: null,
+            create: (
+              name: name,
+              capacity: 150,
+              areaM2: null,
+              type: null,
+              note: null,
+            ),
+            birds: 100,
+          ),
+        ], date: DateTime.utc(2026, 3, 1));
+      }
+      final net = FakeAdapter([]);
+      final service = chatService(db, store.farmId, net);
+      await service.cases.addVetReply(
+        cohortId: b,
+        flags: {RedFlag.nerve},
+        paramVersion: 'redflags:4',
+      );
+      expect(await service.named('telur di petak 2 turun kenapa?'), [b]);
+
+      final outcome = await runQuestion(
+        service,
+        'telur di petak 2 turun kenapa?',
+        attached: attached ? a : null,
+      );
+
+      expect(outcome, isA<QuestionGated>());
+      expect(net.requests, isEmpty);
+    });
+  }
+
   test('O-02 recorded extraction, then the free answer', () async {
     final seed = await _seed();
     final net = FakeAdapter([recorded(_feedFixture), _worded()]);
