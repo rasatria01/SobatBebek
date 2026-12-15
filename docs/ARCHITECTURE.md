@@ -12,6 +12,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | --- | --- |
 | `lib/app` | App widget, routes, theme and logo mark, notifications |
 | `lib/core` | Clock, UUIDv7 ids, logger, result type, audit log |
+| `lib/domain/cage` | Who may live in which kandang, its state and its history |
 | `lib/domain/indicators`, `evidence` | Daily indicators; abnormal, normal or unknown signs |
 | `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral |
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
@@ -24,6 +25,23 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 Most files in `lib/domain`, `lib/data` and `lib/features` start with a comment naming their
 component code (P1, M1, K1, R2, …) and purpose; new ones should.
 Tests carry the same code in their names. The codes never appear on screen.
+
+## Kandang (coops)
+
+`lib/features/cage` (screens), `lib/data/cage_store.dart` (all reads and writes),
+`lib/domain/cage` (rules). Tables: `kandang`, `placement` (a batch's birds in a kandang, live rows
+only) and `kandang_move` (history, never edited).
+
+- A kandang holds at most one batch: a unique index on `placement.cage_id` plus `targetBlock`.
+- A batch may be spread over several kandang. Daily records stay per batch, so a kandang has a live
+  count only when its batch lives in that one alone; otherwise it shows what was put in it.
+- Placing and moving never change a bird count. A move also adds a `kandang_move` event, which marks
+  the batch's log and charts.
+- A batch with an open vet case may be moved or separated (the warning is shown), but no birds are
+  added to a kandang it is already in.
+- Only an empty kandang is deleted, softly. Closing a batch empties its kandang.
+- Batches made before schema v9 have no kandang until the farmer places them; so does anything from
+  CSV import or the demo data. Everything else works for them.
 
 ## Parameters and strings
 
