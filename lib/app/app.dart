@@ -83,7 +83,8 @@ class _SobatBebekAppState extends ConsumerState<SobatBebekApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: appTheme,
+      theme: lightTheme,
+      darkTheme: darkTheme, // follows the phone's setting
       locale: const Locale('id'),
       supportedLocales: AppLocalizations.supportedLocales,
       // Not AppLocalizations.localizationsDelegates: gen-l10n still lists the
