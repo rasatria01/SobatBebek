@@ -33,16 +33,23 @@ class StatusAdviceLine extends ConsumerWidget {
         : null;
     final advice = statusAdvice(status: status, leading: assessment);
     if (advice == null) return const SizedBox.shrink();
-    return Text(switch (advice.kind) {
+    return Text(
+      statusAdviceText(l10n, advice),
+      style: Theme.of(context).textTheme.bodyMedium,
+    );
+  }
+}
+
+/// The words of the sentence, also used by the weekly report (O-03).
+String statusAdviceText(AppLocalizations l10n, StatusAdvice advice) =>
+    switch (advice.kind) {
       StatusAdviceKind.nothingToTry => l10n.statusNothingToTry,
       StatusAdviceKind.watch => l10n.statusWatch,
       StatusAdviceKind.causeUnclear => l10n.caseCauseUnclear,
       StatusAdviceKind.suspectedCause => l10n.statusSuspectedCause(
         _lowerFirst(causeText(l10n, advice.cause!)),
       ),
-    }, style: Theme.of(context).textTheme.bodyMedium);
-  }
-}
+    };
 
 String _lowerFirst(String s) =>
     s.substring(0, 1).toLowerCase() + s.substring(1);

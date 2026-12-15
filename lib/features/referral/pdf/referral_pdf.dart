@@ -1,5 +1,5 @@
-// R4 referral summary (T2-07 · O-04): draws a [ReferralDocument] as a PDF. It
-// writes no text of its own. The built-in Helvetica is used, so nothing is
+// R4 referral summary and O-03 weekly report (T2-07 · O-04, T4-03): draws PDF
+// blocks as a PDF, the one renderer of the app. It writes no text of its own. The built-in Helvetica is used, so nothing is
 // downloaded; it draws Latin-1 only.
 import 'dart:typed_data';
 
@@ -11,16 +11,43 @@ import 'referral_document.dart';
 const _small = pw.TextStyle(fontSize: 8);
 
 /// [compress] false keeps the text readable in the bytes, for tests.
-Future<Uint8List> referralPdf(ReferralDocument doc, {bool compress = true}) {
+Future<Uint8List> referralPdf(ReferralDocument doc, {bool compress = true}) =>
+    blocksPdf(doc.blocks, compress: compress);
+
+/// The one renderer of the app's PDFs. [footer] goes at the foot of every page
+/// with its number; it is scanned with the blocks by whoever passes it.
+Future<Uint8List> blocksPdf(
+  List<PdfBlock> blocks, {
+  bool compress = true,
+  String? footer,
+}) {
   final pdf = pw.Document(compress: compress);
   pdf.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(40),
+      // A report of many kandang runs past the default of 20 pages.
+      maxPages: 200,
       theme: pw.ThemeData.withFont().copyWith(
         defaultTextStyle: const pw.TextStyle(fontSize: 10),
       ),
-      build: (context) => [for (final block in doc.blocks) ..._draw(block)],
+      footer: footer == null
+          ? null
+          : (context) => pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 8),
+              child: pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Expanded(child: pw.Text(footer, style: _small)),
+                  pw.SizedBox(width: 12),
+                  pw.Text(
+                    '${context.pageNumber}/${context.pagesCount}',
+                    style: _small,
+                  ),
+                ],
+              ),
+            ),
+      build: (context) => [for (final block in blocks) ..._draw(block)],
     ),
   );
   return pdf.save();

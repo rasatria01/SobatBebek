@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../data/cage_store.dart';
 import '../domain/reasoning/param_edit.dart';
 import '../domain/reasoning/red_flags.dart';
+import '../features/report/weekly_report_screen.dart';
 import '../features/backup/backup_screen.dart';
 import '../features/cage/cage_detail_screen.dart';
 import '../features/cage/cage_edit_screen.dart';
@@ -92,6 +93,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'backup',
             builder: (context, state) => const BackupScreen(),
+          ),
+          GoRoute(
+            path: 'report',
+            builder: (context, state) => const WeeklyReportScreen(),
           ),
           GoRoute(
             path: 'dashboard',

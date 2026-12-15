@@ -328,6 +328,11 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
   fixtures stay as they are); a sure sign goes to the vet as a typed symptom does. The sign list and thresholds
   are drafts. See `docs/ARCHITECTURE.md`.
 - **T4-03 Weekly report PDF (O-03).** **Depends:** D-2.
+  *Built as:* a row in settings (reached from the kandang list) opens a week screen (7 days ending today, back by weeks) with a share
+  button; the PDF reuses the referral PDF blocks, renderer and share sheet, adds a footer and page numbers, and has
+  one row per kelompok plus a farm total (pooled eggs over birds), then the status sentence, vet flag and the
+  farmer's notes (blocklist-scanned) per kelompok. Missing is "belum dicatat". No LLM, no events; a share writes an audit entry (hash of the text), the PDF is not kept. See
+  `docs/ARCHITECTURE.md`.
 
 ### Phase 5
 - **T5-01 Changes proposed from outcomes (K4, K-05):** counts per action and cause; the farmer approves each
