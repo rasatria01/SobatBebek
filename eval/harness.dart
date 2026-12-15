@@ -136,7 +136,18 @@ class Tap implements LlmProvider {
       inputs.add(input);
       if (extractionOnly) return const Err(LlmFailure.noKey);
     } else if (answerOnly && instruction == extractInstruction) {
-      return const Err(LlmFailure.noKey);
+      // Read as a plain question, with no request: an unread message would
+      // get no answer call (M4).
+      return const Ok(
+        LlmReply({
+          'intent': 'ask_question',
+          'symptoms': <String>[],
+          'red_flags': <String>[],
+          'cohort': null,
+          'since_days': null,
+          'recent_changes': <String>[],
+        }, 'eval'),
+      );
     }
     final result = await _watched(
       _inner.generateJson(
