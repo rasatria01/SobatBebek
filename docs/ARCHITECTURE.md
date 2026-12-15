@@ -21,7 +21,8 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/weather`, `lib/background` | Weather clients; the daily job and reminders |
 | `lib/features/*` | Screens and their controllers, one folder per feature |
 
-Every file starts with a comment naming its component code (P1, M1, K1, R2, …) and its purpose.
+Most files in `lib/domain`, `lib/data` and `lib/features` start with a comment naming their
+component code (P1, M1, K1, R2, …) and purpose; new ones should.
 Tests carry the same code in their names. The codes never appear on screen.
 
 ## Parameters and strings
