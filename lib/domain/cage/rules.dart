@@ -64,3 +64,29 @@ SplitProblem? splitProblem(int live, Iterable<int> shares) {
   if (placed < live) return SplitProblem.short;
   return placed > live ? SplitProblem.tooMany : null;
 }
+
+/// What a kandang holds after [moved] birds come into it, beside the [there] of
+/// the same batch already in it. A batch left in one kandang shows all its live
+/// birds there; parts coming together hold no more than are alive. [stays] is
+/// the number of kandang of the batch before the move.
+int birdsAfterMove({
+  required int there,
+  required int moved,
+  required int live,
+  required int stays,
+  required bool emptiesSource,
+  required bool merges,
+}) {
+  final left = stays - (emptiesSource ? 1 : 0) + (merges ? 0 : 1);
+  return left == 1 ? live : min(there + moved, live);
+}
+
+/// The first day a kandang can take [cohortId]: the last day another batch left
+/// it. [departures] are the moves out of that kandang. Null if none did.
+DateTime? freeFrom(
+  Iterable<({String cohortId, DateTime date})> departures,
+  String cohortId,
+) => departures
+    .where((d) => d.cohortId != cohortId)
+    .map((d) => d.date)
+    .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);

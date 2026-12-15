@@ -36,7 +36,13 @@ only) and `kandang_move` (history, never edited).
 - A batch may be spread over several kandang. Daily records stay per batch, so a kandang has a live
   count only when its batch lives in that one alone; otherwise it shows what was put in it.
 - Placing and moving never change a bird count. A move also adds a `kandang_move` event, which marks
-  the batch's log and charts.
+  the batch's log and charts. Like any event it is a disturbance: calibration (M1) leaves out the
+  weeks around it, as it did for the old move between batches. A first placement adds none.
+- `kandang_move` rows are append-only (triggers in `lib/data/append_only.drift`).
+- A kandang takes no move dated before another batch left it.
+- After a move, a batch left in one kandang shows all its live birds there; birds added to a batch
+  in several kandang are in none of them. A full kandang is warned about, adding is not refused.
+  A batch with an open vet case takes no added birds.
 - A batch with an open vet case may be moved or separated (the warning is shown), but no birds are
   added to a kandang it is already in.
 - Only an empty kandang is deleted, softly. Closing a batch empties its kandang.

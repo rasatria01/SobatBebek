@@ -281,6 +281,35 @@ void main() {
     );
   });
 
+  test('M1 D-2 a move between kandang is a disturbance for k', () async {
+    await start(realCurve: true);
+    final a = await cohort();
+    Future<String> cage(String name) => store.cages.add((
+      name: name,
+      capacity: 200,
+      areaM2: null,
+      type: null,
+      note: null,
+    ));
+    final from = await cage('Petak 1');
+    final to = await cage('Petak 2');
+    await store.cages.place(a, [
+      (cageId: from, create: null, birds: 100),
+    ], date: day(0));
+    await live(a, 0, 19, (_) => 63);
+    goTo(20);
+    await store.cages.move(
+      fromCageId: from,
+      toCageId: to,
+      birds: 1,
+      date: day(20),
+    );
+    // Without the move k is fitted on day 41.
+    await live(a, 20, 41, (_) => 63);
+
+    expect((await db.breedProfileDao.all()).single.calibrationK, isNull);
+  });
+
   group('O-01 failures', () {
     test('a warning that cannot be shown is tried again', () async {
       await start();

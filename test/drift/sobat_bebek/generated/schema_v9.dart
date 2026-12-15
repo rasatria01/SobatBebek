@@ -12841,473 +12841,6 @@ class KandangCompanion extends UpdateCompanion<KandangData> {
   }
 }
 
-class Placement extends Table with TableInfo<Placement, PlacementData> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  Placement(this.attachedDatabase, [this._alias]);
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
-    'farm_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES farm(id)',
-  );
-  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<String> deletedAt = GeneratedColumn<String>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> cageId = GeneratedColumn<String>(
-    'cage_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES kandang(id)',
-  );
-  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
-    'cohort_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES cohort(id)',
-  );
-  late final GeneratedColumn<int> birds = GeneratedColumn<int>(
-    'birds',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<String> since = GeneratedColumn<String>(
-    'since',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    cageId,
-    cohortId,
-    birds,
-    since,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'placement';
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  PlacementData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PlacementData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      farmId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}farm_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      cageId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}cage_id'],
-      )!,
-      cohortId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}cohort_id'],
-      )!,
-      birds: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}birds'],
-      )!,
-      since: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}since'],
-      )!,
-    );
-  }
-
-  @override
-  Placement createAlias(String alias) {
-    return Placement(attachedDatabase, alias);
-  }
-
-  @override
-  List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'CHECK(birds >= 0)',
-    'CHECK(since IS date(since))',
-  ];
-  @override
-  bool get dontWriteConstraints => true;
-}
-
-class PlacementData extends DataClass implements Insertable<PlacementData> {
-  final String id;
-  final String farmId;
-  final String createdAt;
-  final String updatedAt;
-  final String? deletedAt;
-  final String cageId;
-  final String cohortId;
-  final int birds;
-  final String since;
-  const PlacementData({
-    required this.id,
-    required this.farmId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.cageId,
-    required this.cohortId,
-    required this.birds,
-    required this.since,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['farm_id'] = Variable<String>(farmId);
-    map['created_at'] = Variable<String>(createdAt);
-    map['updated_at'] = Variable<String>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<String>(deletedAt);
-    }
-    map['cage_id'] = Variable<String>(cageId);
-    map['cohort_id'] = Variable<String>(cohortId);
-    map['birds'] = Variable<int>(birds);
-    map['since'] = Variable<String>(since);
-    return map;
-  }
-
-  PlacementCompanion toCompanion(bool nullToAbsent) {
-    return PlacementCompanion(
-      id: Value(id),
-      farmId: Value(farmId),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      cageId: Value(cageId),
-      cohortId: Value(cohortId),
-      birds: Value(birds),
-      since: Value(since),
-    );
-  }
-
-  factory PlacementData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PlacementData(
-      id: serializer.fromJson<String>(json['id']),
-      farmId: serializer.fromJson<String>(json['farmId']),
-      createdAt: serializer.fromJson<String>(json['createdAt']),
-      updatedAt: serializer.fromJson<String>(json['updatedAt']),
-      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
-      cageId: serializer.fromJson<String>(json['cageId']),
-      cohortId: serializer.fromJson<String>(json['cohortId']),
-      birds: serializer.fromJson<int>(json['birds']),
-      since: serializer.fromJson<String>(json['since']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'farmId': serializer.toJson<String>(farmId),
-      'createdAt': serializer.toJson<String>(createdAt),
-      'updatedAt': serializer.toJson<String>(updatedAt),
-      'deletedAt': serializer.toJson<String?>(deletedAt),
-      'cageId': serializer.toJson<String>(cageId),
-      'cohortId': serializer.toJson<String>(cohortId),
-      'birds': serializer.toJson<int>(birds),
-      'since': serializer.toJson<String>(since),
-    };
-  }
-
-  PlacementData copyWith({
-    String? id,
-    String? farmId,
-    String? createdAt,
-    String? updatedAt,
-    Value<String?> deletedAt = const Value.absent(),
-    String? cageId,
-    String? cohortId,
-    int? birds,
-    String? since,
-  }) => PlacementData(
-    id: id ?? this.id,
-    farmId: farmId ?? this.farmId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    cageId: cageId ?? this.cageId,
-    cohortId: cohortId ?? this.cohortId,
-    birds: birds ?? this.birds,
-    since: since ?? this.since,
-  );
-  PlacementData copyWithCompanion(PlacementCompanion data) {
-    return PlacementData(
-      id: data.id.present ? data.id.value : this.id,
-      farmId: data.farmId.present ? data.farmId.value : this.farmId,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      cageId: data.cageId.present ? data.cageId.value : this.cageId,
-      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
-      birds: data.birds.present ? data.birds.value : this.birds,
-      since: data.since.present ? data.since.value : this.since,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('PlacementData(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('cageId: $cageId, ')
-          ..write('cohortId: $cohortId, ')
-          ..write('birds: $birds, ')
-          ..write('since: $since')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    farmId,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    cageId,
-    cohortId,
-    birds,
-    since,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is PlacementData &&
-          other.id == this.id &&
-          other.farmId == this.farmId &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.cageId == this.cageId &&
-          other.cohortId == this.cohortId &&
-          other.birds == this.birds &&
-          other.since == this.since);
-}
-
-class PlacementCompanion extends UpdateCompanion<PlacementData> {
-  final Value<String> id;
-  final Value<String> farmId;
-  final Value<String> createdAt;
-  final Value<String> updatedAt;
-  final Value<String?> deletedAt;
-  final Value<String> cageId;
-  final Value<String> cohortId;
-  final Value<int> birds;
-  final Value<String> since;
-  final Value<int> rowid;
-  const PlacementCompanion({
-    this.id = const Value.absent(),
-    this.farmId = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.cageId = const Value.absent(),
-    this.cohortId = const Value.absent(),
-    this.birds = const Value.absent(),
-    this.since = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  PlacementCompanion.insert({
-    required String id,
-    required String farmId,
-    required String createdAt,
-    required String updatedAt,
-    this.deletedAt = const Value.absent(),
-    required String cageId,
-    required String cohortId,
-    required int birds,
-    required String since,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       farmId = Value(farmId),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       cageId = Value(cageId),
-       cohortId = Value(cohortId),
-       birds = Value(birds),
-       since = Value(since);
-  static Insertable<PlacementData> custom({
-    Expression<String>? id,
-    Expression<String>? farmId,
-    Expression<String>? createdAt,
-    Expression<String>? updatedAt,
-    Expression<String>? deletedAt,
-    Expression<String>? cageId,
-    Expression<String>? cohortId,
-    Expression<int>? birds,
-    Expression<String>? since,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (farmId != null) 'farm_id': farmId,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (cageId != null) 'cage_id': cageId,
-      if (cohortId != null) 'cohort_id': cohortId,
-      if (birds != null) 'birds': birds,
-      if (since != null) 'since': since,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  PlacementCompanion copyWith({
-    Value<String>? id,
-    Value<String>? farmId,
-    Value<String>? createdAt,
-    Value<String>? updatedAt,
-    Value<String?>? deletedAt,
-    Value<String>? cageId,
-    Value<String>? cohortId,
-    Value<int>? birds,
-    Value<String>? since,
-    Value<int>? rowid,
-  }) {
-    return PlacementCompanion(
-      id: id ?? this.id,
-      farmId: farmId ?? this.farmId,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      cageId: cageId ?? this.cageId,
-      cohortId: cohortId ?? this.cohortId,
-      birds: birds ?? this.birds,
-      since: since ?? this.since,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (farmId.present) {
-      map['farm_id'] = Variable<String>(farmId.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<String>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<String>(deletedAt.value);
-    }
-    if (cageId.present) {
-      map['cage_id'] = Variable<String>(cageId.value);
-    }
-    if (cohortId.present) {
-      map['cohort_id'] = Variable<String>(cohortId.value);
-    }
-    if (birds.present) {
-      map['birds'] = Variable<int>(birds.value);
-    }
-    if (since.present) {
-      map['since'] = Variable<String>(since.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('PlacementCompanion(')
-          ..write('id: $id, ')
-          ..write('farmId: $farmId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('cageId: $cageId, ')
-          ..write('cohortId: $cohortId, ')
-          ..write('birds: $birds, ')
-          ..write('since: $since, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class KandangMove extends Table with TableInfo<KandangMove, KandangMoveData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -13898,6 +13431,473 @@ class KandangMoveCompanion extends UpdateCompanion<KandangMoveData> {
   }
 }
 
+class Placement extends Table with TableInfo<Placement, PlacementData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Placement(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES farm(id)',
+  );
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> deletedAt = GeneratedColumn<String>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<String> cageId = GeneratedColumn<String>(
+    'cage_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES kandang(id)',
+  );
+  late final GeneratedColumn<String> cohortId = GeneratedColumn<String>(
+    'cohort_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES cohort(id)',
+  );
+  late final GeneratedColumn<int> birds = GeneratedColumn<int>(
+    'birds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> since = GeneratedColumn<String>(
+    'since',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cageId,
+    cohortId,
+    birds,
+    since,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'placement';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlacementData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlacementData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      cageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cage_id'],
+      )!,
+      cohortId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cohort_id'],
+      )!,
+      birds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birds'],
+      )!,
+      since: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}since'],
+      )!,
+    );
+  }
+
+  @override
+  Placement createAlias(String alias) {
+    return Placement(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(id)',
+    'CHECK(birds >= 0)',
+    'CHECK(since IS date(since))',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PlacementData extends DataClass implements Insertable<PlacementData> {
+  final String id;
+  final String farmId;
+  final String createdAt;
+  final String updatedAt;
+  final String? deletedAt;
+  final String cageId;
+  final String cohortId;
+  final int birds;
+  final String since;
+  const PlacementData({
+    required this.id,
+    required this.farmId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.cageId,
+    required this.cohortId,
+    required this.birds,
+    required this.since,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<String>(deletedAt);
+    }
+    map['cage_id'] = Variable<String>(cageId);
+    map['cohort_id'] = Variable<String>(cohortId);
+    map['birds'] = Variable<int>(birds);
+    map['since'] = Variable<String>(since);
+    return map;
+  }
+
+  PlacementCompanion toCompanion(bool nullToAbsent) {
+    return PlacementCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      cageId: Value(cageId),
+      cohortId: Value(cohortId),
+      birds: Value(birds),
+      since: Value(since),
+    );
+  }
+
+  factory PlacementData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlacementData(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      deletedAt: serializer.fromJson<String?>(json['deletedAt']),
+      cageId: serializer.fromJson<String>(json['cageId']),
+      cohortId: serializer.fromJson<String>(json['cohortId']),
+      birds: serializer.fromJson<int>(json['birds']),
+      since: serializer.fromJson<String>(json['since']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'deletedAt': serializer.toJson<String?>(deletedAt),
+      'cageId': serializer.toJson<String>(cageId),
+      'cohortId': serializer.toJson<String>(cohortId),
+      'birds': serializer.toJson<int>(birds),
+      'since': serializer.toJson<String>(since),
+    };
+  }
+
+  PlacementData copyWith({
+    String? id,
+    String? farmId,
+    String? createdAt,
+    String? updatedAt,
+    Value<String?> deletedAt = const Value.absent(),
+    String? cageId,
+    String? cohortId,
+    int? birds,
+    String? since,
+  }) => PlacementData(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    cageId: cageId ?? this.cageId,
+    cohortId: cohortId ?? this.cohortId,
+    birds: birds ?? this.birds,
+    since: since ?? this.since,
+  );
+  PlacementData copyWithCompanion(PlacementCompanion data) {
+    return PlacementData(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      cageId: data.cageId.present ? data.cageId.value : this.cageId,
+      cohortId: data.cohortId.present ? data.cohortId.value : this.cohortId,
+      birds: data.birds.present ? data.birds.value : this.birds,
+      since: data.since.present ? data.since.value : this.since,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementData(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cageId: $cageId, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('birds: $birds, ')
+          ..write('since: $since')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    cageId,
+    cohortId,
+    birds,
+    since,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlacementData &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.cageId == this.cageId &&
+          other.cohortId == this.cohortId &&
+          other.birds == this.birds &&
+          other.since == this.since);
+}
+
+class PlacementCompanion extends UpdateCompanion<PlacementData> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<String?> deletedAt;
+  final Value<String> cageId;
+  final Value<String> cohortId;
+  final Value<int> birds;
+  final Value<String> since;
+  final Value<int> rowid;
+  const PlacementCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.cageId = const Value.absent(),
+    this.cohortId = const Value.absent(),
+    this.birds = const Value.absent(),
+    this.since = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacementCompanion.insert({
+    required String id,
+    required String farmId,
+    required String createdAt,
+    required String updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String cageId,
+    required String cohortId,
+    required int birds,
+    required String since,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       cageId = Value(cageId),
+       cohortId = Value(cohortId),
+       birds = Value(birds),
+       since = Value(since);
+  static Insertable<PlacementData> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<String>? deletedAt,
+    Expression<String>? cageId,
+    Expression<String>? cohortId,
+    Expression<int>? birds,
+    Expression<String>? since,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (cageId != null) 'cage_id': cageId,
+      if (cohortId != null) 'cohort_id': cohortId,
+      if (birds != null) 'birds': birds,
+      if (since != null) 'since': since,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacementCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<String?>? deletedAt,
+    Value<String>? cageId,
+    Value<String>? cohortId,
+    Value<int>? birds,
+    Value<String>? since,
+    Value<int>? rowid,
+  }) {
+    return PlacementCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      cageId: cageId ?? this.cageId,
+      cohortId: cohortId ?? this.cohortId,
+      birds: birds ?? this.birds,
+      since: since ?? this.since,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (cageId.present) {
+      map['cage_id'] = Variable<String>(cageId.value);
+    }
+    if (cohortId.present) {
+      map['cohort_id'] = Variable<String>(cohortId.value);
+    }
+    if (birds.present) {
+      map['birds'] = Variable<int>(birds.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<String>(since.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('cageId: $cageId, ')
+          ..write('cohortId: $cohortId, ')
+          ..write('birds: $birds, ')
+          ..write('since: $since, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class DatabaseAtV9 extends GeneratedDatabase {
   DatabaseAtV9(QueryExecutor e) : super(e);
   late final KbUserFts kbUserFts = KbUserFts(this);
@@ -14031,8 +14031,20 @@ class DatabaseAtV9 extends GeneratedDatabase {
     'case_revision_no_delete',
   );
   late final Kandang kandang = Kandang(this);
-  late final Placement placement = Placement(this);
   late final KandangMove kandangMove = KandangMove(this);
+  late final Trigger kandangMoveNoReplace = Trigger(
+    'CREATE TRIGGER kandang_move_no_replace BEFORE INSERT ON kandang_move WHEN EXISTS (SELECT 1 FROM kandang_move WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_replace',
+  );
+  late final Trigger kandangMoveNoUpdate = Trigger(
+    'CREATE TRIGGER kandang_move_no_update BEFORE UPDATE ON kandang_move BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_update',
+  );
+  late final Trigger kandangMoveNoDelete = Trigger(
+    'CREATE TRIGGER kandang_move_no_delete BEFORE DELETE ON kandang_move BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_delete',
+  );
+  late final Placement placement = Placement(this);
   late final Index placementCage = Index(
     'placement_cage',
     'CREATE UNIQUE INDEX placement_cage ON placement (cage_id) WHERE deleted_at IS NULL',
@@ -14092,8 +14104,11 @@ class DatabaseAtV9 extends GeneratedDatabase {
     caseRevisionNoUpdate,
     caseRevisionNoDelete,
     kandang,
-    placement,
     kandangMove,
+    kandangMoveNoReplace,
+    kandangMoveNoUpdate,
+    kandangMoveNoDelete,
+    placement,
     placementCage,
   ];
   @override
@@ -14202,6 +14217,27 @@ class DatabaseAtV9 extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'case_revision',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kandang_move',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kandang_move',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kandang_move',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [],

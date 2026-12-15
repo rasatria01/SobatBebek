@@ -175,6 +175,9 @@ class AppDatabase extends _$AppDatabase with WaitsForWriteLock {
             schema.placement,
             schema.kandangMove,
             schema.placementCage,
+            schema.kandangMoveNoReplace,
+            schema.kandangMoveNoUpdate,
+            schema.kandangMoveNoDelete,
           ]);
         },
       )(m, from, to),

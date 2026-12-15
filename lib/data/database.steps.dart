@@ -5666,8 +5666,11 @@ final class Schema9 extends i0.VersionedSchema {
     caseRevisionNoUpdate,
     caseRevisionNoDelete,
     kandang,
-    placement,
     kandangMove,
+    kandangMoveNoReplace,
+    kandangMoveNoUpdate,
+    kandangMoveNoDelete,
+    placement,
     placementCage,
   ];
   late final Shape20 kbUserFts = Shape20(
@@ -6346,32 +6349,7 @@ final class Schema9 extends i0.VersionedSchema {
     ),
     alias: null,
   );
-  late final Shape25 placement = Shape25(
-    source: i0.VersionedTable(
-      entityName: 'placement',
-      withoutRowId: false,
-      isStrict: false,
-      tableConstraints: [
-        'PRIMARY KEY(id)',
-        'CHECK(birds >= 0)',
-        'CHECK(since IS date(since))',
-      ],
-      columns: [
-        _column_0,
-        _column_11,
-        _column_2,
-        _column_3,
-        _column_4,
-        _column_133,
-        _column_30,
-        _column_134,
-        _column_135,
-      ],
-      attachedDatabase: database,
-    ),
-    alias: null,
-  );
-  late final Shape26 kandangMove = Shape26(
+  late final Shape25 kandangMove = Shape25(
     source: i0.VersionedTable(
       entityName: 'kandang_move',
       withoutRowId: false,
@@ -6389,11 +6367,48 @@ final class Schema9 extends i0.VersionedSchema {
         _column_3,
         _column_4,
         _column_30,
-        _column_136,
-        _column_137,
+        _column_133,
         _column_134,
+        _column_135,
         _column_31,
         _column_83,
+        _column_136,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger kandangMoveNoReplace = i1.Trigger(
+    'CREATE TRIGGER kandang_move_no_replace BEFORE INSERT ON kandang_move WHEN EXISTS (SELECT 1 FROM kandang_move WHERE id = NEW.id OR "rowid" = NEW."rowid") BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_replace',
+  );
+  final i1.Trigger kandangMoveNoUpdate = i1.Trigger(
+    'CREATE TRIGGER kandang_move_no_update BEFORE UPDATE ON kandang_move BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_update',
+  );
+  final i1.Trigger kandangMoveNoDelete = i1.Trigger(
+    'CREATE TRIGGER kandang_move_no_delete BEFORE DELETE ON kandang_move BEGIN SELECT RAISE (ABORT, \'kandang_move is append-only\');END',
+    'kandang_move_no_delete',
+  );
+  late final Shape26 placement = Shape26(
+    source: i0.VersionedTable(
+      entityName: 'placement',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'CHECK(birds >= 0)',
+        'CHECK(since IS date(since))',
+      ],
+      columns: [
+        _column_0,
+        _column_11,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_137,
+        _column_30,
+        _column_135,
         _column_138,
       ],
       attachedDatabase: database,
@@ -6467,53 +6482,6 @@ class Shape25 extends i0.VersionedTable {
       columnsByName['updated_at']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get deletedAt =>
       columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get cageId =>
-      columnsByName['cage_id']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get cohortId =>
-      columnsByName['cohort_id']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<int> get birds =>
-      columnsByName['birds']! as i1.GeneratedColumn<int>;
-  i1.GeneratedColumn<String> get since =>
-      columnsByName['since']! as i1.GeneratedColumn<String>;
-}
-
-i1.GeneratedColumn<String> _column_133(String aliasedName) =>
-    i1.GeneratedColumn<String>(
-      'cage_id',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL REFERENCES kandang(id)',
-    );
-i1.GeneratedColumn<int> _column_134(String aliasedName) =>
-    i1.GeneratedColumn<int>(
-      'birds',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.int,
-      $customConstraints: 'NOT NULL',
-    );
-i1.GeneratedColumn<String> _column_135(String aliasedName) =>
-    i1.GeneratedColumn<String>(
-      'since',
-      aliasedName,
-      false,
-      type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL',
-    );
-
-class Shape26 extends i0.VersionedTable {
-  Shape26({required super.source, required super.alias}) : super.aliased();
-  i1.GeneratedColumn<String> get id =>
-      columnsByName['id']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get farmId =>
-      columnsByName['farm_id']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get createdAt =>
-      columnsByName['created_at']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get updatedAt =>
-      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
-  i1.GeneratedColumn<String> get deletedAt =>
-      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get cohortId =>
       columnsByName['cohort_id']! as i1.GeneratedColumn<String>;
   i1.GeneratedColumn<String> get fromCageId =>
@@ -6530,7 +6498,7 @@ class Shape26 extends i0.VersionedTable {
       columnsByName['merged']! as i1.GeneratedColumn<int>;
 }
 
-i1.GeneratedColumn<String> _column_136(String aliasedName) =>
+i1.GeneratedColumn<String> _column_133(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'from_cage_id',
       aliasedName,
@@ -6538,7 +6506,7 @@ i1.GeneratedColumn<String> _column_136(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL REFERENCES kandang(id)',
     );
-i1.GeneratedColumn<String> _column_137(String aliasedName) =>
+i1.GeneratedColumn<String> _column_134(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'to_cage_id',
       aliasedName,
@@ -6546,7 +6514,15 @@ i1.GeneratedColumn<String> _column_137(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL REFERENCES kandang(id)',
     );
-i1.GeneratedColumn<int> _column_138(String aliasedName) =>
+i1.GeneratedColumn<int> _column_135(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'birds',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_136(String aliasedName) =>
     i1.GeneratedColumn<int>(
       'merged',
       aliasedName,
@@ -6554,6 +6530,45 @@ i1.GeneratedColumn<int> _column_138(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL DEFAULT 0 CHECK (merged IN (0, 1))',
       defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape26 extends i0.VersionedTable {
+  Shape26({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get farmId =>
+      columnsByName['farm_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get updatedAt =>
+      columnsByName['updated_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get deletedAt =>
+      columnsByName['deleted_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get cageId =>
+      columnsByName['cage_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get cohortId =>
+      columnsByName['cohort_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get birds =>
+      columnsByName['birds']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get since =>
+      columnsByName['since']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_137(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'cage_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL REFERENCES kandang(id)',
+    );
+i1.GeneratedColumn<String> _column_138(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'since',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
     );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,

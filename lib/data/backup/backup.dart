@@ -385,7 +385,18 @@ Future<({String farmName, int cohorts, int records})> _verify(
   for (final kind in ParamKind.values) {
     await store.active(kind);
   }
-  // D-2: kandang, placements and moves read back as the screens read them.
+  // D-2: a stay is in a kandang in use, of a batch still open.
+  final stray = await clean
+      .customSelect(
+        'SELECT 1 FROM placement p '
+        'JOIN kandang k ON k.id = p.cage_id '
+        'JOIN cohort c ON c.id = p.cohort_id '
+        'WHERE p.deleted_at IS NULL AND (k.deleted_at IS NOT NULL '
+        'OR c.deleted_at IS NOT NULL OR c.closed_at IS NOT NULL) LIMIT 1',
+      )
+      .get();
+  if (stray.isNotEmpty) throw const BackupException(BackupProblem.damaged);
+  // Kandang, placements and moves read back as the screens read them.
   await RecordStore(clean, farmId: farm.id).cages.read();
   // R3: every stored case reads back consistently, and no stored text could put
   // blocked wording on screen.

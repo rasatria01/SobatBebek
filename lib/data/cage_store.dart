@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/cage/rules.dart';
+import '../domain/cage/rules.dart' as rules;
 import '../domain/record_types.dart';
 import 'database.dart';
 import 'record_store.dart';
@@ -47,6 +48,14 @@ typedef CageData = ({
   Map<String, CageCohort> cohorts,
   DateTime today,
 });
+
+extension CageDepartures on CageData {
+  /// See the rule of the same name; [freeFrom] of one kandang.
+  DateTime? freeFrom(String cageId, String cohortId) => rules.freeFrom([
+    for (final m in moves)
+      if (m.fromCageId == cageId) (cohortId: m.cohortId, date: m.date),
+  ], cohortId);
+}
 
 class CageStore {
   CageStore(this._db, this._records);
@@ -130,7 +139,7 @@ class CageStore {
     _checkDate(date, from: cohort.cohort.arrivalDate);
     for (final share in used) {
       final cageId = share.cageId ?? await add(share.create!);
-      await _checkTarget(cageId, cohortId, share.birds, sick);
+      await _checkTarget(cageId, cohortId, share.birds, sick, date);
       // A kandang taken twice in one list is refused by the index.
       await _occupy(cageId, cohortId, share.birds, date);
       await _log(cohortId, to: cageId, birds: share.birds, date: date);
@@ -174,30 +183,41 @@ class CageStore {
       live: cohort.live,
       cagesOfCohort: stays.length,
     );
-    final all = birds == null || birds == inSource;
     final most = movable(inCage: inSource, live: cohort.live);
     final moved = birds ?? most;
-    if (birds != null && (birds <= 0 || birds > most)) {
+    if (moved <= 0 || moved > most) {
       throw ArgumentError.value(birds, 'birds', 'not in the kandang');
     }
+    // All that could be offered leaves no one behind, whatever was put there.
+    final all = moved == most;
     _checkDate(date, from: source.since);
 
     final target = await _placementIn(toCageId);
-    await _checkTarget(toCageId, cohortId, moved, sick, cohort.live);
+    final there = target == null
+        ? 0
+        : birdsInCage(
+            placed: target.birds,
+            live: cohort.live,
+            cagesOfCohort: stays.length,
+          );
+    final held = birdsAfterMove(
+      there: there,
+      moved: moved,
+      live: cohort.live,
+      stays: stays.length,
+      emptiesSource: all,
+      merges: target != null,
+    );
+    await _checkTarget(toCageId, cohortId, held, sick, date);
     if (all) {
       await _db.placementDao.softDelete(source.id);
     } else {
-      await _setBirds(source.id, inSource - moved);
+      await _setBirds(source.id, most - moved);
     }
     if (target == null) {
-      await _occupy(toCageId, cohortId, moved, date);
+      await _occupy(toCageId, cohortId, held, date);
     } else {
-      final there = birdsInCage(
-        placed: target.birds,
-        live: cohort.live,
-        cagesOfCohort: stays.length,
-      );
-      await _setBirds(target.id, there + moved);
+      await _setBirds(target.id, held);
     }
     final why = reason?.trim();
     final note = why == null || why.isEmpty ? null : why;
@@ -235,21 +255,20 @@ class CageStore {
     final live = (await _records.summaries())
         .firstWhere((s) => s.cohort.id == cohortId)
         .live;
+    // No more birds leave than are alive, however they were shared out.
+    var left = live;
     for (final stay in stays) {
-      await _db.placementDao.softDelete(stay.id);
-      await _log(
-        cohortId,
-        from: stay.cageId,
-        birds: movable(
-          inCage: birdsInCage(
-            placed: stay.birds,
-            live: live,
-            cagesOfCohort: stays.length,
-          ),
-          live: live,
+      final out = movable(
+        inCage: birdsInCage(
+          placed: stay.birds,
+          live: left,
+          cagesOfCohort: stays.length,
         ),
-        date: _records.today,
+        live: left,
       );
+      left -= out;
+      await _db.placementDao.softDelete(stay.id);
+      await _log(cohortId, from: stay.cageId, birds: out, date: _records.today);
     }
   });
 
@@ -291,28 +310,35 @@ class CageStore {
     );
   }
 
+  /// [held] is what the kandang would hold of the batch afterwards.
   Future<void> _checkTarget(
     String cageId,
     String cohortId,
-    int incoming,
-    Set<String> sick, [
-    int? live,
-  ]) async {
+    int held,
+    Set<String> sick,
+    DateTime date,
+  ) async {
     final cage = await _db.cageDao.byId(cageId);
     if (cage == null) throw StateError('no kandang $cageId');
-    final occupant = await _occupant(cageId);
     final block = targetBlock(
       cohortId: cohortId,
-      occupant: occupant,
+      occupant: await _occupant(cageId),
       sick: sick.contains(cohortId),
     );
     if (block != null) throw StateError('kandang refused: ${block.name}');
-    // A batch coming back together holds no more than its live birds.
-    var total = (occupant?.birds ?? 0) + incoming;
-    if (live != null && total > live) total = live;
-    if (overCapacity(capacity: cage.capacity, present: 0, incoming: total) >
-        0) {
+    if (overCapacity(capacity: cage.capacity, present: 0, incoming: held) > 0) {
       throw StateError('the birds do not fit');
+    }
+    final departed =
+        await (_db.cageMoveDao.selectLive()
+              ..where((t) => t.fromCageId.equals(cageId)))
+            .get();
+    final free = freeFrom([
+      for (final m in departed) (cohortId: m.cohortId, date: m.date),
+    ], cohortId);
+    // Two batches never share a kandang, also not in the history.
+    if (free != null && date.isBefore(free)) {
+      throw StateError('another batch was still there on that day');
     }
   }
 

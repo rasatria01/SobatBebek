@@ -344,6 +344,42 @@ void main() {
     expect(await rows(db), before);
   });
 
+  test(
+    'T1-13 D-2 a stay in a deleted kandang or closed batch is refused',
+    () async {
+      await store.cages.place(cohort, [
+        (
+          cageId: null,
+          create: (
+            name: 'Petak 1',
+            capacity: 120,
+            areaM2: null,
+            type: null,
+            note: null,
+          ),
+          birds: 100,
+        ),
+      ], date: today);
+      for (final change in [
+        'UPDATE kandang SET deleted_at = updated_at',
+        'UPDATE cohort SET closed_at = updated_at',
+        'UPDATE cohort SET deleted_at = updated_at',
+      ]) {
+        await expectLater(
+          prepare(await tampered(change)),
+          throwsA(
+            isA<BackupException>().having(
+              (e) => e.problem,
+              'problem',
+              BackupProblem.damaged,
+            ),
+          ),
+          reason: change,
+        );
+      }
+    },
+  );
+
   test("M4 the farmer's documents are restored, indexed and scanned", () async {
     final source = await db.kbUserSourceDao.add(
       RawValuesInsertable({

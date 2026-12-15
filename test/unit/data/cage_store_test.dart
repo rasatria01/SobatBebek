@@ -174,4 +174,95 @@ void main() {
       throwsStateError,
     );
   });
+
+  /// The batch shared out over one kandang per number, each of [capacity].
+  Future<List<String>> split(List<int> birds, {int capacity = 200}) async {
+    final ids = [
+      for (final (i, _) in birds.indexed)
+        await store.cages.add(fields('Petak $i', capacity: capacity)),
+    ];
+    await store.cages.place(cohort, [
+      for (final (i, n) in birds.indexed) share(ids[i], n),
+    ], date: today);
+    return ids;
+  }
+
+  Future<Map<String, int>> held() async => {
+    for (final p in (await read()).placements) p.cageId: p.birds,
+  };
+
+  test('P1 D-2 moving all that are offered leaves the kandang empty', () async {
+    final [a, b] = await split([50, 50]);
+    await store.saveDay(cohort, today, values(deaths: 60));
+    final c = await store.cages.add(fields('Baru'));
+
+    await store.cages.move(fromCageId: a, toCageId: c, birds: 40, date: today);
+
+    expect(await held(), {b: 50, c: 40});
+  });
+
+  test('P1 D-2 closing never logs more birds out than are alive', () async {
+    await split([50, 50]);
+    await store.saveDay(cohort, today, values(deaths: 60));
+    await store.closeCohort(cohort);
+
+    final out = (await read()).moves.where((m) => m.toCageId == null);
+    expect(out.fold<int>(0, (sum, m) => sum + m.birds), 40);
+  });
+
+  test('P1 D-2 a batch back in one kandang fits with all its birds', () async {
+    final [a, b] = await split([50, 50], capacity: 110);
+    await store.saveDay(cohort, today, values(added: 20));
+    await expectLater(
+      store.cages.move(fromCageId: a, toCageId: b, date: today),
+      throwsStateError,
+    );
+
+    await store.cages.update(b, fields('Petak 1', capacity: 120));
+    await store.cages.move(fromCageId: a, toCageId: b, date: today);
+    expect(await held(), {b: 120});
+  });
+
+  test('P1 D-2 parts merging store no more than are alive', () async {
+    final [a, b, c] = await split([40, 30, 30]);
+    await store.saveDay(cohort, today, values(deaths: 60));
+    await store.cages.move(fromCageId: a, toCageId: b, date: today);
+
+    expect(await held(), {b: 40, c: 30});
+  });
+
+  test(
+    'P1 D-2 no move is dated before another batch left the kandang',
+    () async {
+      final other = await newCohort(store, name: 'Lain');
+      final from = await placeAll(cohort);
+      final to = await store.cages.add(fields('Petak 2'));
+      await store.cages.move(fromCageId: from, toCageId: to, date: today);
+
+      await expectLater(
+        store.cages.place(other, [share(from, 100)], date: yesterday),
+        throwsStateError,
+      );
+      await store.cages.place(other, [share(from, 100)], date: today);
+      // The same for a move into it.
+      await expectLater(
+        store.cages.move(fromCageId: to, toCageId: from, date: today),
+        throwsStateError,
+      );
+    },
+  );
+
+  test('P1 D-2 the move history cannot be changed or removed', () async {
+    await placeAll(cohort);
+    for (final statement in [
+      'UPDATE kandang_move SET birds = 1',
+      'DELETE FROM kandang_move',
+      'INSERT OR REPLACE INTO kandang_move SELECT * FROM kandang_move',
+    ]) {
+      await expectLater(
+        db.customStatement(statement),
+        throwsA(predicate((e) => '$e'.contains('append-only'))),
+      );
+    }
+  });
 }

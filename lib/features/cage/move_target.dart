@@ -22,17 +22,22 @@ class MoveTarget {
           : (cohortId: stay.cohortId, birds: target.birds),
       sick: target.sick,
     );
-    // Parts of a batch coming together hold no more than its live birds.
-    var total = target.birds + moving;
     final live = source.cohort!.summary.live;
-    if (same && total > live) total = live;
+    final held = birdsAfterMove(
+      there: same ? target.birds : 0,
+      moved: moving,
+      live: live,
+      stays: source.cagesOfCohort,
+      emptiesSource: moving == movable(inCage: source.birds, live: live),
+      merges: same,
+    );
     return MoveTarget._(
       target,
       block,
       overCapacity(
         capacity: target.cage.capacity,
         present: 0,
-        incoming: moving == 0 ? 0 : total,
+        incoming: moving == 0 ? 0 : held,
       ),
     );
   }

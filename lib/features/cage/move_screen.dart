@@ -11,6 +11,7 @@ import '../record/providers.dart';
 import '../record/widgets.dart';
 import '../referral/referral_screen.dart' show VetCard;
 import 'cage_view.dart';
+import 'labels.dart';
 import 'move_amount.dart';
 import 'move_target.dart';
 import 'providers.dart';
@@ -107,10 +108,14 @@ class _FormState extends ConsumerState<_Form> {
         chosen != null &&
         chosen.block == null &&
         chosen.over == 0;
+    final free = _to == null
+        ? null
+        : widget.data.freeFrom(_to!, source.stay!.cohortId);
+    final tooEarly = free != null && _date.isBefore(free);
     return FormScaffold(
       title: l10n.moveTitle,
       buttonLabel: l10n.moveSave,
-      onPressed: _busy || !complete ? null : _save,
+      onPressed: _busy || !complete || tooEarly ? null : _save,
       children: [
         Text(l10n.moveFrom),
         Text(
@@ -150,6 +155,11 @@ class _FormState extends ConsumerState<_Form> {
           last: widget.data.today,
           onPicked: (d) => setState(() => _date = d),
         ),
+        if (tooEarly)
+          Text(
+            l10n.cageFreeFrom(shortDate(context, free)),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         TextField(
           controller: _reason,
           textCapitalization: TextCapitalization.sentences,

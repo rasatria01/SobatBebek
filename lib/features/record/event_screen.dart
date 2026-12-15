@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/record_store.dart';
 import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
+import '../cage/added_birds_note.dart';
 import '../cage/providers.dart';
 import 'providers.dart';
 import 'widgets.dart';
@@ -167,12 +168,15 @@ class _FormState extends ConsumerState<_Form> {
             ],
           ),
         ),
-        if (_addsBirds)
+        if (widget.sick) Text(l10n.addedBlockedVet),
+        if (_addsBirds) ...[
           CountField(
             controller: _count,
             label: l10n.birdCount,
             onChanged: (_) => _edited(),
           ),
+          AddedBirdsNote(widget.cohortId, added: parseCount(_count.text) ?? 0),
+        ],
         TextField(
           controller: _note,
           textCapitalization: TextCapitalization.sentences,

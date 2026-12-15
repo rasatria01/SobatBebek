@@ -360,6 +360,16 @@ void main() {
         "VALUES ('$id', 'f', $at, 'k', '$cohort', 100, $day)";
     await db.customStatement(stay('p1', 'c'));
     await expectLater(db.customStatement(stay('p2', 'd')), throwsA(anything));
+    // The triggers of the history came with the step.
+    await db.customStatement(
+      'INSERT INTO kandang_move (id, farm_id, created_at, updated_at, '
+      'cohort_id, to_cage_id, birds, date) '
+      "VALUES ('m', 'f', $at, 'c', 'k', 100, $day)",
+    );
+    await expectLater(
+      db.customStatement('DELETE FROM kandang_move'),
+      throwsA(anything),
+    );
     // A kandang left may be used again.
     await db.customStatement('UPDATE placement SET deleted_at = updated_at');
     await db.customStatement(stay('p2', 'd'));

@@ -2,6 +2,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/record_store.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
@@ -102,6 +103,83 @@ void main() {
     await tapText(tester, l10n.eventNew);
     await waitFor(tester, find.text(l10n.eventVaccination));
     expect(find.text(l10n.eventBirdsAdded), findsNothing);
+  });
+
+  /// The batch in kandang of 100 and 50 birds, on the day form.
+  Future<void> openDay(
+    WidgetTester tester, {
+    required List<int> split,
+    bool vet = false,
+  }) async {
+    usePhone(tester);
+    db = AppDatabase(NativeDatabase.memory(), clock: const FixedClock());
+    addTearDown(db.close);
+    store = await newFarm(db, diskParams());
+    cohort = await newCohort(store, name: 'Kelompok Uji');
+    await store.cages.place(cohort, [
+      for (final (i, birds) in split.indexed)
+        (
+          cageId: null,
+          create: (
+            name: 'Petak $i',
+            capacity: birds,
+            areaM2: null,
+            type: null,
+            note: null,
+          ),
+          birds: birds,
+        ),
+    ], date: today);
+    if (vet) {
+      await db.caseDao.add(
+        CasesCompanion(
+          farmId: Value(store.farmId),
+          cohortId: Value(cohort),
+          openedAt: Value(db.clock.nowUtc()),
+          trigger: const Value(CaseTrigger.alert),
+          alertDate: Value(today),
+          status: const Value(CaseStatus.referred),
+          evidenceJson: const Value('{}'),
+          paramVersion: const Value('bn:1'),
+        ),
+      );
+    }
+    await pumpRecordApp(tester, db, params: diskParams());
+    await tapText(tester, 'Kelompok Uji');
+    await waitFor(tester, find.text(l10n.birdsAddedField));
+  }
+
+  testWidgets('R4 D-2 the day form takes no birds for the vet batch', (
+    tester,
+  ) async {
+    await openDay(tester, split: [100], vet: true);
+    expect(find.text(l10n.addedBlockedVet), findsOneWidget);
+    expect(
+      tester.widget<TextField>(field(l10n.birdsAddedField)).enabled,
+      isFalse,
+    );
+  });
+
+  testWidgets('P1 D-2 over capacity is warned about, not refused', (
+    tester,
+  ) async {
+    await openDay(tester, split: [100]);
+    await type(tester, l10n.birdsAddedField, '5');
+    expect(
+      find.text(l10n.addedOverCapacity('Petak 0', 100, 105)),
+      findsOneWidget,
+    );
+    await tapText(tester, l10n.save);
+    await waitFor(tester, find.text(l10n.birdsAddedField), 0);
+    expect((await db.dailyRecordDao.forDay(cohort, today))!.added, 5);
+  });
+
+  testWidgets('P1 D-2 birds added to a split batch stay unassigned', (
+    tester,
+  ) async {
+    await openDay(tester, split: [60, 40]);
+    await type(tester, l10n.birdsAddedField, '5');
+    expect(find.text(l10n.addedUnassigned), findsOneWidget);
   });
 
   testWidgets('P1 D-2 an empty kandang can be deleted after asking', (

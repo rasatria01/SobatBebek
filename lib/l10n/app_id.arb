@@ -927,5 +927,11 @@
   "historyCreated": "Kandang dibuat",
   "eventKandangMove": "Pindah kandang",
   "eventMoveDetail": "{count} ekor dari {from} ke {to}",
-  "@eventMoveDetail": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "from": {"type": "String"}, "to": {"type": "String"}}}
+  "@eventMoveDetail": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "cageFreeFrom": "Kandang ini masih dipakai kelompok lain sampai {date}.",
+  "@cageFreeFrom": {"placeholders": {"date": {"type": "String"}}},
+  "addedBlockedVet": "Kelompok ini punya kasus yang perlu dokter hewan, jadi itik tidak boleh ditambah.",
+  "addedUnassigned": "Kelompok ini ada di beberapa kandang, jadi itik tambahan belum dimasukkan ke kandang mana pun.",
+  "addedOverCapacity": "Kandang {cage} muat {capacity} ekor. Sesudah ditambah ada {total} ekor.",
+  "@addedOverCapacity": {"placeholders": {"cage": {"type": "String"}, "capacity": {"type": "int", "format": "decimalPattern"}, "total": {"type": "int", "format": "decimalPattern"}}}
 }

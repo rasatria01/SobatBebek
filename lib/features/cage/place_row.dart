@@ -7,6 +7,7 @@ import '../../domain/cage/rules.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/widgets.dart';
 import 'cage_view.dart';
+import 'labels.dart';
 
 /// Dispose with the screen that holds it.
 class PlaceRow {
@@ -34,9 +35,17 @@ class PlaceRow {
 }
 
 class PlaceRowField extends StatelessWidget {
-  const PlaceRowField(this.row, {super.key, required this.onChanged});
+  const PlaceRowField(
+    this.row, {
+    super.key,
+    this.freeFrom,
+    required this.onChanged,
+  });
 
   final PlaceRow row;
+
+  /// Set if another batch was still there on the day of this placement.
+  final DateTime? freeFrom;
   final VoidCallback onChanged;
 
   String _about(AppLocalizations l10n) {
@@ -75,8 +84,13 @@ class PlaceRowField extends StatelessWidget {
               ? '${_about(l10n)}\n${l10n.placeBlocked}'
               : _about(l10n),
           helperMaxLines: 3,
-          errorText: row.over > 0 ? l10n.placeTooMany(row.capacity!) : null,
-          errorMaxLines: 2,
+          errorText: row.over > 0
+              ? l10n.placeTooMany(row.capacity!)
+              : switch (freeFrom) {
+                  null => null,
+                  final day => l10n.cageFreeFrom(shortDate(context, day)),
+                },
+          errorMaxLines: 3,
         ),
       ),
     );

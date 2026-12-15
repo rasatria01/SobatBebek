@@ -3893,7 +3893,7 @@
           16
         ],
         "name": "audit_log_no_replace",
-        "sql": "CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log\r\nWHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR rowid = NEW.rowid)\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'audit_log is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log\nWHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id OR rowid = NEW.rowid)\nBEGIN\n  SELECT RAISE(ABORT, 'audit_log is append-only');\nEND;"
       }
     },
     {
@@ -3908,7 +3908,7 @@
           16
         ],
         "name": "audit_log_no_update",
-        "sql": "CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'audit_log is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log\nBEGIN\n  SELECT RAISE(ABORT, 'audit_log is append-only');\nEND;"
       }
     },
     {
@@ -3923,7 +3923,7 @@
           16
         ],
         "name": "audit_log_no_delete",
-        "sql": "CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'audit_log is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log\nBEGIN\n  SELECT RAISE(ABORT, 'audit_log is append-only');\nEND;"
       }
     },
     {
@@ -3938,7 +3938,7 @@
           15
         ],
         "name": "param_set_no_replace",
-        "sql": "CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set\r\nWHEN EXISTS (\r\n  SELECT 1 FROM param_set\r\n  WHERE id = NEW.id\r\n    OR rowid = NEW.rowid\r\n    OR (farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)\r\n    OR (NEW.active = 1 AND NEW.deleted_at IS NULL\r\n      AND active = 1 AND deleted_at IS NULL\r\n      AND farm_id = NEW.farm_id AND kind = NEW.kind)\r\n)\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');\r\nEND;"
+        "sql": "CREATE TRIGGER param_set_no_replace BEFORE INSERT ON param_set\nWHEN EXISTS (\n  SELECT 1 FROM param_set\n  WHERE id = NEW.id\n    OR rowid = NEW.rowid\n    OR (farm_id = NEW.farm_id AND kind = NEW.kind AND version = NEW.version)\n    OR (NEW.active = 1 AND NEW.deleted_at IS NULL\n      AND active = 1 AND deleted_at IS NULL\n      AND farm_id = NEW.farm_id AND kind = NEW.kind)\n)\nBEGIN\n  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');\nEND;"
       }
     },
     {
@@ -3953,7 +3953,7 @@
           15
         ],
         "name": "param_set_immutable",
-        "sql": "CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set\r\nWHEN NEW.rowid IS NOT OLD.rowid\r\n  OR NEW.id IS NOT OLD.id\r\n  OR NEW.farm_id IS NOT OLD.farm_id\r\n  OR NEW.kind IS NOT OLD.kind\r\n  OR NEW.version IS NOT OLD.version\r\n  OR NEW.json IS NOT OLD.json\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'param_set content is immutable; add a version');\r\nEND;"
+        "sql": "CREATE TRIGGER param_set_immutable BEFORE UPDATE ON param_set\nWHEN NEW.rowid IS NOT OLD.rowid\n  OR NEW.id IS NOT OLD.id\n  OR NEW.farm_id IS NOT OLD.farm_id\n  OR NEW.kind IS NOT OLD.kind\n  OR NEW.version IS NOT OLD.version\n  OR NEW.json IS NOT OLD.json\nBEGIN\n  SELECT RAISE(ABORT, 'param_set content is immutable; add a version');\nEND;"
       }
     },
     {
@@ -3968,7 +3968,7 @@
           15
         ],
         "name": "param_set_one_active",
-        "sql": "CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at\r\nON param_set\r\nWHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (\r\n  SELECT 1 FROM param_set\r\n  WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL\r\n    AND farm_id = NEW.farm_id AND kind = NEW.kind\r\n)\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');\r\nEND;"
+        "sql": "CREATE TRIGGER param_set_one_active BEFORE UPDATE OF active, deleted_at\nON param_set\nWHEN NEW.active = 1 AND NEW.deleted_at IS NULL AND EXISTS (\n  SELECT 1 FROM param_set\n  WHERE id <> OLD.id AND active = 1 AND deleted_at IS NULL\n    AND farm_id = NEW.farm_id AND kind = NEW.kind\n)\nBEGIN\n  SELECT RAISE(ABORT, 'param_set rows cannot be replaced');\nEND;"
       }
     },
     {
@@ -3983,7 +3983,7 @@
           15
         ],
         "name": "param_set_no_delete",
-        "sql": "CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'param_set rows are never deleted');\r\nEND;"
+        "sql": "CREATE TRIGGER param_set_no_delete BEFORE DELETE ON param_set\nBEGIN\n  SELECT RAISE(ABORT, 'param_set rows are never deleted');\nEND;"
       }
     },
     {
@@ -3998,7 +3998,7 @@
           18
         ],
         "name": "case_revision_no_replace",
-        "sql": "CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision\r\nWHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR rowid = NEW.rowid)\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'case_revision is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER case_revision_no_replace BEFORE INSERT ON case_revision\nWHEN EXISTS (SELECT 1 FROM case_revision WHERE id = NEW.id OR rowid = NEW.rowid)\nBEGIN\n  SELECT RAISE(ABORT, 'case_revision is append-only');\nEND;"
       }
     },
     {
@@ -4013,7 +4013,7 @@
           18
         ],
         "name": "case_revision_no_update",
-        "sql": "CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'case_revision is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER case_revision_no_update BEFORE UPDATE ON case_revision\nBEGIN\n  SELECT RAISE(ABORT, 'case_revision is append-only');\nEND;"
       }
     },
     {
@@ -4028,7 +4028,7 @@
           18
         ],
         "name": "case_revision_no_delete",
-        "sql": "CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'case_revision is append-only');\r\nEND;"
+        "sql": "CREATE TRIGGER case_revision_no_delete BEFORE DELETE ON case_revision\nBEGIN\n  SELECT RAISE(ABORT, 'case_revision is append-only');\nEND;"
       }
     },
     {
@@ -4175,172 +4175,6 @@
     },
     {
       "id": 50,
-      "references": [
-        1,
-        49,
-        10
-      ],
-      "type": "table",
-      "data": {
-        "name": "placement",
-        "was_declared_in_moor": false,
-        "columns": [
-          {
-            "name": "id",
-            "getter_name": "id",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "farm_id",
-            "getter_name": "farmId",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES farm (id)",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES farm (id)"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "farm",
-                    "column": "id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "created_at",
-            "getter_name": "createdAt",
-            "moor_type": "dateTime",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "updated_at",
-            "getter_name": "updatedAt",
-            "moor_type": "dateTime",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "deleted_at",
-            "getter_name": "deletedAt",
-            "moor_type": "dateTime",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "cage_id",
-            "getter_name": "cageId",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES kandang (id)",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES kandang (id)"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "kandang",
-                    "column": "id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "cohort_id",
-            "getter_name": "cohortId",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES cohort (id)",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES cohort (id)"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "cohort",
-                    "column": "id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "birds",
-            "getter_name": "birds",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "since",
-            "getter_name": "since",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const LocalDateConverter()",
-              "dart_type_name": "DateTime"
-            }
-          }
-        ],
-        "is_virtual": false,
-        "without_rowid": false,
-        "constraints": [
-          "CHECK (birds >= 0)",
-          "CHECK (since IS date(since))"
-        ],
-        "explicit_pk": [
-          "id"
-        ]
-      }
-    },
-    {
-      "id": 51,
       "references": [
         1,
         10,
@@ -4557,13 +4391,224 @@
       }
     },
     {
+      "id": 51,
+      "references": [
+        50
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 50,
+        "references_in_body": [
+          50
+        ],
+        "name": "kandang_move_no_replace",
+        "sql": "CREATE TRIGGER kandang_move_no_replace BEFORE INSERT ON kandang_move\nWHEN EXISTS (SELECT 1 FROM kandang_move WHERE id = NEW.id OR rowid = NEW.rowid)\nBEGIN\n  SELECT RAISE(ABORT, 'kandang_move is append-only');\nEND;"
+      }
+    },
+    {
       "id": 52,
       "references": [
         50
       ],
-      "type": "index",
+      "type": "trigger",
       "data": {
         "on": 50,
+        "references_in_body": [
+          50
+        ],
+        "name": "kandang_move_no_update",
+        "sql": "CREATE TRIGGER kandang_move_no_update BEFORE UPDATE ON kandang_move\nBEGIN\n  SELECT RAISE(ABORT, 'kandang_move is append-only');\nEND;"
+      }
+    },
+    {
+      "id": 53,
+      "references": [
+        50
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 50,
+        "references_in_body": [
+          50
+        ],
+        "name": "kandang_move_no_delete",
+        "sql": "CREATE TRIGGER kandang_move_no_delete BEFORE DELETE ON kandang_move\nBEGIN\n  SELECT RAISE(ABORT, 'kandang_move is append-only');\nEND;"
+      }
+    },
+    {
+      "id": 54,
+      "references": [
+        1,
+        49,
+        10
+      ],
+      "type": "table",
+      "data": {
+        "name": "placement",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "farm_id",
+            "getter_name": "farmId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES farm (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES farm (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "farm",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at",
+            "getter_name": "updatedAt",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "deleted_at",
+            "getter_name": "deletedAt",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cage_id",
+            "getter_name": "cageId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES kandang (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES kandang (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "kandang",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "cohort_id",
+            "getter_name": "cohortId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES cohort (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES cohort (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "cohort",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "birds",
+            "getter_name": "birds",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "since",
+            "getter_name": "since",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const LocalDateConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (birds >= 0)",
+          "CHECK (since IS date(since))"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 55,
+      "references": [
+        54
+      ],
+      "type": "index",
+      "data": {
+        "on": 54,
         "name": "placement_cage",
         "sql": "CREATE UNIQUE INDEX placement_cage ON placement (cage_id) WHERE deleted_at IS NULL",
         "unique": true,
@@ -5023,20 +5068,47 @@
       ]
     },
     {
-      "name": "placement",
-      "sql": [
-        {
-          "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"placement\" (\"id\" TEXT NOT NULL, \"farm_id\" TEXT NOT NULL REFERENCES farm (id), \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"deleted_at\" TEXT NULL, \"cage_id\" TEXT NOT NULL REFERENCES kandang (id), \"cohort_id\" TEXT NOT NULL REFERENCES cohort (id), \"birds\" INTEGER NOT NULL, \"since\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (birds >= 0), CHECK (since IS date(since)));"
-        }
-      ]
-    },
-    {
       "name": "kandang_move",
       "sql": [
         {
           "dialect": "sqlite",
           "sql": "CREATE TABLE IF NOT EXISTS \"kandang_move\" (\"id\" TEXT NOT NULL, \"farm_id\" TEXT NOT NULL REFERENCES farm (id), \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"deleted_at\" TEXT NULL, \"cohort_id\" TEXT NOT NULL REFERENCES cohort (id), \"from_cage_id\" TEXT NULL REFERENCES kandang (id), \"to_cage_id\" TEXT NULL REFERENCES kandang (id), \"birds\" INTEGER NOT NULL, \"date\" TEXT NOT NULL, \"reason\" TEXT NULL, \"merged\" INTEGER NOT NULL DEFAULT 0 CHECK (\"merged\" IN (0, 1)), PRIMARY KEY (\"id\"), CHECK (birds >= 0), CHECK (date IS date(date)), CHECK (from_cage_id IS NOT to_cage_id));"
+        }
+      ]
+    },
+    {
+      "name": "kandang_move_no_replace",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER kandang_move_no_replace BEFORE INSERT ON kandang_move WHEN EXISTS (SELECT 1 FROM kandang_move WHERE id = NEW.id OR \"rowid\" = NEW.\"rowid\") BEGIN SELECT RAISE (ABORT, 'kandang_move is append-only');END"
+        }
+      ]
+    },
+    {
+      "name": "kandang_move_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER kandang_move_no_update BEFORE UPDATE ON kandang_move BEGIN SELECT RAISE (ABORT, 'kandang_move is append-only');END"
+        }
+      ]
+    },
+    {
+      "name": "kandang_move_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER kandang_move_no_delete BEFORE DELETE ON kandang_move BEGIN SELECT RAISE (ABORT, 'kandang_move is append-only');END"
+        }
+      ]
+    },
+    {
+      "name": "placement",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"placement\" (\"id\" TEXT NOT NULL, \"farm_id\" TEXT NOT NULL REFERENCES farm (id), \"created_at\" TEXT NOT NULL, \"updated_at\" TEXT NOT NULL, \"deleted_at\" TEXT NULL, \"cage_id\" TEXT NOT NULL REFERENCES kandang (id), \"cohort_id\" TEXT NOT NULL REFERENCES cohort (id), \"birds\" INTEGER NOT NULL, \"since\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (birds >= 0), CHECK (since IS date(since)));"
         }
       ]
     },

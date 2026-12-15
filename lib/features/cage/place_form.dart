@@ -29,6 +29,8 @@ class PlaceForm extends ConsumerStatefulWidget {
     required this.flock,
     required this.total,
     required this.arriving,
+    required this.date,
+    this.cohortId,
     required this.sick,
     required this.data,
     required this.flags,
@@ -39,6 +41,10 @@ class PlaceForm extends ConsumerStatefulWidget {
   final String title, step, flock;
   final int total;
   final bool arriving;
+
+  /// The day the birds go in, and the batch if it is stored already.
+  final DateTime date;
+  final String? cohortId;
 
   /// The batch being placed has an open vet case.
   final bool sick;
@@ -77,6 +83,14 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
   }
 
   int get _placed => _rows.fold(0, (sum, r) => sum + r.birds);
+
+  /// The day [row]'s kandang was left, if after the day of this placement.
+  DateTime? _busyUntil(PlaceRow row) {
+    final cageId = row.view?.cage.id;
+    if (cageId == null || row.birds == 0) return null;
+    final free = widget.data.freeFrom(cageId, widget.cohortId ?? '');
+    return free != null && widget.date.isBefore(free) ? free : null;
+  }
 
   /// A kandang made here is saved only with the placement.
   Future<void> _newCage() async {
@@ -130,7 +144,7 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
     final l10n = AppLocalizations.of(context);
     final complete =
         splitProblem(widget.total, [for (final r in _rows) r.birds]) == null &&
-        _rows.every((r) => r.over == 0);
+        _rows.every((r) => r.over == 0 && _busyUntil(r) == null);
     return FormScaffold(
       title: widget.title,
       buttonLabel: l10n.save,
@@ -147,7 +161,11 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
         if (widget.sick) VetCard([l10n.vetContact]),
         const SizedBox(height: 8),
         for (final row in _rows)
-          PlaceRowField(row, onChanged: () => setState(() {})),
+          PlaceRowField(
+            row,
+            freeFrom: _busyUntil(row),
+            onChanged: () => setState(() {}),
+          ),
         OutlinedButton.icon(
           onPressed: _busy ? null : _newCage,
           icon: const Icon(Icons.add),

@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/record_store.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../l10n/app_localizations.dart';
+import '../cage/added_birds_note.dart';
+import '../cage/providers.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
@@ -242,6 +244,9 @@ class _DayFormState extends ConsumerState<_DayForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final day = widget.form.day;
+    // R4, D-2: no birds into a batch with an open vet case. Closed until known.
+    final flags = ref.watch(vetFlagsProvider).value;
+    final sick = flags?.covers(day.cohort.id) ?? false;
     final form = FormScaffold(
       title: day.cohort.name,
       buttonLabel: _shown.isEmpty ? l10n.save : l10n.saveAnyway,
@@ -299,7 +304,13 @@ class _DayFormState extends ConsumerState<_DayForm> {
         CountField(
           controller: _added,
           label: l10n.birdsAddedField,
+          enabled: flags != null,
+          blocked: sick ? l10n.addedBlockedVet : null,
           onChanged: _edited,
+        ),
+        AddedBirdsNote(
+          day.cohort.id,
+          added: (parseCount(_added.text) ?? 0) - (_record?.added ?? 0),
         ),
         TextField(
           controller: _note,
