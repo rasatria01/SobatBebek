@@ -279,11 +279,47 @@ Throwaway code goes in `spike/` (not `lib/`), with a short `spike/RESULTS.md`. N
 
 ---
 
-## Later (Phases 4–5), not broken down yet
+## Queue after Phase 3 (in this order)
 
-Voice notes (P2, OD-06), photo signs and checks (M3, P-05, M-04, E8), weekly report PDF, CPT change proposals (K-05),
-starter-KB updates from GitHub Releases (OD-11), onboarding for other farmers, Play Store release, sync (OD-08).
-Split these once Phase 3 passes its gate.
+Satria, 2026-12-15: all of Phases 4 and 5 are queued, except the Javanese voice test and onboarding for
+other farmers (Satria is the only user for now). The design work comes first.
+
+### Design (screens in the "SobatBebek — Kandang & Kawanan" artifact)
+Starts only when Satria says "build it". Approved so far: one batch (kelompok) per kandang; a chat that
+takes a kandang and answers in its own words as "SobatBebek"; moving ducks only between kandang (remove
+"itik dipindah ke kelompok lain"); "Vaksinasi" stays as a log-only event.
+
+- **D-1 Theme:** the design-system colours, light and dark, Plus Jakarta Sans bundled offline, the logo mark.
+- **D-2 Kandang:** kandang table (capacity, area, type), placements and moves with history, one batch per
+  kandang, list, detail, add, change, delete; vet-case kandang rules; CSV import and backup updated.
+- **D-3 Restyle the screens:** every screen as designed, including daily entry, status cards, charts,
+  settings, check history, events and danger signs. **Depends:** D-1, D-2.
+- **D-4 Chat:** Claude-style composer with a "+" sheet and attached kandang; the question and the kandang's
+  last 14 days are sent; free answer labelled with the SobatBebek persona; sick, dead-duck and medicine
+  questions and held kandang are stopped on the phone before anything is sent. Rewrite the hard rule in
+  `CLAUDE.md` and the spec that says the LLM never words causes or actions, keep "numbers come from the
+  app", and add red-team cases for free answers. **Depends:** D-2.
+
+### Phase 4
+- **T4-01 Voice notes (P2):** up to 60 s, transcribed, shown to the farmer to correct before sending; the
+  danger-word check runs on the transcript. No Javanese accuracy test (dropped by Satria), so say on screen
+  that the transcript may be wrong. **Depends:** D-4.
+- **T4-02 Photo input and signs (M3, P-05, M-04, E8):** up to 3 photos, blur and brightness check, EXIF
+  removed, visible signs with confidence, never a diagnosis; also lets the chat read attached photos.
+  **Depends:** D-4.
+- **T4-03 Weekly report PDF (O-03).** **Depends:** D-2.
+
+### Phase 5
+- **T5-01 Changes proposed from outcomes (K4, K-05):** counts per action and cause; the farmer approves each
+  change as a new params version.
+- **T5-02 Starter-KB updates from GitHub Releases (OD-11):** manifest, hash check, swap. Needs the KB
+  licences settled first, because the repo is public.
+- **T5-03 Play Store release:** app id, signing, privacy policy, store listing. **Needs Satria:** developer
+  account, org id.
+- **T5-04 Sync (OD-08):** needs a backend, which the app does not have today. **Needs Satria:** sync between
+  which devices, and which service.
+
+---
 
 ## Open inputs from Satria, by when
 
