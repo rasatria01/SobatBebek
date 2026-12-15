@@ -30,9 +30,10 @@ lib/features/* (screens + Riverpod controllers), tool/kb_builder (Dart CLI, reus
 - flutter test                 # unit, scenarios, backtest, llm_contract, golden
 - dart run build_runner build  # drift, freezed, riverpod codegen
 - dart run tool/kb_builder.dart   # rebuild the starter assets/kb/kb.sqlite
-- dart run eval/run.dart       # live evals; needs SOBATBEBEK_DEV_GEMINI_KEY
+- flutter test eval/run_test.dart  # evals; --dart-define=EVAL_MODE=live needs SOBATBEBEK_DEV_GEMINI_KEY
 
 ## Before finishing a task
+- Code, writing and architecture stay clean and easy to hand off to a human developer.
 - Tests added or updated, all green; scenario suite and backtest pass.
 - New strings in ARB; audit_log written if the feature gives advice.
 - Checked offline and with the quota guard forced to exhausted.
