@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../domain/reasoning/red_flags.dart';
@@ -142,23 +143,29 @@ class _SignsScreenState extends ConsumerState<SignsScreen> {
         ],
         Text(l10n.signsIntro),
         const SizedBox(height: 8),
-        for (final sign in _signs)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(switch (sign) {
-              RedFlag.nerve => l10n.signNerve,
-              RedFlag.bleeding => l10n.signBleeding,
-              RedFlag.breathing => l10n.signBreathing,
-              _ => l10n.signTreatment,
-            }),
-            value: _picked.contains(sign),
-            onChanged: _busy
-                ? null
-                : (on) => setState(
-                    () => on! ? _picked.add(sign) : _picked.remove(sign),
-                  ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final sign in _signs)
+                CheckboxListTile(
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(switch (sign) {
+                    RedFlag.nerve => l10n.signNerve,
+                    RedFlag.bleeding => l10n.signBleeding,
+                    RedFlag.breathing => l10n.signBreathing,
+                    _ => l10n.signTreatment,
+                  }),
+                  value: _picked.contains(sign),
+                  onChanged: _busy
+                      ? null
+                      : (on) => setState(
+                          () => on! ? _picked.add(sign) : _picked.remove(sign),
+                        ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }

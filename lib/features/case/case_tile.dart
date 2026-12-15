@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
+import '../../app/widgets/list_row.dart';
+import '../../app/widgets/section_title.dart';
 import '../../data/database.dart';
 import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
-import '../referral/referral_screen.dart';
 import 'providers.dart';
 
 /// [leading] is the one case that matters most, [vet] the same only if it sends
@@ -16,10 +18,22 @@ enum ShownCases { leading, vet, all }
 
 /// The cases of a cohort. A list that cannot be read is said, never left out.
 class CohortCases extends ConsumerWidget {
-  const CohortCases(this.cohortId, {super.key, required this.show});
+  const CohortCases(
+    this.cohortId, {
+    super.key,
+    required this.show,
+    this.batch,
+    this.saidAbove = false,
+  });
 
   final String cohortId;
   final ShownCases show;
+
+  /// Names the batch on the tile, where nothing above it does.
+  final String? batch;
+
+  /// The screen already says that cases cannot be opened.
+  final bool saidAbove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,6 +41,7 @@ class CohortCases extends ConsumerWidget {
     final unjudged = ref.watch(unjudgedCasesProvider);
     final read = ref.watch(casesProvider(cohortId));
     if (read.hasError) {
+      if (saidAbove) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.all(8),
         child: VetCard([l10n.casesNotOpened]),
@@ -37,12 +52,12 @@ class CohortCases extends ConsumerWidget {
         show == ShownCases.vet && !sendsToVet(cases.first, unjudged)) {
       return const SizedBox.shrink();
     }
-    if (show != ShownCases.all) return CaseTile(cases.first);
+    if (show != ShownCases.all) return CaseTile(cases.first, batch: batch);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
-        const SizedBox(height: 16),
-        Text(l10n.casesTitle, style: Theme.of(context).textTheme.titleMedium),
+        SectionTitle(l10n.casesTitle),
         for (final row in cases) CaseTile(row),
       ],
     );
@@ -50,34 +65,30 @@ class CohortCases extends ConsumerWidget {
 }
 
 class CaseTile extends ConsumerWidget {
-  const CaseTile(this.row, {super.key});
+  const CaseTile(this.row, {super.key, this.batch});
 
   final CaseRecord row;
+  final String? batch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
     final vet = sendsToVet(row, ref.watch(unjudgedCasesProvider));
-    return ListTile(
-      tileColor: vet ? colors.errorContainer : null,
-      leading: Icon(vet ? Icons.medical_services : Icons.assignment),
-      title: Text(
-        vet
-            ? l10n.caseStatusReferred
-            : switch (row.status) {
-                CaseStatus.open => l10n.caseStatusOpen,
-                CaseStatus.asked => l10n.caseStatusAsked,
-                CaseStatus.closed => l10n.caseStatusClosed,
-                _ => l10n.caseStatusRecommended,
-              },
-      ),
-      subtitle: Text(
-        l10n.caseDataDate(
-          MaterialLocalizations.of(context).formatMediumDate(caseDate(row)),
-        ),
-      ),
-      trailing: const Icon(Icons.chevron_right),
+    final date = l10n.caseDataDate(
+      MaterialLocalizations.of(context).formatMediumDate(caseDate(row)),
+    );
+    return ListRow(
+      vet: vet,
+      leading: vet ? Icons.medical_services : Icons.assignment,
+      title: vet
+          ? l10n.caseStatusReferred
+          : switch (row.status) {
+              CaseStatus.open => l10n.caseStatusOpen,
+              CaseStatus.asked => l10n.caseStatusAsked,
+              CaseStatus.closed => l10n.caseStatusClosed,
+              _ => l10n.caseStatusRecommended,
+            },
+      subtitle: [?batch, date].join(' · '),
       onTap: () => context.push('/cases/${row.id}'),
     );
   }

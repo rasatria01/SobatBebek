@@ -22,8 +22,7 @@ void main() {
       params: diskParams(),
       pickCsv: () async => (name: 'riwayat.csv', bytes: utf8.encode(csv)),
     );
-    await tester.tap(find.byTooltip(l10n.cohortDetails));
-    await tester.pumpAndSettle();
+    await openBatch(tester);
     await tapText(tester, l10n.importHistory);
 
     await tapText(tester, l10n.importPick);

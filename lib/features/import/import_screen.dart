@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../core/logger.dart';
 import '../../data/import/history_csv.dart';
 import '../../data/import/history_import.dart';
@@ -143,7 +145,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.importTitle(name))),
+        appBar: ScreenHeader(l10n.importTitle(name)),
         body: SafeArea(
           child: Column(
             children: [
@@ -161,7 +163,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                             children: [
                               Text(l10n.importIntro),
                               const SizedBox(height: 8),
-                              Text(l10n.importRules),
+                              SectionCard(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHigh,
+                                children: [Text(l10n.importRules)],
+                              ),
                               const SizedBox(height: 12),
                               OutlinedButton(
                                 onPressed: _busy ? null : _pick,

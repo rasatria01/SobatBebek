@@ -10,7 +10,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 
 | Folder | What lives there |
 | --- | --- |
-| `lib/app` | App widget, routes, theme and logo mark, notifications |
+| `lib/app` | App widget, routes, theme and logo mark, shared widgets (`widgets/`), notifications |
 | `lib/core` | Clock, UUIDv7 ids, logger, result type, audit log |
 | `lib/domain/cage` | Who may live in which kandang, its state and its history |
 | `lib/domain/indicators`, `evidence` | Daily indicators; abnormal, normal or unknown signs |

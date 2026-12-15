@@ -5,6 +5,9 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/screen_header.dart';
+import '../../app/widgets/section_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/event_screen.dart';
 import '../record/widgets.dart';
@@ -87,95 +90,85 @@ class CohortDashboardScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.chartTitle(summary.cohort.name))),
+      appBar: ScreenHeader(l10n.chartTitle(summary.cohort.name)),
       // Not lazy: two charts and a short list.
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (summary.ageWk case final age?)
-              Text(l10n.ageWeeks(age))
-            else
-              Text(l10n.ageUnknown),
-            Text(l10n.liveBirds(summary.live)),
-            const SizedBox(height: 16),
-            Text(l10n.hdpChartTitle, style: text.titleMedium),
-            if (latest(actual) case final value?) ...[
-              Text(value),
-              const SizedBox(height: 8),
-              TrendChart(
-                lines: hdpLines,
-                maxY: (highest / 20).ceil() * 20,
-                from: from,
-                to: to,
-                markers: markers,
-                height: 220,
-              ),
-              const SizedBox(height: 8),
-              Legend(hdpLines.reversed.toList()),
-              const SizedBox(height: 8),
-              for (final note in [
-                l10n.gapNote,
-                switch (noTarget) {
-                  null => l10n.targetProvisional,
-                  NoTarget.noCurve => l10n.noCurve,
-                  NoTarget.noAge => l10n.noAge,
-                  NoTarget.offCurve => l10n.offCurve,
-                },
-                if (partlyOffCurve) l10n.partlyOffCurve,
-                // Without a target there is no baseline either; said above.
-                if (noTarget == null && !hasBaseline) l10n.noBaseline,
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(note, style: text.bodySmall),
+      body: ScreenBody(
+        children: [
+          if (summary.ageWk case final age?)
+            Text(l10n.ageWeeks(age))
+          else
+            Text(l10n.ageUnknown),
+          Text(l10n.liveBirds(summary.live)),
+          SectionCard(
+            title: l10n.hdpChartTitle,
+            children: [
+              if (latest(actual) case final value?) ...[
+                Text(value),
+                TrendChart(
+                  lines: hdpLines,
+                  maxY: (highest / 20).ceil() * 20,
+                  from: from,
+                  to: to,
+                  markers: markers,
+                  height: 220,
                 ),
-            ] else ...[
-              const SizedBox(height: 8),
-              Text(l10n.hdpEmpty(minObservedDays)),
+                Legend(hdpLines.reversed.toList()),
+                for (final note in [
+                  l10n.gapNote,
+                  switch (noTarget) {
+                    null => l10n.targetProvisional,
+                    NoTarget.noCurve => l10n.noCurve,
+                    NoTarget.noAge => l10n.noAge,
+                    NoTarget.offCurve => l10n.offCurve,
+                  },
+                  if (partlyOffCurve) l10n.partlyOffCurve,
+                  // Without a target there is no baseline either; said above.
+                  if (noTarget == null && !hasBaseline) l10n.noBaseline,
+                ])
+                  Text(note, style: text.bodySmall),
+              ] else
+                Text(l10n.hdpEmpty(minObservedDays)),
             ],
-            if (events.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(l10n.chartEvents, style: text.titleMedium),
-              for (final e in events)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
+          ),
+          if (events.isNotEmpty)
+            SectionCard(
+              title: l10n.chartEvents,
+              children: [
+                for (final e in events)
+                  Text(
                     l10n.chartEvent(
                       eventDates.indexOf(e.date) + 1,
                       dates.formatShortMonthDay(e.date),
                       eventLabel(l10n, e.type),
                     ),
                   ),
+              ],
+            ),
+          SectionCard(
+            title: l10n.mortChartTitle,
+            children: [
+              if (latest(mort, mortalityPercent) case final value?) ...[
+                Text(value),
+                TrendChart(
+                  lines: [
+                    (
+                      label: l10n.mortChartTitle,
+                      values: mort,
+                      color: colors.error,
+                      dash: null,
+                    ),
+                  ],
+                  maxY: max(1, (worst / 4).ceil() * 4),
+                  from: from,
+                  to: to,
+                  markers: markers,
+                  height: 140,
                 ),
+              ] else
+                Text(l10n.mortEmpty(minObservedDays)),
             ],
-            const SizedBox(height: 24),
-            Text(l10n.mortChartTitle, style: text.titleMedium),
-            if (latest(mort, mortalityPercent) case final value?) ...[
-              Text(value),
-              const SizedBox(height: 8),
-              TrendChart(
-                lines: [
-                  (
-                    label: l10n.mortChartTitle,
-                    values: mort,
-                    color: colors.error,
-                    dash: null,
-                  ),
-                ],
-                maxY: max(1, (worst / 4).ceil() * 4),
-                from: from,
-                to: to,
-                markers: markers,
-                height: 140,
-              ),
-            ] else ...[
-              const SizedBox(height: 8),
-              Text(l10n.mortEmpty(minObservedDays)),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

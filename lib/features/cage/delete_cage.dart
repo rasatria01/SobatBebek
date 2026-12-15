@@ -55,5 +55,5 @@ Future<void> deleteCage(
     context,
     () => controller.write((store) => store.cages.delete(view.cage.id)),
   );
-  if (deleted) router.go('/kandang');
+  if (deleted) router.go('/');
 }

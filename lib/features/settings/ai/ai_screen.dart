@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/widgets/section_card.dart';
+import '../../../app/widgets/screen_header.dart';
 import '../../../core/logger.dart';
 import '../../../core/result.dart';
 import '../../../domain/reasoning/param_edit.dart';
@@ -213,10 +215,7 @@ class _AiScreenState extends ConsumerState<_Ai> {
           enableIMEPersonalizedLearning: false,
           autofillHints: null,
           keyboardType: TextInputType.visiblePassword,
-          decoration: InputDecoration(
-            labelText: l10n.aiKeyField,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.aiKeyField),
         ),
       Text(l10n.aiTestNote),
       if (entry)
@@ -261,10 +260,6 @@ class _AiScreenState extends ConsumerState<_Ai> {
     final l10n = AppLocalizations.of(context);
     final (:params, :shipped, :usage, hasKey: _, mode: _) = _setup;
     final listed = _models != null && !_busy;
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-    );
     Widget model(
       String title,
       String current,
@@ -330,74 +325,87 @@ class _AiScreenState extends ConsumerState<_Ai> {
         : null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aiTitle)),
+      appBar: ScreenHeader(l10n.aiTitle),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            Text(_status(l10n)),
-            heading(l10n.aiPrivacyTitle),
-            SelectableText(l10n.aiPrivacyBody),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(l10n.aiGuideTitle),
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              children: [SelectableText(l10n.aiGuideSteps)],
+            SectionCard(children: [Text(_status(l10n))]),
+            SectionCard(
+              title: l10n.aiPrivacyTitle,
+              children: [
+                SelectableText(l10n.aiPrivacyBody),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(l10n.aiGuideTitle),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [SelectableText(l10n.aiGuideSteps)],
+                ),
+              ],
             ),
-            heading(l10n.aiKeyTitle),
-            ..._keySection(l10n),
-            heading(l10n.aiModelsTitle),
-            if (_models == null) Text(l10n.aiModelsNeedList),
-            model(
-              l10n.aiModelMain,
-              params.flashLiteModel,
-              shipped.flashLite,
-              params.flashModel,
-              params.flashLitePattern,
-              (id) => (
-                flashLite: id,
-                flash: params.flashModel,
-                saving: params.saving,
-              ),
+            SectionCard(title: l10n.aiKeyTitle, children: _keySection(l10n)),
+            SectionCard(
+              title: l10n.aiModelsTitle,
+              children: [
+                if (_models == null) Text(l10n.aiModelsNeedList),
+                model(
+                  l10n.aiModelMain,
+                  params.flashLiteModel,
+                  shipped.flashLite,
+                  params.flashModel,
+                  params.flashLitePattern,
+                  (id) => (
+                    flashLite: id,
+                    flash: params.flashModel,
+                    saving: params.saving,
+                  ),
+                ),
+                model(
+                  l10n.aiModelFuller,
+                  params.flashModel,
+                  shipped.flash,
+                  params.flashLiteModel,
+                  params.flashPattern,
+                  (id) => (
+                    flashLite: params.flashLiteModel,
+                    flash: id,
+                    saving: params.saving,
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.aiSaving),
+                  subtitle: Text(l10n.aiSavingHelp),
+                  value: params.saving,
+                  onChanged: _busy
+                      ? null
+                      : (on) => _run(() async {
+                          await ref.read(aiControllerProvider).save((
+                            flashLite: params.flashLiteModel,
+                            flash: params.flashModel,
+                            saving: on,
+                          ));
+                          return null;
+                        }),
+                ),
+              ],
             ),
-            model(
-              l10n.aiModelFuller,
-              params.flashModel,
-              shipped.flash,
-              params.flashLiteModel,
-              params.flashPattern,
-              (id) => (
-                flashLite: params.flashLiteModel,
-                flash: id,
-                saving: params.saving,
-              ),
+            SectionCard(
+              title: l10n.aiUsageTitle,
+              children: [
+                for (final id in ids)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(use(id) ?? id),
+                    subtitle: Text(
+                      [if (use(id) != null) id, used(id)].join('\n'),
+                    ),
+                  ),
+                Text(l10n.aiUsageReset),
+              ],
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.aiSaving),
-              subtitle: Text(l10n.aiSavingHelp),
-              value: params.saving,
-              onChanged: _busy
-                  ? null
-                  : (on) => _run(() async {
-                      await ref.read(aiControllerProvider).save((
-                        flashLite: params.flashLiteModel,
-                        flash: params.flashModel,
-                        saving: on,
-                      ));
-                      return null;
-                    }),
-            ),
-            heading(l10n.aiUsageTitle),
-            for (final id in ids)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(use(id) ?? id),
-                subtitle: Text([if (use(id) != null) id, used(id)].join('\n')),
-              ),
-            Text(l10n.aiUsageReset),
           ],
         ),
       ),

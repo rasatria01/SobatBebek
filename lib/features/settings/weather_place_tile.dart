@@ -34,9 +34,9 @@ class WeatherPlaceTile extends ConsumerWidget {
           ? null
           : () async {
               final controller = ref.read(recordControllerProvider);
-              final entered = await showDialog<WeatherPlace>(
-                context: context,
-                builder: (_) => _PlaceDialog(place),
+              final entered = await Navigator.push<WeatherPlace>(
+                context,
+                MaterialPageRoute(builder: (_) => _PlaceScreen(place)),
               );
               if (entered == null || !context.mounted) return;
               await trySave(context, () => controller.setWeatherPlace(entered));
@@ -45,17 +45,17 @@ class WeatherPlaceTile extends ConsumerWidget {
   }
 }
 
-/// Pops what was entered, empty fields as null; nothing on cancel.
-class _PlaceDialog extends StatefulWidget {
-  const _PlaceDialog(this.place);
+/// Pops what was entered, empty fields as null; nothing on going back.
+class _PlaceScreen extends StatefulWidget {
+  const _PlaceScreen(this.place);
 
   final WeatherPlace place;
 
   @override
-  State<_PlaceDialog> createState() => _PlaceDialogState();
+  State<_PlaceScreen> createState() => _PlaceScreenState();
 }
 
-class _PlaceDialogState extends State<_PlaceDialog> {
+class _PlaceScreenState extends State<_PlaceScreen> {
   late final _adm4 = TextEditingController(text: widget.place.adm4);
   late final _lat = TextEditingController(
     text: switch (widget.place.at) {
@@ -69,8 +69,23 @@ class _PlaceDialogState extends State<_PlaceDialog> {
       final at => _degrees(at.lon),
     },
   );
+  late final _opened = _typed();
   var _badAdm4 = false;
   var _badCoords = false;
+
+  String _typed() => [_adm4.text, _lat.text, _lon.text].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _opened; // read before anything is typed
+  }
+
+  Future<void> _back() async {
+    if (_typed() == _opened || await confirmDiscard(context)) {
+      if (mounted) Navigator.pop(context);
+    }
+  }
 
   @override
   void dispose() {
@@ -114,39 +129,40 @@ class _PlaceDialogState extends State<_PlaceDialog> {
         errorMaxLines: 3,
       ),
     );
-    return AlertDialog(
-      scrollable: true,
-      title: Text(l10n.weatherTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Text(l10n.weatherSent),
-          Text(l10n.weatherSources),
-          input(
-            _adm4,
-            l10n.weatherAdm4Label,
-            error: _badAdm4 ? l10n.weatherAdm4Invalid : null,
-          ),
-          Text(l10n.weatherAdm4Help),
-          input(_lat, l10n.weatherLatLabel),
-          input(
-            _lon,
-            l10n.weatherLonLabel,
-            error: _badCoords ? l10n.weatherCoordsInvalid : null,
-          ),
-          Text(l10n.weatherCoordsHelp),
-          Text(l10n.weatherChangeNote),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+    final form = FormScaffold(
+      title: l10n.weatherTitle,
+      buttonLabel: l10n.settingsPriceSave,
+      onPressed: _save,
+      children: [
+        Text(l10n.weatherSent),
+        const SizedBox(height: 16),
+        input(
+          _adm4,
+          l10n.weatherAdm4Label,
+          error: _badAdm4 ? l10n.weatherAdm4Invalid : null,
         ),
-        FilledButton(onPressed: _save, child: Text(l10n.settingsPriceSave)),
+        Text(l10n.weatherAdm4Help),
+        const SizedBox(height: 16),
+        input(_lat, l10n.weatherLatLabel),
+        const SizedBox(height: 12),
+        input(
+          _lon,
+          l10n.weatherLonLabel,
+          error: _badCoords ? l10n.weatherCoordsInvalid : null,
+        ),
+        Text(l10n.weatherCoordsHelp),
+        const SizedBox(height: 12),
+        Text(l10n.weatherChangeNote),
+        const SizedBox(height: 12),
+        Text(l10n.weatherSources),
       ],
+    );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: form,
     );
   }
 }

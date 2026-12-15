@@ -2,12 +2,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/fact_grid.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/section_title.dart';
 import '../../data/cage_store.dart';
 import '../../domain/cage/rules.dart';
 import '../../domain/cage/state.dart';
 import '../../l10n/app_localizations.dart';
 import 'cage_view.dart';
-import 'fact_list.dart';
 import 'labels.dart';
 import 'state_badge.dart';
 
@@ -56,32 +58,27 @@ class CageEmpty extends StatelessWidget {
     final full = capacity == null ? null : birdsPerM2(capacity, cage.areaM2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const StateBadge(CageState.empty),
-                if (left != null)
-                  Text(l10n.cageEmptySince(shortDate(context, left))),
-                const SizedBox(height: 8),
-                Text(l10n.cageEmptyTitle, style: text.titleMedium),
-                if (capacity != null) Text(l10n.cageHoldsUpTo(capacity)),
-                Text(l10n.cageEmptyBody),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => _fill(context),
-                  child: Text(l10n.cagePlaceDucks),
-                ),
-              ],
+        SectionCard(
+          children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: StateBadge(CageState.empty),
             ),
-          ),
+            if (left != null)
+              Text(l10n.cageEmptySince(shortDate(context, left))),
+            Text(l10n.cageEmptyTitle, style: text.titleMedium),
+            if (capacity != null) Text(l10n.cageHoldsUpTo(capacity)),
+            Text(l10n.cageEmptyBody),
+            FilledButton(
+              onPressed: () => _fill(context),
+              child: Text(l10n.cagePlaceDucks),
+            ),
+          ],
         ),
         SectionTitle(l10n.cageAbout),
-        FactList([
+        FactGrid([
           (
             l10n.cageLabelCapacity,
             capacity == null ? l10n.notFilled : l10n.birdCountValue(capacity),

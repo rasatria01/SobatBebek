@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
 import '../../data/record_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'providers.dart';
@@ -68,11 +69,10 @@ class _FormState extends State<_Form> {
     final l10n = AppLocalizations.of(context);
     return FormScaffold(
       title: l10n.cohortNew,
+      subtitle: l10n.newCohortStep,
       buttonLabel: l10n.nextSplit,
       onPressed: _complete ? _next : null,
       children: [
-        Text(l10n.newCohortStep),
-        const SizedBox(height: 12),
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
@@ -80,25 +80,28 @@ class _FormState extends State<_Form> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             labelText: l10n.cohortName,
-            border: const OutlineInputBorder(),
+            hintText: l10n.cohortNameHint,
           ),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _breed,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: l10n.breedProfile,
-            border: const OutlineInputBorder(),
-          ),
-          items: [
+        Text(l10n.breedProfile, style: Theme.of(context).textTheme.titleSmall),
+        Wrap(
+          spacing: 8,
+          children: [
             for (final b in widget.breeds.entries)
-              DropdownMenuItem(
-                value: b.key,
-                child: Text(b.value, overflow: TextOverflow.ellipsis),
+              ChoiceChip(
+                label: Text(b.value),
+                selected: _breed == b.key,
+                onSelected: (_) => setState(() => _breed = b.key),
               ),
           ],
-          onChanged: (v) => _breed = v!,
+        ),
+        const SizedBox(height: 12),
+        CountField(
+          controller: _count,
+          label: l10n.startCount,
+          help: l10n.startCountHelp,
+          onChanged: (_) => setState(() {}),
         ),
         DateButton(
           label: l10n.arrivalDate,
@@ -108,12 +111,17 @@ class _FormState extends State<_Form> {
           onPicked: (d) => setState(() => _arrival = d),
         ),
         CountField(controller: _age, label: l10n.ageAtArrival),
-        CountField(
-          controller: _count,
-          label: l10n.startCount,
-          onChanged: (_) => setState(() {}),
+        SectionCard(
+          color: Theme.of(context).colorScheme.secondaryContainer,
+          children: [
+            Text(
+              l10n.nextSplitNote,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ],
         ),
-        Text(l10n.nextSplitNote),
       ],
     );
   }

@@ -157,8 +157,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'day',
-                builder: (context, state) =>
-                    DayScreen(state.pathParameters['id']!),
+                builder: (context, state) => DayScreen(
+                  state.pathParameters['id']!,
+                  initialDate: switch (state.extra) {
+                    final DateTime date => date,
+                    _ => null,
+                  },
+                ),
               ),
               GoRoute(
                 path: 'dashboard',

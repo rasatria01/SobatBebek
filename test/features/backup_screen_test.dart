@@ -140,7 +140,7 @@ void main() {
     await pickAndUnlock('cukup-panjang');
     await until(tester, find.text(l10n.restoreStart));
     await tester.tap(find.text(l10n.restoreStart));
-    await until(tester, find.text('Kandang Lama'));
+    await until(tester, find.text(l10n.unplacedTitle('Kandang Lama')));
     await until(tester, find.text(l10n.restoreDone));
 
     // With data on the phone the question warns about losing it. The message

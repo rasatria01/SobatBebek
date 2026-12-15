@@ -3,16 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/large_text.dart';
+import '../../app/widgets/ask_button.dart';
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/screen_header.dart';
+import '../../app/widgets/section_title.dart';
 import '../../data/cage_store.dart';
-import '../../domain/cage/state.dart';
 import '../../l10n/app_localizations.dart';
+import '../case/case_tile.dart';
+import '../record/demo_banner.dart';
+import '../record/first_run.dart';
 import '../record/providers.dart';
 import '../record/widgets.dart';
-import '../referral/referral_screen.dart' show VetCard;
+import '../../app/widgets/vet_card.dart';
 import 'cage_sheet.dart';
 import 'cage_tile.dart';
 import 'cage_view.dart';
 import 'providers.dart';
+import 'state_counts.dart';
 import 'unplaced_card.dart';
 import 'when_cages.dart';
 
@@ -47,14 +55,27 @@ class CageListScreen extends ConsumerWidget {
     // A batch in two kandang counts once.
     final birds = {for (final p in data.placements) p.cohortId}
         .fold(0, (sum, id) => sum + (data.cohorts[id]?.summary.live ?? 0));
+    // Nothing recorded yet: the first steps instead of an empty list.
+    final first = views.isEmpty && data.cohorts.isEmpty;
+    // Vet cases of batches no kandang row can show.
+    final placed = {for (final p in data.placements) p.cohortId};
+    final summary = l10n.cagesSummary(views.length, birds);
+    // A header line is cut off; the bird count must not be.
+    final large = isLargeText(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.cagesTitle),
+      appBar: ScreenHeader(
+        l10n.cagesTitle,
+        subtitle: large ? null : summary,
         actions: [
           IconButton(
             tooltip: l10n.dashboardTitle,
             icon: const Icon(Icons.show_chart),
             onPressed: () => context.push('/dashboard'),
+          ),
+          IconButton(
+            tooltip: l10n.settings,
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.push('/settings'),
           ),
           IconButton(
             tooltip: l10n.cageAdd,
@@ -63,72 +84,36 @@ class CageListScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+      body: ScreenBody(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(l10n.cagesSummary(views.length, birds)),
-          ),
-          if (flags.unreadable)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: VetCard([l10n.casesNotOpened]),
-            ),
-          if (views.isNotEmpty) _StateCounts(views),
-          for (final cohort in unplacedCohorts(data)) UnplacedCard(cohort),
-          if (views.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(l10n.cagesEmpty, textAlign: TextAlign.center),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Text(
-                l10n.cagesAll,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-          for (final view in views) CageTile(view),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/chat'),
-              icon: const Icon(Icons.chat),
-              label: Text(l10n.cageAskAny),
-            ),
-          ),
+          if (large) Text(summary),
+          if (ref.watch(demoDataProvider).value ?? false) const DemoBanner(),
+          if (flags.unreadable) VetCard([l10n.casesNotOpened]),
+          if (first)
+            const FirstRun()
+          else ...[
+            if (views.isNotEmpty) StateCounts(views),
+            for (final cohort in unplacedCohorts(data)) UnplacedCard(cohort),
+            for (final c in data.cohorts.values)
+              if (!placed.contains(c.summary.cohort.id))
+                CohortCases(
+                  c.summary.cohort.id,
+                  show: ShownCases.vet,
+                  saidAbove: flags.unreadable,
+                  batch: c.summary.cohort.name,
+                ),
+            if (views.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.cagesEmpty, textAlign: TextAlign.center),
+              )
+            else
+              SectionTitle(l10n.cagesAll),
+            for (final view in views) CageTile(view),
+          ],
         ],
       ),
-    );
-  }
-}
-
-/// How many kandang are in each state the design counts.
-class _StateCounts extends StatelessWidget {
-  const _StateCounts(this.views);
-
-  final List<CageView> views;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          for (final (state, label) in [
-            (CageState.turun, l10n.stateTurun),
-            (CageState.waspada, l10n.stateWaspada),
-            (CageState.normal, l10n.stateNormal),
-            (CageState.empty, l10n.stateEmpty),
-          ])
-            Text('$label ${views.where((v) => v.state == state).length}'),
-        ],
-      ),
+      floatingActionButton: first ? null : const AskButton(),
     );
   }
 }

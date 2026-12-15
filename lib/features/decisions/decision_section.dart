@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../data/database.dart';
@@ -71,43 +72,34 @@ class DecisionSection extends ConsumerWidget {
       ];
     }
 
-    return Card(
-      margin: const EdgeInsets.only(top: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.decisionTitle, style: text.titleSmall),
-            Text(
-              l10n.decisionDone(
-                choiceText(l10n, made.decision.choice),
-                dates.formatMediumDate(jakartaDate(made.decision.decidedAt)),
-              ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: SectionCard(
+        title: l10n.decisionTitle,
+        children: [
+          Text(
+            l10n.decisionDone(
+              choiceText(l10n, made.decision.choice),
+              dates.formatMediumDate(jakartaDate(made.decision.decidedAt)),
             ),
-            if (made.reason case final reason?)
-              Text(l10n.decisionReasonShown(reason)),
-            const SizedBox(height: 8),
-            Text(
-              l10n.decisionChecksNote(
-                made.checks.first.day,
-                made.checks.last.day,
-              ),
+          ),
+          if (made.reason case final reason?)
+            Text(l10n.decisionReasonShown(reason)),
+          Text(
+            l10n.decisionChecksNote(
+              made.checks.first.day,
+              made.checks.last.day,
             ),
-            for (final check in made.checks) ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.outcomeCheck(
-                  check.day,
-                  dates.formatMediumDate(check.date),
-                ),
-                style: text.labelLarge,
-              ),
-              for (final line in result(check, check == made.checks.last))
-                Text(line),
-            ],
+          ),
+          for (final check in made.checks) ...[
+            Text(
+              l10n.outcomeCheck(check.day, dates.formatMediumDate(check.date)),
+              style: text.labelLarge,
+            ),
+            for (final line in result(check, check == made.checks.last))
+              Text(line),
           ],
-        ),
+        ],
       ),
     );
   }

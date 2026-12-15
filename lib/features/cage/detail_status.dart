@@ -2,6 +2,7 @@
 // the vet. Nothing is worked out here.
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
 import '../../domain/cage/state.dart';
 import '../../l10n/app_localizations.dart';
 import '../case/case_tile.dart';
@@ -10,10 +11,18 @@ import 'labels.dart';
 import 'state_badge.dart';
 
 class CageStatus extends StatelessWidget {
-  const CageStatus(this.view, {super.key, required this.today});
+  const CageStatus(
+    this.view, {
+    super.key,
+    required this.today,
+    required this.casesSaid,
+  });
 
   final CageView view;
   final DateTime today;
+
+  /// The screen already says that cases cannot be opened.
+  final bool casesSaid;
 
   @override
   Widget build(BuildContext context) {
@@ -22,38 +31,47 @@ class CageStatus extends StatelessWidget {
     final cohort = view.cohort!;
     final cohortId = cohort.summary.cohort.id;
     // No egg figures where the vet comes first.
-    if (view.sick) return CohortCases(cohortId, show: ShownCases.vet);
+    if (view.sick) {
+      return CohortCases(cohortId, show: ShownCases.vet, saidAbove: casesSaid);
+    }
     final indicator = cohort.indicator;
     final last = cohort.lastRecord;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        SectionCard(
           children: [
-            StateBadge(view.state),
-            if (last != null)
-              Text(
-                l10n.lastRecord(switch (today.difference(last).inDays) {
-                  0 => l10n.dayToday,
-                  1 => l10n.dayYesterday,
-                  _ => shortDate(context, last),
-                }),
-              ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                StateBadge(view.state),
+                if (last != null)
+                  Text(
+                    l10n.lastRecord(switch (today.difference(last).inDays) {
+                      0 => l10n.dayToday,
+                      1 => l10n.dayYesterday,
+                      _ => shortDate(context, last),
+                    }),
+                    style: text.bodySmall?.copyWith(color: muted),
+                  ),
+              ],
+            ),
             if (indicator?.hdp7 case final hdp7?) ...[
-              const SizedBox(height: 8),
-              Text('${percentNumber(hdp7)}%', style: text.headlineSmall),
+              Text('${percentNumber(hdp7)}%', style: text.displaySmall),
               Text(switch (indicator?.expected) {
                 null => l10n.hdp7Caption,
                 final b => l10n.hdp7Baseline(percentNumber(b)),
-              }),
+              }, style: text.bodyMedium?.copyWith(color: muted)),
             ],
             if (view.state == CageState.unrated) Text(l10n.unratedBody),
-            CohortCases(cohortId, show: ShownCases.leading),
           ],
         ),
-      ),
+        CohortCases(cohortId, show: ShownCases.leading, saidAbove: casesSaid),
+      ],
     );
   }
 }

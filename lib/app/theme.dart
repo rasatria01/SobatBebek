@@ -69,17 +69,63 @@ const darkColors = ColorScheme(
   inversePrimary: Color(0xFF1F5A66),
 );
 
-final lightTheme = _theme(lightColors);
-final darkTheme = _theme(darkColors);
+/// The status colours a ColorScheme has no role for.
+@immutable
+class StatusColors extends ThemeExtension<StatusColors> {
+  const StatusColors({
+    required this.normal,
+    required this.drop,
+    required this.onDrop,
+  });
+
+  /// The Normal icon and word, on any surface.
+  final Color normal;
+
+  /// The Turun badge fill and what is on it.
+  final Color drop;
+  final Color onDrop;
+
+  static const light = StatusColors(
+    normal: Color(0xFF2D6A3A),
+    drop: Color(0xFFB5400F),
+    onDrop: Color(0xFFFFFFFF),
+  );
+  static const dark = StatusColors(
+    normal: Color(0xFF9FD69C),
+    drop: Color(0xFFFF9B6E),
+    onDrop: Color(0xFF3B1100),
+  );
+
+  @override
+  StatusColors copyWith({Color? normal, Color? drop, Color? onDrop}) =>
+      StatusColors(
+        normal: normal ?? this.normal,
+        drop: drop ?? this.drop,
+        onDrop: onDrop ?? this.onDrop,
+      );
+
+  @override
+  StatusColors lerp(StatusColors? other, double t) => other == null
+      ? this
+      : StatusColors(
+          normal: Color.lerp(normal, other.normal, t)!,
+          drop: Color.lerp(drop, other.drop, t)!,
+          onDrop: Color.lerp(onDrop, other.onDrop, t)!,
+        );
+}
+
+final lightTheme = _theme(lightColors, StatusColors.light);
+final darkTheme = _theme(darkColors, StatusColors.dark);
 
 const _cardRadius = 16.0;
+const _dialogRadius = 28.0;
 const _fieldRadius = 8.0;
 const _snackBarRadius = 12.0;
 
 /// Tall enough for a thumb in a work glove.
 const _buttonSize = Size(64, 52);
 
-ThemeData _theme(ColorScheme colors) {
+ThemeData _theme(ColorScheme colors, StatusColors status) {
   final text = _textTheme();
   const button = ButtonStyle(
     minimumSize: WidgetStatePropertyAll(_buttonSize),
@@ -89,7 +135,27 @@ ThemeData _theme(ColorScheme colors) {
     colorScheme: colors,
     fontFamily: appFontFamily,
     textTheme: text,
-    appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+    extensions: [status],
+    appBarTheme: const AppBarThemeData(
+      scrolledUnderElevation: 0,
+      toolbarHeight: 64,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 80,
+      backgroundColor: colors.surfaceContainer,
+      indicatorColor: colors.primaryContainer,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? text.labelMedium?.copyWith(color: colors.onPrimaryContainer)
+            : text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_dialogRadius),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: colors.surfaceContainerLow,
       elevation: 0,
@@ -105,6 +171,7 @@ ThemeData _theme(ColorScheme colors) {
       shape: const StadiumBorder(),
     ),
     inputDecorationTheme: InputDecorationThemeData(
+      floatingLabelBehavior: FloatingLabelBehavior.always,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_fieldRadius),
       ),
@@ -135,6 +202,11 @@ TextTheme _textTheme() {
         letterSpacing: 0,
       );
   return TextTheme(
+    // The one number a screen is about.
+    displaySmall: style(40, 44, FontWeight.w800).copyWith(
+      letterSpacing: -0.5,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
     headlineSmall: style(24, 32, FontWeight.w700),
     titleLarge: style(22, 28, FontWeight.w700),
     titleMedium: style(18, 26, FontWeight.w700),

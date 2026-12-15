@@ -180,10 +180,7 @@ class _FormState extends ConsumerState<_Form> {
         TextField(
           controller: _note,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: l10n.note,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.note),
         ),
       ],
     );

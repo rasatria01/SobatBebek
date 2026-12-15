@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_header.dart';
 import '../../core/logger.dart';
 import '../../data/database.dart';
 import '../../data/params/param_content.dart';
@@ -169,7 +170,7 @@ class _EditorState extends ConsumerState<_Editor> {
       );
     }
     final screen = Scaffold(
-      appBar: AppBar(title: Text(kindTitle(l10n, widget.kind))),
+      appBar: ScreenHeader(kindTitle(l10n, widget.kind)),
       // Built whole: a few dozen rows.
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -281,7 +282,6 @@ class _ValueDialogState extends State<_ValueDialog> {
                   : l10n.expertNumberField,
               errorText: _error,
               errorMaxLines: 4,
-              border: const OutlineInputBorder(),
             ),
           ),
         ],
@@ -386,7 +386,7 @@ class _PreviewScreenState extends ConsumerState<_PreviewScreen> {
       builder: (context, snapshot) {
         final preview = snapshot.data;
         return Scaffold(
-          appBar: AppBar(title: Text(l10n.expertPreviewTitle)),
+          appBar: ScreenHeader(l10n.expertPreviewTitle),
           body: snapshot.connectionState != ConnectionState.done
               ? const Center(child: CircularProgressIndicator())
               : SingleChildScrollView(

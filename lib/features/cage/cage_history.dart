@@ -37,6 +37,7 @@ List<HistoryEntry> cageEntries(BuildContext context, CageData data, Cage cage) {
     }
     return (
       date: shortDate(context, m.date),
+      now: false,
       title: out
           ? l10n.historyOut(m.birds, batch?.name ?? '')
           : l10n.historyIn(m.birds, batch?.name ?? ''),
@@ -48,6 +49,7 @@ List<HistoryEntry> cageEntries(BuildContext context, CageData data, Cage cage) {
     for (final m in moves.reversed) entry(m),
     (
       date: shortDate(context, jakartaDate(cage.createdAt)),
+      now: false,
       title: l10n.historyCreated,
       detail: [
         if (cage.capacity case final c?) l10n.cageHoldsUpTo(c),

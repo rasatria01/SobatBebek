@@ -88,20 +88,26 @@ class MoveTargetTile extends StatelessWidget {
         target.over > 0 ? l10n.moveNoFit(target.over) : null,
       ),
     };
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      enabled: !blocked,
-      selected: selected && !blocked,
-      leading: Icon(
-        blocked
-            ? Icons.block
-            : selected
-            ? Icons.radio_button_checked
-            : Icons.radio_button_unchecked,
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      color: selected && !blocked ? colors.primaryContainer : null,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        enabled: !blocked,
+        selected: selected && !blocked,
+        selectedColor: colors.onPrimaryContainer,
+        leading: Icon(
+          blocked
+              ? Icons.block
+              : selected
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked,
+        ),
+        title: Text(title),
+        subtitle: Text([about, ?reason].join('\n')),
+        onTap: blocked ? null : onTap,
       ),
-      title: Text(title),
-      subtitle: Text([about, ?reason].join('\n')),
-      onTap: blocked ? null : onTap,
     );
   }
 }

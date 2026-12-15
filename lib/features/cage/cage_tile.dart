@@ -2,6 +2,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/list_row.dart';
 import '../../domain/cage/state.dart';
 import '../../l10n/app_localizations.dart';
 import 'cage_view.dart';
@@ -15,39 +16,24 @@ class CageTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
     final flock = view.cohort?.summary.cohort.name;
     final vet = view.state == CageState.vet;
     final capacity = view.cage.capacity;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      color: vet ? colors.errorContainer : null,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(cageStateIcon(view.state)),
-        title: Text(
-          vet && flock != null
-              ? l10n.cageAndFlock(view.cage.name, flock)
-              : view.cage.name,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (vet)
-              Text(l10n.caseStatusReferred)
-            else ...[
-              if (flock != null)
-                Text(l10n.flockAndCount(flock, view.birds))
-              else if (capacity != null)
-                Text(l10n.cageHoldsUpTo(capacity)),
-              const SizedBox(height: 4),
-              StateBadge(view.state),
-            ],
-          ],
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/kandang/${view.cage.id}'),
-      ),
+    return ListRow(
+      vet: vet,
+      leading: vet ? Icons.medical_services : null,
+      title: vet && flock != null
+          ? l10n.cageAndFlock(view.cage.name, flock)
+          : view.cage.name,
+      subtitle: vet
+          ? l10n.caseStatusReferred
+          : flock != null
+          ? l10n.flockAndCount(flock, view.birds)
+          : capacity != null
+          ? l10n.cageHoldsUpTo(capacity)
+          : null,
+      badge: vet ? null : StateBadge(view.state),
+      onTap: () => context.push('/kandang/${view.cage.id}'),
     );
   }
 }

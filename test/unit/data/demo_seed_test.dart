@@ -131,6 +131,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.demoBanner), findsOneWidget);
-    expect(find.text('Kandang 1'), findsOneWidget);
+    expect(find.textContaining('Kandang 1'), findsWidgets);
   });
 }

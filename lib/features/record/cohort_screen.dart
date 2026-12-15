@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/screen_header.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/section_title.dart';
 import '../../data/database.dart';
 import '../../data/record_store.dart';
 import '../../domain/record_types.dart';
@@ -49,55 +53,67 @@ class CohortScreen extends ConsumerWidget {
     final s = all.firstWhere((s) => s.cohort.id == cohortId);
     final open = s.cohort.closedAt == null;
     return Scaffold(
-      appBar: AppBar(title: Text(s.cohort.name)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      appBar: ScreenHeader(s.cohort.name),
+      body: ScreenBody(
         children: [
-          Text(l10n.liveBirds(s.live)),
-          if (s.ageWk case final age?) Text(l10n.ageWeeks(age)),
-          Text(l10n.arrivedOn(dates.formatFullDate(s.cohort.arrivalDate))),
-          if (!open) Text(l10n.cohortIsClosed),
+          SectionCard(
+            children: [
+              Text(
+                l10n.liveBirds(s.live),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (s.ageWk case final age?) Text(l10n.ageWeeks(age)),
+              Text(l10n.arrivedOn(dates.formatFullDate(s.cohort.arrivalDate))),
+              if (!open) Text(l10n.cohortIsClosed),
+            ],
+          ),
           CohortCages(cohortId),
-          const SizedBox(height: 16),
-          FilledButton.tonal(
+          const SizedBox(height: 8),
+          OutlinedButton(
             onPressed: () => context.push('/cohorts/$cohortId/dashboard'),
             child: Text(l10n.dashboardOpen),
           ),
-          const SizedBox(height: 8),
           if (open) ...[
             FilledButton(
               onPressed: () => context.push('/cohorts/$cohortId/day'),
               child: Text(l10n.dayEntry),
             ),
-            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () => context.push('/cohorts/$cohortId/event'),
               child: Text(l10n.eventNew),
             ),
-            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () => context.push('/cohorts/$cohortId/import'),
               child: Text(l10n.importHistory),
             ),
-            const SizedBox(height: 8),
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
               onPressed: () => _close(context, ref, s.cohort.name),
               child: Text(l10n.cohortClose),
             ),
           ],
           CohortCases(cohortId, show: ShownCases.all),
-          const SizedBox(height: 16),
-          Text(l10n.eventLog, style: Theme.of(context).textTheme.titleMedium),
-          if (events.isEmpty) Text(l10n.eventLogEmpty),
-          for (final e in events.reversed)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(eventLabel(l10n, e.type)),
-              subtitle: Text(
-                [
-                  dates.formatFullDate(e.date),
-                  ..._details(l10n, e, names, cages),
-                ].join('\n'),
+          SectionTitle(l10n.eventLog),
+          if (events.isEmpty)
+            Text(l10n.eventLogEmpty)
+          else
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final e in events.reversed)
+                    ListTile(
+                      title: Text(eventLabel(l10n, e.type)),
+                      subtitle: Text(
+                        [
+                          dates.formatFullDate(e.date),
+                          ..._details(l10n, e, names, cages),
+                        ].join('\n'),
+                      ),
+                    ),
+                ],
               ),
             ),
         ],

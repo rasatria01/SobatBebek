@@ -86,6 +86,7 @@ void main() {
     final phone = _FakeNotifications();
     await pumpRecordApp(tester, db, params: diskParams(), notifications: phone);
 
+    await openTab(tester, l10n.navDaily);
     await tapText(tester, 'Kandang A');
     await type(tester, l10n.eggsWhole, '10');
     await type(tester, l10n.eggsCracked, '0');

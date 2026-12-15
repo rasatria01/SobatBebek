@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_header.dart';
 import '../../core/logger.dart';
 import '../../domain/indicators/entry_checks.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,6 +18,7 @@ class CountField extends StatelessWidget {
     this.autofocus = false,
     this.blocked,
     this.enabled = true,
+    this.help,
   });
 
   final TextEditingController controller;
@@ -27,6 +29,9 @@ class CountField extends StatelessWidget {
 
   /// Why nothing may be entered, shown under the disabled field.
   final String? blocked;
+
+  /// What belongs in the field, shown under it.
+  final String? help;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -44,13 +49,16 @@ class CountField extends StatelessWidget {
       onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
-        helperText: blocked,
+        helperText: blocked ?? help,
         helperMaxLines: 3,
-        border: const OutlineInputBorder(),
       ),
     ),
   );
 }
+
+/// 12.0 as "12", 12.5 as "12,5".
+String formatKg(double kg) =>
+    (kg == kg.roundToDouble() ? '${kg.round()}' : '$kg').replaceAll('.', ',');
 
 /// Empty is null (unobserved), never 0.
 int? parseCount(String text) => int.tryParse(text.trim());
@@ -93,23 +101,29 @@ class DateButton extends StatelessWidget {
   static DateTime _local(DateTime d) => DateTime(d.year, d.month, d.day);
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(MaterialLocalizations.of(context).formatFullDate(date)),
-    trailing: const Icon(Icons.calendar_today),
-    onTap: () async {
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: _local(date),
-        firstDate: _local(first),
-        lastDate: _local(last),
-        currentDate: _local(last),
-      );
-      if (picked != null) {
-        onPicked(DateTime.utc(picked.year, picked.month, picked.day));
-      }
-    },
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: InkWell(
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: _local(date),
+          firstDate: _local(first),
+          lastDate: _local(last),
+          currentDate: _local(last),
+        );
+        if (picked != null) {
+          onPicked(DateTime.utc(picked.year, picked.month, picked.day));
+        }
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: const Icon(Icons.calendar_today),
+        ),
+        child: Text(MaterialLocalizations.of(context).formatFullDate(date)),
+      ),
+    ),
   );
 }
 
@@ -122,9 +136,13 @@ class FormScaffold extends StatelessWidget {
     required this.buttonLabel,
     required this.onPressed,
     this.warnings = const [],
+    this.subtitle,
+    this.leading,
   });
 
   final String title;
+  final String? subtitle;
+  final Widget? leading;
   final List<Widget> children;
   final String buttonLabel;
   final VoidCallback? onPressed;
@@ -134,7 +152,7 @@ class FormScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: ScreenHeader(title, subtitle: subtitle, leading: leading),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, body) => Column(

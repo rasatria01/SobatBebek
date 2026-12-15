@@ -34,17 +34,31 @@ void main() {
 
   testWidgets('P1 D-01 cohort list', (tester) async {
     await start(tester);
+    await openTab(tester, l10n.navFlocks);
     await matches('cohort_list_360');
+  });
+
+  testWidgets('P1 D-3 kandang list, batches not placed yet', (tester) async {
+    await start(tester);
+    await matches('kandang_list_360');
+  });
+
+  testWidgets('P1 D-3 daily list with one batch written down', (tester) async {
+    await start(tester);
+    await openTab(tester, l10n.navDaily);
+    await matches('daily_list_360');
   });
 
   testWidgets("P1 D-02 daily entry with yesterday's feed", (tester) async {
     await start(tester);
+    await openTab(tester, l10n.navDaily);
     await tapText(tester, 'Kandang A');
     await matches('day_entry_360');
   });
 
   testWidgets('P1 P-01 daily entry warning', (tester) async {
     await start(tester);
+    await openTab(tester, l10n.navDaily);
     await tapText(tester, 'Kandang A');
     await type(tester, l10n.eggsWhole, '101');
     await tapText(tester, l10n.save);

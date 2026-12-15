@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_header.dart';
 import '../../core/logger.dart';
 import '../../data/decision_service.dart';
 import '../../domain/record_types.dart';
@@ -70,7 +71,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
     final top = view.actions.firstOrNull;
     if (!decision.open || top == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.decisionTitle)),
+        appBar: ScreenHeader(l10n.decisionTitle),
         body: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(l10n.decisionStale),
@@ -150,7 +151,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
             maxLength: maxReasonLength,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
           ),
         ),
       ],
