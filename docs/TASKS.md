@@ -337,6 +337,14 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
 ### Phase 5
 - **T5-01 Changes proposed from outcomes (K4, K-05):** counts per action and cause; the farmer approves each
   change as a new params version.
+  *Built as:* a screen under Pengaturan ahli ("Usulan dari hasil"). Only the gain of an action for a cause
+  (`delta_h`) is proposed, for the feed, stress and old-feed actions, never the network's p_ij, the vet action,
+  culling or waiting; limits and the allow-list are in `learning_v2.json` (each with a source; most are placeholders)
+  and the code refuses any other path. A pair needs 10 checked cases; one approval moves a number by at most 2
+  points and all approvals by at most 4 from the shipped value. The farmer sees the cases and how many improved, the old and new value, and approves or declines each
+  one; approval is a new version through `saveEdited` and the last one can be taken back. Declines and approvals are
+  audit entries, so a pair returns only after 3 more cases. The scenario suite is not run (it reads no gain). See
+  `docs/ARCHITECTURE.md`.
 - **T5-02 Starter-KB updates from GitHub Releases (OD-11):** manifest, hash check, swap. Needs the KB
   licences settled first, because the repo is public.
 - **T5-03 Play Store release:** app id, signing, privacy policy, store listing. **Needs Satria:** developer

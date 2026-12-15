@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/app/app.dart';
@@ -163,6 +164,7 @@ Future<void> pumpRecordApp(
   List<ParamFile>? params,
   Future<PickedCsv?> Function()? pickCsv,
   AlertNotifier? notifications,
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -176,6 +178,7 @@ Future<void> pumpRecordApp(
         if (pickCsv != null) csvPickerProvider.overrideWithValue(pickCsv),
         if (notifications != null)
           alertNotifierProvider.overrideWithValue(notifications),
+        ...overrides,
       ],
       child: const SobatBebekApp(),
     ),

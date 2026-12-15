@@ -10,10 +10,12 @@
 //   share = dh / (dh + even_odds_delta_h)
 //   alpha = prior_strength share, beta = prior_strength (1 - share)
 //
-// The counts are kept for review only: nothing in K1 or R2 reads them, and no
-// CPT changes by itself. An unknown outcome adds nothing.
+// The counts change no number by themselves. T5-01 (proposals.dart) may propose
+// a new delta_h from them, which only the farmer's approval makes real. An
+// unknown outcome adds nothing.
 
 import '../orchestrator/planner.dart';
+import 'proposal_params.dart';
 
 // Guards against a slipped digit.
 const _maxStrength = 1000, _maxWaitDays = 30;
@@ -24,6 +26,7 @@ class LearningParams {
     this.priorStrength,
     this.evenOddsDeltaH,
     this.outcomeWaitDays,
+    this.proposals,
   );
 
   factory LearningParams.fromJson(Map<String, dynamic> json) {
@@ -45,7 +48,17 @@ class LearningParams {
         wait > _maxWaitDays) {
       throw const FormatException('learning: a value is out of range');
     }
-    return LearningParams._(strength.toDouble(), even.toDouble(), wait);
+    final proposals = switch (json['proposals']) {
+      null => null,
+      final Map<String, dynamic> section => ProposalParams.fromJson(section),
+      _ => throw const FormatException('learning: proposals is not an object'),
+    };
+    return LearningParams._(
+      strength.toDouble(),
+      even.toDouble(),
+      wait,
+      proposals,
+    );
   }
 
   final double priorStrength;
@@ -55,6 +68,9 @@ class LearningParams {
 
   /// Days after its check day that a check waits for missing records.
   final int outcomeWaitDays;
+
+  /// T5-01; null in version 1, which proposes nothing.
+  final ProposalParams? proposals;
 }
 
 typedef BetaCounts = ({double alpha, double beta});

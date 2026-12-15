@@ -14,7 +14,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/core` | Clock, UUIDv7 ids, logger, result type, audit log |
 | `lib/domain/cage` | Who may live in which kandang, its state and its history |
 | `lib/domain/indicators`, `evidence` | Daily indicators; abnormal, normal or unknown signs |
-| `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral |
+| `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral, learning and proposed changes |
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
 | `lib/domain/voice` | Voice note limits and transcript cleaning |
 | `lib/domain/report` | The weekly report: one week of figures per kelompok and for the farm |
@@ -161,6 +161,35 @@ limits in `assets/params/transcribe_v1.json`.
   flag and the status advice are read only for a week that ends today (older weeks would show what is true now), and the
   status of an older week is the stored one of its last day; the "Turun" cause sentence needs the current case, so an
   older week shows none; no kandang or event details; layout checked in tests by text and page count, not by eye.
+
+## Changes proposed from outcomes (K4, K-05, T5-01)
+
+`lib/domain/reasoning/proposals.dart` (rules), `proposal_params.dart` (limits and the safety list),
+`lib/data/proposal_service.dart` (reads, approve, decline, revert), `lib/features/expert_settings/proposals_*`
+(screen), limits in `assets/params/learning_v2.json`. Settings > Pengaturan ahli > "Usulan dari hasil". No LLM, no
+network; every number comes from the stored outcomes.
+
+- **What is proposed:** only the gain of an action for a cause, `delta_h.<action>.<cause>` of the utility file, from
+  the Beta counts of K4 (inverse of `priorCounts`: `target = even_odds * m / (1 - m)`, `m` the chance after the
+  farm's shown cases on top of the shipped value, so the numbers on screen are the evidence). The network's links (p_ij) are not proposed: the counts say how often
+  an action helped, not how a sign follows a cause, so they cannot inform them. The K1 scenario suite reads no
+  gain, so it is not run (the screen's own text says the cause estimate and the vet rules do not change).
+- **When:** a pair needs `min_cases` (10, per pair) checked cases in which the cause had at least `likely_from`
+  (0.5) at the decision; the target must differ from the value in use by `min_change_points` (1). One approval moves
+  a number by at most `max_step_points` (2) and the screen says when the counts point further. Cases are the
+  outcomes K4 counted (`DecisionService.countedOutcomes`, same eligibility as the counts: plan accepted as offered,
+  result known, not overlapping another plan, cohort not sent to the vet, also since). A gain also never moves more than `max_total_points` (4) from its shipped value over all approvals; at that limit the card says so and offers nothing. Approve and decline need the very proposal shown (cases and recovered included), revert the approval shown, and the screen runs one write at a time.
+- **Safety list:** `tunable` in the file names the paths that may be proposed (feed, stress and old-feed gains).
+  Code refuses, whatever a file says, any path that is not `delta_h.a1..a3.c1|c2|c3|c5` (no A4, A5, A6 or C4), and any path the expert
+  settings do not allow editing. No red-flag, referral, sudden-death, blocklist, prompt or model value is reachable.
+  A5 and A6 gains are left out on purpose.
+- **Approving:** `ParamStore.saveEdited` stores a new utility version (`base:n` note, number above 1000) with the
+  farmer's other edits kept; the version before stays stored and loadable. The proposal is recomputed under the
+  write and refused if the counts changed. Nothing is written before the tap.
+- **Review state:** `audit_log` entries `proposal_approve`, `proposal_decline`, `proposal_revert`: `ref_id` the path,
+  `param_version` `n:<cases>` (and `;utility:<from>><to>`), payload hashed, no farm text. A pair that was approved,
+  declined or taken back is shown again only after `reshow_after_cases` (3) more cases. Revert makes the version
+  before the last approval active again (offered only while that approval is still the version in use).
 
 ## Private documents (P-07, T3-07, D-5)
 

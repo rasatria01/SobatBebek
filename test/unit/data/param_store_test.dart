@@ -75,6 +75,7 @@ void main() {
       (ParamKind.weather, 1),
       (ParamKind.plan, 1),
       (ParamKind.learning, 1),
+      (ParamKind.learning, 2),
       (ParamKind.llm, 1),
       (ParamKind.llm, 2),
     });
@@ -103,7 +104,7 @@ void main() {
         'actions:2',
         'alerts:1',
         'bn:2',
-        'learning:1',
+        'learning:2',
         'llm:2',
         'curves:2',
         'plan:1',
@@ -118,7 +119,7 @@ void main() {
     final entries = await db.auditLogDao.entries();
     await store.sync(shipped);
     expect(await db.auditLogDao.entries(), entries);
-    expect(await db.paramSetDao.all(), hasLength(16));
+    expect(await db.paramSetDao.all(), hasLength(17));
   });
 
   test('K-03 v2 becomes active, v1 stays loadable, both are logged', () async {
