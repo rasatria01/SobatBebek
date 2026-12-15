@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "P2 (T4-01): voice notes in the chat. The model is the Flash-Lite one of llm_v*.json, so the farmer's choice and the daily budget apply. WAV is on the service's list of audio types; 16 kHz mono 16-bit is 32 kB a second, so 60 s is about 1.9 MB. Not yet tried with a key.",
+  "max_seconds": { "v": 60, "source": "PRD P2: up to 60 s" },
+  "min_seconds": { "v": 1, "source": "design: a shorter tap is not a note" },
+  "max_bytes": { "v": 2500000, "source": "design: 60 s of WAV at 16 kHz is 1.92 MB; more is not sent" },
+  "sample_rate": { "v": 16000, "source": "design: speech; the service reads audio at 16 kHz" },
+  "mime": { "v": "audio/wav", "source": "ai.google.dev audio understanding: supported types" },
+  "min_letters": { "v": 2, "source": "design: less is noise or a cough" }
+}

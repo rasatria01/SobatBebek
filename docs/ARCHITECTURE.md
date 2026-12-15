@@ -16,6 +16,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/domain/indicators`, `evidence` | Daily indicators; abnormal, normal or unknown signs |
 | `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral |
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
+| `lib/domain/voice` | Voice note limits and transcript cleaning |
 | `lib/domain/orchestrator`, `safety` | Daily, case and question pipelines; the drug blocklist |
 | `lib/data` | Drift database, DAOs, services that run the pipelines, backup, import |
 | `lib/llm` | The only code that knows the model providers; prompts, schemas and quota (reply checks are in `lib/domain/safety`) |
@@ -61,6 +62,40 @@ app's check result; farm name and location never. The "what is sent" sheet and t
 that one object (`lib/features/chat/records_reader.dart`). The reply is shown as plain text only if
 `lib/domain/safety/reply_checks.dart` passes it (limits in `assets/params/answer_v3.json`); otherwise
 the built-in answer. Every answer writes an `audit_log` entry with the path and the reason.
+
+## Voice notes (P2, T4-01)
+
+`lib/features/chat/voice` (controller, bar, recorder, temp folder), `lib/domain/voice/voice_rules.dart`
+(limits, transcript cleaning), `lib/llm/prompts/transcribe_v1.dart` and `LlmProvider.transcribeAudio`,
+limits in `assets/params/transcribe_v1.json`.
+
+- The mic button sits beside send. A tap starts (60 s at most, shown with a timer; stop and cancel
+  buttons); there is no hold gesture. Before the first microphone permission the farmer reads where
+  the recording goes. The `record` package is the only code that touches the microphone, behind
+  `VoiceRecorder`; permission is its own `hasPermission`, so "denied" and "never ask again" are one
+  message pointing to the phone's settings.
+- **What leaves the phone:** the recording (16 kHz mono WAV, about 1.9 MB for 60 s) goes inline in one
+  `generateContent` request to the Flash-Lite model of `llm_v*.json`, with the farmer's key in the header
+  and under the same quota guard (one request at most, no fallback to another model). The audio cannot be
+  screened before it is sent; the privacy text (`aiPrivacyBody`) and the first-use dialog say so.
+- **Not stored:** the file lives in `voice_notes/` of the temporary folder, is deleted once read for the
+  request, on cancel or error and on leaving the chat, and `main.dart` sweeps the folder at start. The audio
+  is never in the database or a backup. The words are stored only if the farmer sends them: then they are
+  the farmer's message, like typed text. The guard's `llm_send` and `llm_call` audit entries (`refId` one id
+  per recording) keep only hashes.
+- **Ending:** a recording stops, is deleted and a notice shows when the app leaves the foreground
+  (`WidgetsBindingObserver`) or the recorder reports a stop or pause nobody asked for (a call, another app
+  on the microphone). Cancel also works while waiting for the words; the request already out is not
+  recalled and its late answer is dropped.
+- **Held kandang:** with a held or not-yet-known kandang attached, the mic is off and `start` refuses
+  (R4). Words the blocklist refuses, or that hide behind lookalike letters, are not put in the box. A
+  transcript stopped at the gate says the recording did go to the service (`voiceNotSent`).
+- **The transcript is untrusted:** it is cleaned (`cleanTranscript`: control and invisible marks, one line,
+  at most `maxMessageRunes`, noise or fewer than two letters is "try again") and appended to the text box.
+  The farmer reads and corrects it, with a line that it may be wrong. Sending runs the normal path, so danger
+  words, drug questions and held kandang stop on the phone before any question is sent.
+- **Unavailable:** no key or an exhausted Flash-Lite budget is told at the tap, before recording. Offline
+  is only known after a try, so the recording is lost with a message; typing always works.
 
 ## Private documents (P-07, T3-07, D-5)
 

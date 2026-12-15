@@ -1,11 +1,13 @@
 // O-02 (T3-08, D-4) chat screen: a question to SobatBebek, with a kandang or a
 // photo attached to it. The vet message (R4) replaces any advice about a batch
 // that must go there.
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/logger.dart';
+import '../../data/extraction_service.dart' show maxMessageRunes;
 import '../../domain/orchestrator/planner.dart' show shownCohortNameOr;
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/voi.dart';
@@ -24,6 +26,7 @@ import 'photo_picker.dart';
 import 'providers.dart';
 import 'replies.dart';
 import 'vet_reply.dart';
+import 'voice/voice_controller.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   /// Opened from a kandang or a case, [cageId] or [cohortId] is attached.
@@ -45,6 +48,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// The batch whose kandang is attached, until the farmer chooses one.
   late String? _cohortId = widget.cohortId;
   var _photo = false;
+
+  /// The box holds words from a voice note that the farmer has not sent yet.
+  var _transcribed = false;
 
   @override
   void dispose() {
@@ -72,17 +78,64 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _send(String? cageId) async {
     final text = _input.text;
     final photo = _photo;
+    final voice = _transcribed;
     _input.clear();
-    setState(() => _photo = false);
+    ref.read(voiceProvider.notifier).clearNotice();
+    setState(() {
+      _photo = false;
+      _transcribed = false;
+    });
     final reply = await ref
         .read(chatProvider.notifier)
-        .send(text, cageId: cageId, photo: photo);
+        .send(text, cageId: cageId, photo: photo, voice: voice);
     // Not taken (a message is being taken already): the farmer keeps it.
     if (reply == null && mounted) {
       if (_input.text.isEmpty) _input.text = text;
       if (photo) setState(() => _photo = true);
     }
     _open(reply);
+  }
+
+  /// Puts the words of a voice note in the box, after what is written there,
+  /// for the farmer to read and correct. Nothing is sent.
+  void _insert(String words) {
+    final before = _input.text.trim();
+    final joined = before.isEmpty ? words : '$before $words';
+    final text = String.fromCharCodes(joined.runes.take(maxMessageRunes));
+    _input.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() => _transcribed = true);
+  }
+
+  /// [blocked]: the kandang attached is held, loading or not known to be clear.
+  Future<void> _mic({required bool blocked}) =>
+      ref.read(voiceProvider.notifier).start(_explainMic, blocked: blocked);
+
+  /// Tells the farmer where a recording goes before the phone asks for the
+  /// microphone.
+  Future<bool> _explainMic() async {
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context);
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l10n.voiceAskTitle),
+            content: SingleChildScrollView(child: Text(l10n.voiceAskBody)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.voiceAskNo),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.voiceAskYes),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _attach() async {
@@ -142,6 +195,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.listen(voiceProvider.select((v) => v.ready), (_, words) {
+      if (words == null) return;
+      _insert(words);
+      ref.read(voiceProvider.notifier).taken();
+    });
+    ref.listen(voiceProvider.select((v) => v.phase), (before, now) {
+      // Said once at each end, since the timer is not read out every second.
+      final said = switch ((before, now)) {
+        (VoicePhase.idle || null, VoicePhase.recording) =>
+          l10n.voiceAnnounceStart,
+        (VoicePhase.recording, _) => l10n.voiceAnnounceEnd,
+        _ => null,
+      };
+      if (said != null) {
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          said,
+          Directionality.of(context),
+        ).ignore();
+      }
+    });
+    final voice = ref.watch(voiceProvider);
     final fuller = ref.watch(chatProvider).value?.fuller ?? false;
     final saving = ref.watch(chatModeProvider(fuller)).value?.saving ?? false;
     // Only a kandang with a batch is attached.
@@ -216,6 +291,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 kandang: kandang,
                 photo: _photo,
                 busy: chat.busy,
+                voice: voice,
+                maxVoiceSeconds:
+                    ref.watch(voiceRulesProvider).value?.maxSeconds ?? 60,
+                transcribed: _transcribed,
+                onMic: () => _mic(
+                  blocked: kandang?.held == true || kandang?.loading == true,
+                ),
+                onStopVoice: ref.read(voiceProvider.notifier).stop,
+                onCancelVoice: ref.read(voiceProvider.notifier).cancel,
                 onAttach: _attach,
                 onShowData: () => showDataSheet(
                   context,

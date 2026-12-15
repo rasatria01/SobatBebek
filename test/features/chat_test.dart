@@ -41,6 +41,7 @@ class _Refusing extends ChatController {
     String text, {
     String? cageId,
     bool photo = false,
+    bool voice = false,
   }) async => null;
 }
 

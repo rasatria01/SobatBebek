@@ -1,0 +1,15 @@
+{
+  "_synthetic": "SYNTHETIC: a reply that is not the shape asked for.",
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"teks\": \"a\", \"lain\": \"b\"}"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ]
+}

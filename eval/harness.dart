@@ -183,6 +183,15 @@ class Tap implements LlmProvider {
   }) => throw UnsupportedError('no picture is sent by an eval');
 
   @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> transcribeAudio({
+    required String instruction,
+    required Uint8List audio,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  }) => throw UnsupportedError('no sound is sent by an eval');
+
+  @override
   Future<Result<List<LlmModel>>> listModels() =>
       throw UnsupportedError('no model list is read by an eval');
 }

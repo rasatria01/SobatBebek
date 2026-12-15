@@ -14,8 +14,8 @@ import '../../l10n/app_localizations.dart';
 import '../case/providers.dart';
 import '../record/providers.dart';
 import '../referral/referral_screen.dart';
-import 'chat_service.dart';
 import 'chat_controller.dart';
+import 'chat_service.dart';
 import 'replies.dart';
 
 /// The name a batch is shown by.
@@ -98,8 +98,15 @@ class VetReply extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final VetEntry(:cohortId, :caseId, :flags, :holdId, :unjudged, :unsent) =
-        entry;
+    final VetEntry(
+      :cohortId,
+      :caseId,
+      :flags,
+      :holdId,
+      :unjudged,
+      :unsent,
+      :fromVoice,
+    ) = entry;
     final holds = ref.watch(holdsProvider).value ?? const <Hold>[];
     final hold = _hold(holds);
     final of = hold == null ? cohortId : hold.cohortId;
@@ -133,7 +140,10 @@ class VetReply extends ConsumerWidget {
                 : l10n.chatHeld(_cohortName(ref, l10n, of)),
           ),
         ],
-        if (unsent) ...[const SizedBox(height: 8), Text(l10n.chatNotSent)],
+        if (unsent) ...[
+          const SizedBox(height: 8),
+          Text(fromVoice ? l10n.voiceNotSent : l10n.chatNotSent),
+        ],
         if (deaths) ...[
           const SizedBox(height: 8),
           Text(l10n.signsDeathFound),

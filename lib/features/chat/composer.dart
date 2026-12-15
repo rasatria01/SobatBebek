@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/extraction_service.dart' show maxMessageRunes;
 import '../../l10n/app_localizations.dart';
+import 'voice/voice_bar.dart';
+import 'voice/voice_controller.dart';
 
 /// The kandang attached; [held] has a danger sign, or is not known not to;
 /// [loading]: its records are not read yet, so nothing can be sent.
@@ -15,11 +17,17 @@ class Composer extends StatelessWidget {
     required this.kandang,
     required this.photo,
     required this.busy,
+    required this.voice,
+    required this.maxVoiceSeconds,
+    required this.transcribed,
     required this.onAttach,
     required this.onShowData,
     required this.onDropKandang,
     required this.onDropPhoto,
     required this.onSend,
+    required this.onMic,
+    required this.onStopVoice,
+    required this.onCancelVoice,
     super.key,
   });
 
@@ -27,11 +35,21 @@ class Composer extends StatelessWidget {
   final AttachedKandang? kandang;
   final bool photo;
   final bool busy;
+
+  /// A voice note being recorded or transcribed, or why there is none.
+  final VoiceState voice;
+  final int maxVoiceSeconds;
+
+  /// The box holds words from a voice note, to be checked before sending.
+  final bool transcribed;
   final VoidCallback onAttach;
   final VoidCallback onShowData;
   final VoidCallback onDropKandang;
   final VoidCallback onDropPhoto;
   final VoidCallback onSend;
+  final VoidCallback onMic;
+  final VoidCallback onStopVoice;
+  final VoidCallback onCancelVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +101,9 @@ class Composer extends StatelessWidget {
                 ],
               ),
             ),
-          if (kandang case final k? when k.held && !typing)
+          // Not while recording: the note under the bar says where it goes.
+          if (kandang case final k?
+              when k.held && !typing && voice.phase == VoicePhase.idle)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
@@ -91,41 +111,82 @@ class Composer extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: l10n.chatAttach,
-                icon: const Icon(Icons.add),
-                onPressed: onAttach,
+          if (voice.notice case final notice?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  voiceNoticeText(l10n, notice),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-              Expanded(
-                child: TextField(
-                  controller: input,
-                  minLines: 1,
-                  maxLines: typing ? 2 : 4,
-                  maxLength: maxMessageRunes,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: l10n.chatInput,
-                    counterText: '',
+            ),
+          if (transcribed)
+            ValueListenableBuilder(
+              valueListenable: input,
+              builder: (context, value, _) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        l10n.voiceCheck,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+            ),
+          if (voice.phase != VoicePhase.idle)
+            VoiceBar(
+              state: voice,
+              maxSeconds: maxVoiceSeconds,
+              onStop: onStopVoice,
+              onCancel: onCancelVoice,
+            )
+          else
+            Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.chatAttach,
+                  icon: const Icon(Icons.add),
+                  onPressed: onAttach,
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: input,
+                    minLines: 1,
+                    maxLines: typing ? 2 : 4,
+                    maxLength: maxMessageRunes,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.chatInput,
+                      counterText: '',
+                    ),
                   ),
                 ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: input,
-                builder: (context, value, _) => IconButton(
-                  tooltip: l10n.chatSend,
-                  icon: const Icon(Icons.send),
+                IconButton(
+                  tooltip: l10n.voiceMic,
+                  icon: const Icon(Icons.mic_none),
+                  // R4: a held kandang sends nothing, a recording included.
                   onPressed:
-                      busy ||
-                          kandang?.loading == true ||
-                          value.text.trim().isEmpty && !photo
+                      busy || kandang?.loading == true || kandang?.held == true
                       ? null
-                      : onSend,
+                      : onMic,
                 ),
-              ),
-            ],
-          ),
+                ValueListenableBuilder(
+                  valueListenable: input,
+                  builder: (context, value, _) => IconButton(
+                    tooltip: l10n.chatSend,
+                    icon: const Icon(Icons.send),
+                    onPressed:
+                        busy ||
+                            kandang?.loading == true ||
+                            value.text.trim().isEmpty && !photo
+                        ? null
+                        : onSend,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
