@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/widgets/screen_header.dart';
 import '../../app/widgets/section_card.dart';
 import '../../core/logger.dart';
+import '../../domain/kb/chunker.dart';
 import '../../domain/kb/library.dart';
 import '../../domain/kb/params.dart';
 import '../../domain/record_types.dart';
@@ -21,6 +22,7 @@ import '../record/widgets.dart';
 import 'labels.dart';
 import 'library_controller.dart';
 import 'read_file.dart';
+import 'sources.dart';
 
 typedef _Setup = ({LibraryParams params, KbParams kb, Blocklist blocklist});
 
@@ -100,27 +102,52 @@ class _AddDocumentState extends ConsumerState<_AddDocument> {
     if (text.runes.length > params.maxTextRunes) {
       return _say(l10n.libraryTextTooLong);
     }
-    final plan = planDocument(
-      text,
-      title: fields.title,
-      kb: kb,
-      blocklist: blocklist,
-    );
-    if (plan.isEmpty) return _say(l10n.libraryNeedText);
+    // Splitting and scanning a long text takes a while: not on this isolate.
     _saving = true;
     final controller = ref.read(libraryControllerProvider);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    final ready = [
-      for (final p in plan)
-        if (!p.excluded) p.chunk,
-    ];
-    final requests = embedBatches(
-      ready,
-      chars: (c) => c.text.length + fields.title.length,
-      kb: kb,
-      maxTexts: maxEmbedTexts,
-    ).length;
+    final offload = ref.read(offloadProvider);
+    final List<PlannedChunk> plan;
+    final int requests;
+    final List<KbChunk> ready;
+    try {
+      final title = fields.title;
+      final planned = await offload(() {
+        final plan = planDocument(
+          text,
+          title: title,
+          kb: kb,
+          blocklist: blocklist,
+        );
+        final ready = [
+          for (final p in plan)
+            if (!p.excluded) p.chunk,
+        ];
+        return (
+          plan: plan,
+          ready: ready,
+          requests: embedBatches(
+            ready,
+            chars: (c) => c.text.length + title.length,
+            kb: kb,
+            maxTexts: maxEmbedTexts,
+          ).length,
+        );
+      });
+      plan = planned.plan;
+      ready = planned.ready;
+      requests = planned.requests;
+    } catch (error) {
+      Logger().error('document not split: ${error.runtimeType}');
+      _saving = false;
+      if (mounted) _say(l10n.saveFailed);
+      return;
+    }
+    if (plan.isEmpty) {
+      _saving = false;
+      return _say(l10n.libraryNeedText);
+    }
     try {
       final id = await controller.add(
         fields,

@@ -75,7 +75,12 @@ Future<void> showAddSheet(BuildContext context, WidgetRef ref) async {
   try {
     final picked = await ref.read(filePickerProvider)(params);
     if (picked == null) return;
-    final content = await readPicked(picked, params, ref.read(pdfTextProvider));
+    final content = await readPicked(
+      picked,
+      params,
+      ref.read(pdfTextProvider),
+      ref.read(offloadProvider),
+    );
     await router.push('/library/add', extra: content);
   } on FileReadException catch (error) {
     say(switch (error.problem) {

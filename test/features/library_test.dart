@@ -124,6 +124,9 @@ class _SlowStore extends LibraryStore {
   }
 }
 
+// A widget test cannot wait for another isolate: the work runs in place.
+Future<R> inPlace<R>(R Function() work) async => work();
+
 void main() {
   late AppDatabase db;
   late LibraryStore store;
@@ -598,6 +601,7 @@ void main() {
           builtinListingProvider.overrideWith((ref) async => builtin),
           if (slow != null) libraryStoreProvider.overrideWith((ref) => slow),
           filePickerProvider.overrideWithValue((_) async => picked),
+          offloadProvider.overrideWithValue(inPlace),
           pdfTextProvider.overrideWithValue((_, _) async => pages ?? []),
         ],
         child: const SobatBebekApp(),
@@ -735,6 +739,7 @@ void main() {
           (name: name, bytes: Uint8List.fromList(bytes)),
           libraryParams(),
           (_, _) async => [],
+          inPlace,
         );
       } on FileReadException catch (error) {
         return error.problem;

@@ -46,6 +46,7 @@ Future<FileContent> readPicked(
   PickedFile picked,
   LibraryParams params,
   PdfTextReader pdf,
+  Offload offload,
 ) async {
   final bytes = picked.bytes;
   if (bytes == null) throw const FileReadException(FileProblem.tooBig);
@@ -83,12 +84,13 @@ Future<FileContent> readPicked(
           skipped: skipped,
         );
       case 'docx':
+        final max = params.maxTextRunes;
         return done(
           KbOrigin.docx,
-          docxText(bytes, maxRunes: params.maxTextRunes),
+          await offload(() => docxText(bytes, maxRunes: max)),
         );
       case 'txt':
-        return done(KbOrigin.txt, txtText(bytes));
+        return done(KbOrigin.txt, await offload(() => txtText(bytes)));
     }
   } on PdfReadException catch (error) {
     throw FileReadException(switch (error.problem) {

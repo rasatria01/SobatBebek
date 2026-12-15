@@ -15,6 +15,15 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../core/logger.dart';
 import '../../domain/kb/library.dart';
 
+/// Runs [work] away from the screen's isolate, so that reading, splitting and
+/// scanning a large document does not stop the screen. Tests run it in place.
+typedef Offload = Future<R> Function<R>(R Function() work);
+
+final offloadProvider = Provider<Offload>(
+  (ref) =>
+      <R>(work) => Isolate.run(work),
+);
+
 /// A chosen file; [bytes] is null when it is too large to read.
 typedef PickedFile = ({String name, Uint8List? bytes});
 
