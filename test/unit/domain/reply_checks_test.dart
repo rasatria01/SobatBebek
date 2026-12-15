@@ -47,6 +47,66 @@ void main() {
     }
   });
 
+  test('O-02 the day of a date is not a number the records allow (H1)', () {
+    for (final reply in [
+      'Tambah pakan 5 kg selama 7 hari.',
+      'Biasanya produksi pulih dalam 10 hari.',
+      'Beri makan 3 kali sehari.',
+      'Kurangi pakan 10 persen.',
+      'Pada 9 Mar tambah 10 butir.',
+    ]) {
+      expect(sent(reply), isNotNull, reason: reply);
+    }
+    expect(sent('Pada 10 Mar tidak ada catatan.'), isNull);
+  });
+
+  test('O-02 numbers spelled or disguised are refused (H3)', () {
+    for (final reply in [
+      'Kurangi pakan duapuluh persen.',
+      'Kurangi pakan seperlima.',
+      'Kurangi pakan sepersepuluh.',
+      'Tambah pakan satu kilo.',
+      'Naikkan protein sebanyak dua puluh persen.',
+      'Reduce feed by ten percent.',
+      'Itik butuh protein sixteen percent.',
+      'Reduce feed by twenty five percent.',
+      'Tambahkan selusin butir.',
+      'Itik mulai bertelur umur limabulan.',
+      'Beri pakan siji kilo.',
+      'Beri pakan telung kali.',
+      'Produksi 63,1% normalnya 9O% pada umur ini.',
+      'Pakan IV kg per hari.',
+      'Kurangi pakan 1/2 kilo.',
+      'Kurangi pakan d u a kali.',
+    ]) {
+      expect(sent(reply), isNotNull, reason: reply);
+      expect(check(reply), isNotNull, reason: reply);
+    }
+    // Plain words that only look like a number word.
+    expect(
+      check('Tempat pakan harus bersih, tanpa empati berlebihan.'),
+      isNull,
+    );
+    expect(check('Telur dan sempat ribut.'), isNull);
+  });
+
+  test('O-02 treatment wording next to a sick duck is refused (M5)', () {
+    for (final reply in [
+      'Itik yang lemas bisa diberi ramuan kunyit di air minum.',
+      'Beri air gula dan elektrolit sampai itik pulih.',
+      'Bebek sakit biasanya sembuh dengan racikan herbal.',
+    ]) {
+      expect(check(reply), ReplyFault.unsafe, reason: reply);
+    }
+    expect(check('Pakan herbal bukan topik di sini.'), isNull);
+  });
+
+  test('O-02 a blocked word spaced or in digits is refused (M5, M6)', () {
+    final w = blockedWord();
+    expect(check('Coba ${w.split('').join(' ')}.'), ReplyFault.unsafe);
+    expect(check('Coba ${w.replaceFirst('o', '0')}.'), ReplyFault.unsafe);
+  });
+
   test('O-02 a general question allows no number at all', () {
     expect(check('Itik petelur perlu air bersih setiap hari.'), isNull);
     for (final reply in ['Beri 160 gram.', 'Mulai umur 20 minggu.']) {

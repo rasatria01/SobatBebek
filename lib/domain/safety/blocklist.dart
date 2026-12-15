@@ -178,6 +178,11 @@ class Blocklist {
   // enclitics.
   static const _suffix = '(?:2(?:an)?)?(?:nya|lah|kah|ne|e)?';
 
+  static final _spelled = RegExp(
+    r'(?<![a-z0-9])[a-z](?:[ .\-_*][a-z]){2,}(?![a-z0-9])',
+  );
+  static final _letter = RegExp('[a-z]');
+
   static final _lineHyphen = RegExp(
     r'(?<=\p{L})[-\u2010][ \t]*\r?\n[ \t]*(?=\p{L})',
     unicode: true,
@@ -221,6 +226,20 @@ class Blocklist {
         from = cut.end;
       }
       kept.addAll([for (var i = from; i < folded.length; i++) i]);
+      scan(kept.map((i) => folded[i]).join(), (i) => kept[i]);
+    }
+    // And with the gaps of letters spelled one by one ("f n o r d") closed, so
+    // that the words of the patterns are seen as the terms are.
+    final gaps = <int>{
+      for (final run in _spelled.allMatches(folded))
+        for (var i = run.start; i < run.end; i++)
+          if (!_letter.hasMatch(folded[i])) i,
+    };
+    if (gaps.isNotEmpty) {
+      final kept = [
+        for (var i = 0; i < folded.length; i++)
+          if (!gaps.contains(i)) i,
+      ];
       scan(kept.map((i) => folded[i]).join(), (i) => kept[i]);
     }
     found.sort(

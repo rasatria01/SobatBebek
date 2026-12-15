@@ -215,7 +215,7 @@ void main() {
         .where((e) => e.kind == extractionKind)
         .single;
     expect(audit.refId, message.id);
-    expect(audit.paramVersion, 'extract:1,redflags:3');
+    expect(audit.paramVersion, 'extract:1,redflags:4');
     expect(audit.model, shippedLlmParams().flashLiteModel);
     expect(await db.caseDao.all(), isEmpty);
   });
