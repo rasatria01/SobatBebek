@@ -71,8 +71,15 @@ void main() {
     );
   });
 
-  test('R3 D-6 Waspada and no status have no sentence', () {
-    expect(statusAdvice(status: CohortStatus.waspada), isNull);
+  test('R3 D-6 Waspada only says to watch the coming days, no cause', () {
+    final advice = statusAdvice(
+      status: CohortStatus.waspada,
+      leading: assessment(),
+    )!;
+    expect((advice.kind, advice.cause), (StatusAdviceKind.watch, null));
+  });
+
+  test('R3 D-6 no status has no sentence', () {
     expect(statusAdvice(status: null), isNull);
   });
 }

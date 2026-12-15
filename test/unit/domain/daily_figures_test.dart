@@ -81,44 +81,27 @@ void main() {
       (date: d(1), hdp7: 80.0),
       (date: d(2), hdp7: null),
       (date: d(3), hdp7: 74.3),
-      (date: d(5), hdp7: 61.2),
+      (date: d(9), hdp7: 70.0),
+      (date: d(10), hdp7: 61.2),
     ];
 
-    test('the value of the recorded day before the last record', () {
+    test('the value of exactly one week before the card day', () {
+      expect(previousHdp7(asOf: d(10), hdp7: hdp7), 74.3);
+      expect(previousHdp7(asOf: d(8), hdp7: hdp7), 80.0);
+    });
+
+    test('card figure minus previous is the indicator drop', () {
+      // dHdp7 = hdp7 - result[i - 7].hdp7: the same day, the same value.
       expect(
-        previousHdp7(
-          lastRecord: d(5),
-          recorded: [d(1), d(3), d(5)],
-          hdp7: hdp7,
-        ),
-        74.3,
+        61.2 - previousHdp7(asOf: d(10), hdp7: hdp7)!,
+        closeTo(-13.1, 1e-9),
       );
     });
 
-    test('a day without a record is skipped over', () {
-      // 4 March has no record, so the previous one is 3 March.
-      expect(
-        previousHdp7(lastRecord: d(5), recorded: [d(3), d(5)], hdp7: hdp7),
-        74.3,
-      );
-    });
-
-    test('the first record has no previous day', () {
-      expect(
-        previousHdp7(lastRecord: d(1), recorded: [d(1)], hdp7: hdp7),
-        isNull,
-      );
-    });
-
-    test('a previous day without a value stays blank, no other is used', () {
-      expect(
-        previousHdp7(
-          lastRecord: d(3),
-          recorded: [d(1), d(2), d(3)],
-          hdp7: hdp7,
-        ),
-        isNull,
-      );
+    test('blank when the week-earlier day is missing or has no value', () {
+      expect(previousHdp7(asOf: d(9), hdp7: hdp7), isNull);
+      expect(previousHdp7(asOf: d(5), hdp7: hdp7), isNull);
+      expect(previousHdp7(asOf: d(1), hdp7: hdp7), isNull);
     });
   });
 }
