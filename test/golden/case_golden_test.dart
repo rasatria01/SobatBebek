@@ -28,6 +28,7 @@ void main() {
     );
     addTearDown(seed.db.close);
     await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navFlocks);
     await tapText(tester, entry);
   }
 

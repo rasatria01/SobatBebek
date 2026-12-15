@@ -25,6 +25,7 @@ import '../../domain/safety/blocklist.dart';
 import '../../l10n/app_localizations.dart';
 import '../../weather/weather_http.dart';
 import '../../weather/weather_service.dart' as weather;
+import '../cage/providers.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = openAppDatabase();
@@ -114,6 +115,22 @@ final dailyRunnerProvider = FutureProvider<DailyRunner>((ref) async {
 final cohortsProvider = FutureProvider.autoDispose<List<CohortSummary>>(
   (ref) async => (await ref.watch(recordStoreProvider.future)).summaries(),
 );
+
+/// The stored records of one day that hold something, by batch.
+typedef DayRecords = Map<String, DailyRecord>;
+
+final recordsOnProvider = FutureProvider.autoDispose
+    .family<DayRecords, DateTime>((ref, date) async {
+      final db = ref.watch(databaseProvider);
+      // Read again whenever the kandang screens are: after any write.
+      final data = await ref.watch(cageDataProvider.future);
+      final records = <String, DailyRecord>{};
+      for (final id in data.cohorts.keys) {
+        final r = await db.dailyRecordDao.forDay(id, date);
+        if (r != null && hasDayData(r)) records[id] = r;
+      }
+      return records;
+    });
 
 final breedsProvider = FutureProvider.autoDispose<Map<String, String>>(
   (ref) async => (await ref.watch(recordStoreProvider.future)).breeds(),

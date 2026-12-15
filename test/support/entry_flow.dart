@@ -22,8 +22,10 @@ Future<void> runEntryFlow(
   await tapText(tester, l10n.farmStart);
   await waitFor(tester, find.text(l10n.cohortsEmpty));
 
+  await openTab(tester, l10n.navFlocks);
   for (final (i, name) in _names.indexed) {
-    await tapText(tester, l10n.cohortNew);
+    await tester.tap(find.byTooltip(l10n.cohortAdd));
+    await tester.pumpAndSettle();
     await waitFor(tester, field(l10n.cohortName));
     await type(tester, l10n.cohortName, name);
     await type(tester, l10n.startCount, '100');
@@ -61,8 +63,12 @@ Future<void> runEntryFlow(
     );
   }
 
+  await openTab(tester, l10n.navDaily);
   for (final (i, name) in _names.indexed) {
-    await tapText(tester, name);
+    final row = find.textContaining(name);
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
     await waitFor(tester, find.text(l10n.liveAtStart(99)));
     expect(textOf(tester, l10n.feedKg), '16,5');
     await type(tester, l10n.eggsWhole, '${61 + i}');
@@ -70,7 +76,7 @@ Future<void> runEntryFlow(
     await type(tester, l10n.deaths, '0');
     await tapText(tester, l10n.save);
     await waitFor(tester, field(l10n.eggsWhole), 0);
-    await waitFor(tester, find.textContaining(l10n.recordedToday), i + 1);
+    await waitFor(tester, find.text(l10n.dailyDone), i + 1);
   }
 
   for (final (i, c) in (await db.cohortDao.all()).indexed) {

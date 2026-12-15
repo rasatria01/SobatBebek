@@ -22,8 +22,6 @@ void main() {
     store = await newFarm(db, diskParams());
     cohort = await newCohort(store, name: 'Kelompok Uji');
     await pumpRecordApp(tester, db, params: diskParams());
-    await waitFor(tester, find.byTooltip(l10n.cagesTitle));
-    await tester.tap(find.byTooltip(l10n.cagesTitle));
     await waitFor(tester, find.text(l10n.cagesEmpty));
   }
 
@@ -36,7 +34,8 @@ void main() {
     store = await newFarm(db, diskParams());
     cohort = await newCohort(store, name: 'Kelompok Uji');
     await pumpRecordApp(tester, db, params: diskParams());
-    await waitFor(tester, find.text(l10n.unplacedShort));
+    final unplaced = find.text(l10n.unplacedTitle('Kelompok Uji'));
+    await waitFor(tester, unplaced);
 
     await tapText(tester, l10n.placeAction);
     await waitFor(tester, find.text(l10n.placeNewCage));
@@ -48,7 +47,7 @@ void main() {
     await waitFor(tester, find.text(l10n.placeDone));
     await tapText(tester, l10n.save);
     await waitFor(tester, find.textContaining('Petak 1'));
-    expect(find.text(l10n.unplacedShort), findsNothing);
+    expect(unplaced, findsNothing);
 
     await store.cages.add((
       name: 'Petak 2',
@@ -57,7 +56,6 @@ void main() {
       type: null,
       note: null,
     ));
-    await tester.tap(find.byTooltip(l10n.cagesTitle));
     await waitFor(tester, find.text('Petak 1'));
     await tapText(tester, 'Petak 1');
     await waitFor(tester, find.text(l10n.cageContents));
@@ -98,8 +96,7 @@ void main() {
       ),
     );
     await pumpRecordApp(tester, db, params: diskParams());
-    await tester.tap(find.byTooltip(l10n.cohortDetails));
-    await tester.pumpAndSettle();
+    await openBatch(tester, 'Kelompok Uji');
     await tapText(tester, l10n.eventNew);
     await waitFor(tester, find.text(l10n.eventVaccination));
     expect(find.text(l10n.eventBirdsAdded), findsNothing);
@@ -145,7 +142,8 @@ void main() {
       );
     }
     await pumpRecordApp(tester, db, params: diskParams());
-    await tapText(tester, 'Kelompok Uji');
+    await openTab(tester, l10n.navDaily);
+    await tester.tap(find.textContaining('Kelompok Uji'));
     await waitFor(tester, find.text(l10n.birdsAddedField));
   }
 

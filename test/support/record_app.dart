@@ -183,6 +183,23 @@ Future<void> pumpRecordApp(
   await tester.pumpAndSettle();
 }
 
+/// Shows the main screen named [label] in the bottom bar.
+Future<void> openTab(WidgetTester tester, String label) async {
+  final tab = find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.text(label),
+  );
+  await waitFor(tester, tab);
+  await tester.tap(tab);
+  await tester.pumpAndSettle();
+}
+
+/// The batch screen of [name], from the list of batches.
+Future<void> openBatch(WidgetTester tester, [String name = 'Kandang A']) async {
+  await openTab(tester, l10n.navFlocks);
+  await tapText(tester, name);
+}
+
 /// A 360 x 800 dp screen, for host tests.
 void usePhone(WidgetTester tester) {
   tester.view.physicalSize = const Size(360, 800);

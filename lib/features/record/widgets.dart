@@ -51,6 +51,10 @@ class CountField extends StatelessWidget {
   );
 }
 
+/// 12.0 as "12", 12.5 as "12,5".
+String formatKg(double kg) =>
+    (kg == kg.roundToDouble() ? '${kg.round()}' : '$kg').replaceAll('.', ',');
+
 /// Empty is null (unobserved), never 0.
 int? parseCount(String text) => int.tryParse(text.trim());
 

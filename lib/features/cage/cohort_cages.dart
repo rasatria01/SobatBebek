@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/list_row.dart';
+import '../../app/widgets/section_card.dart';
 import '../../l10n/app_localizations.dart';
 import 'cage_view.dart';
 import 'providers.dart';
@@ -18,40 +20,31 @@ class CohortCages extends ConsumerWidget {
     final data = ref.watch(cageDataProvider).value;
     if (data == null) return const SizedBox.shrink();
     if (unplacedCohorts(data).any((c) => c.summary.cohort.id == cohortId)) {
-      return Card(
-        margin: const EdgeInsets.only(top: 12),
-        child: ListTile(
-          title: Text(l10n.unplacedShort),
-          subtitle: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => context.push('/cohorts/$cohortId/place'),
-              child: Text(l10n.placeAction),
-            ),
+      return SectionCard(
+        title: l10n.unplacedShort,
+        children: [
+          OutlinedButton(
+            onPressed: () => context.push('/cohorts/$cohortId/place'),
+            child: Text(l10n.placeAction),
           ),
-        ),
+        ],
       );
     }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
         // The state of a kandang is not shown here, so no vet flags are read.
         for (final v in cageViews(data, const VetFlags()))
           if (v.stay?.cohortId == cohortId)
-            Card(
-              margin: const EdgeInsets.only(top: 12),
-              child: ListTile(
-                leading: const Icon(Icons.home_work_outlined),
-                title: Text(v.cage.name),
-                subtitle: Text(
-                  [
-                    l10n.birdCountValue(v.birds),
-                    if (v.cage.capacity case final c?)
-                      l10n.cageShortCapacity(c),
-                  ].join(' · '),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/kandang/${v.cage.id}'),
-              ),
+            ListRow(
+              leading: Icons.home_work_outlined,
+              title: v.cage.name,
+              subtitle: [
+                l10n.birdCountValue(v.birds),
+                if (v.cage.capacity case final c?) l10n.cageShortCapacity(c),
+              ].join(' · '),
+              onTap: () => context.push('/kandang/${v.cage.id}'),
             ),
       ],
     );

@@ -67,6 +67,7 @@ void main() {
       params: caseParams(),
       notifications: phone,
     );
+    await openTab(tester, l10n.navFlocks);
     return seed.db;
   }
 
@@ -229,6 +230,7 @@ void main() {
       ),
     );
     await pumpRecordApp(tester, db, params: diskParams());
+    await openTab(tester, l10n.navFlocks);
     await tapText(tester, l10n.caseStatusOpen);
     // The stored evidence is unreadable: still never a bare failure.
     expect(find.text(l10n.caseNotOpened), findsOneWidget);
@@ -244,6 +246,7 @@ void main() {
     addTearDown(seed.db.close);
     final db = seed.db;
     await pumpRecordApp(tester, db, params: diskParams());
+    await openTab(tester, l10n.navFlocks);
     await tapText(tester, l10n.caseStatusOpen);
     expect(find.text(l10n.caseNotJudged), findsOneWidget);
 
@@ -299,8 +302,7 @@ void main() {
 
   testWidgets('R3 the cohort screen lists its cases', (tester) async {
     await start(tester, switched: true);
-    await tester.tap(find.byTooltip(l10n.cohortDetails));
-    await tester.pumpAndSettle();
+    await tapText(tester, 'Kandang A');
     expect(find.text(l10n.casesTitle), findsOneWidget);
     await tapText(tester, l10n.caseStatusRecommended);
     expect(find.text(l10n.caseCauseTitle), findsOneWidget);
@@ -350,8 +352,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.tap(find.byTooltip(l10n.cohortDetails));
-    await tester.pumpAndSettle();
+    await tapText(tester, 'Kandang A');
     await tester.ensureVisible(find.text(l10n.caseStatusRecommended));
     expect(
       tester.getTopLeft(find.text(l10n.caseStatusReferred)).dy,
@@ -365,6 +366,7 @@ void main() {
     addTearDown(seed.db.close);
     await seed.store.closeCohort(seed.cohort);
     await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navFlocks);
     await tapText(tester, l10n.caseStatusReferred);
     expect(find.text(l10n.referralMessage), findsOneWidget);
   });
@@ -450,6 +452,7 @@ void main() {
     final seed = await seedCase(deaths: 5, name: 'Kandang ${blockedWord()}');
     addTearDown(seed.db.close);
     await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navFlocks);
     await tapText(tester, l10n.caseStatusReferred);
     expect(
       find.textContaining('${l10n.caseCohortFallback} · '),
@@ -466,9 +469,9 @@ void main() {
     addTearDown(seed.db.close);
     await seed.db.customStatement("UPDATE cases SET status = 'zzz'");
     await pumpRecordApp(tester, seed.db, params: caseParams());
+    await openTab(tester, l10n.navFlocks);
     expect(find.text(l10n.casesNotOpened), findsOneWidget);
-    await tester.tap(find.byTooltip(l10n.cohortDetails));
-    await tester.pumpAndSettle();
+    await tapText(tester, 'Kandang A');
     expect(find.text(l10n.casesNotOpened), findsOneWidget);
   });
 

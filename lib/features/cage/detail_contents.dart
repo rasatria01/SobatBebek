@@ -2,10 +2,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/fact_grid.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/section_title.dart';
 import '../../domain/cage/rules.dart';
 import '../../l10n/app_localizations.dart';
 import 'cage_view.dart';
-import 'fact_list.dart';
 import 'labels.dart';
 
 class CageContents extends StatelessWidget {
@@ -22,10 +24,11 @@ class CageContents extends StatelessWidget {
     final density = birdsPerM2(view.birds, cage.areaM2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
         SectionTitle(l10n.cageContents),
         _Batch(view),
-        FactList([
+        FactGrid([
           (
             l10n.cageLabelArea,
             switch (cage.areaM2) {
@@ -55,22 +58,17 @@ class CageContents extends StatelessWidget {
           ),
         ]),
         if (cage.note case final note?) Text(note),
-        if (view.sick) ...[
-          const SizedBox(height: 12),
-          Card(
-            margin: EdgeInsets.zero,
+        if (view.sick)
+          SectionCard(
             color: colors.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
+            children: [
+              Text(
                 l10n.cageVetBody,
                 style: TextStyle(color: colors.onErrorContainer),
               ),
-            ),
+            ],
           ),
-        ],
-        const SizedBox(height: 12),
-        FilledButton.tonalIcon(
+        FilledButton.icon(
           onPressed: view.birds == 0
               ? null
               : () => context.push('/kandang/${cage.id}/move'),
@@ -97,6 +95,7 @@ class _Batch extends StatelessWidget {
     final capacity = view.cage.capacity;
     final fill = fillFraction(view.birds, capacity);
     final spread = view.cagesOfCohort > 1;
+    final colors = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
@@ -107,11 +106,32 @@ class _Batch extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(batch.name, style: Theme.of(context).textTheme.titleSmall),
-              Text(switch (cohort.summary.ageWk) {
-                null => l10n.flockArrived(arrived),
-                final weeks => l10n.flockArrivedAge(arrived, weeks),
-              }),
+              Row(
+                spacing: 12,
+                children: [
+                  CircleAvatar(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    child: const Icon(Icons.egg_alt, size: 22),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          batch.name,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(switch (cohort.summary.ageWk) {
+                          null => l10n.flockArrived(arrived),
+                          final weeks => l10n.flockArrivedAge(arrived, weeks),
+                        }),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
                 spread
@@ -126,6 +146,7 @@ class _Batch extends StatelessWidget {
                 LinearProgressIndicator(
                   value: fill,
                   minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
                   semanticsLabel: l10n.cageFilled((fill * 100).round()),
                 ),
               ],

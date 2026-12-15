@@ -2,6 +2,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
 import '../../data/cage_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'labels.dart';
@@ -14,28 +15,25 @@ class UnplacedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onTertiaryContainer;
     final c = cohort.summary.cohort;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: ListTile(
-        leading: const Icon(Icons.home_work_outlined),
-        title: Text(l10n.unplacedTitle(c.name)),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.unplacedArrived(
-                c.startCount,
-                shortDate(context, c.arrivalDate),
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.push('/cohorts/${c.id}/place'),
-              child: Text(l10n.placeAction),
-            ),
-          ],
+    return SectionCard(
+      color: theme.colorScheme.tertiaryContainer,
+      children: [
+        Text(
+          l10n.unplacedTitle(c.name),
+          style: theme.textTheme.titleSmall?.copyWith(color: ink),
         ),
-      ),
+        Text(
+          l10n.unplacedArrived(c.startCount, shortDate(context, c.arrivalDate)),
+          style: theme.textTheme.bodyMedium?.copyWith(color: ink),
+        ),
+        FilledButton(
+          onPressed: () => context.push('/cohorts/${c.id}/place'),
+          child: Text(l10n.placeAction),
+        ),
+      ],
     );
   }
 }

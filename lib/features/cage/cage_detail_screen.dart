@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../app/widgets/vet_card.dart';
+import '../../l10n/app_localizations.dart';
 import 'cage_view.dart';
 import 'delete_cage.dart';
 import 'detail_contents.dart';
@@ -30,8 +32,8 @@ class CageDetailScreen extends ConsumerWidget {
         if (view == null) return Scaffold(appBar: AppBar());
         final occupied = view.cohort != null;
         return Scaffold(
-          appBar: AppBar(
-            title: Text(view.cage.name),
+          appBar: ScreenHeader(
+            view.cage.name,
             actions: [
               IconButton(
                 tooltip: l10n.cageEdit,
@@ -45,8 +47,7 @@ class CageDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
+          body: ScreenBody(
             children: [
               if (flags.unreadable) VetCard([l10n.casesNotOpened]),
               if (occupied) ...[
@@ -55,13 +56,12 @@ class CageDetailScreen extends ConsumerWidget {
               ] else
                 CageEmpty(view, data),
               CageHistory(view, data),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => context.push('/chat'),
-                icon: const Icon(Icons.chat),
-                label: Text(occupied ? l10n.cageAsk : l10n.cageAskAny),
-              ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => context.push('/chat'),
+            icon: const Icon(Icons.chat),
+            label: Text(occupied ? l10n.cageAsk : l10n.cageAskAny),
           ),
         );
       });

@@ -14,9 +14,12 @@ import 'providers.dart';
 import 'widgets.dart';
 
 class DayScreen extends ConsumerStatefulWidget {
-  const DayScreen(this.cohortId, {super.key});
+  const DayScreen(this.cohortId, {super.key, this.initialDate});
 
   final String cohortId;
+
+  /// The day picked on the daily list; today when null.
+  final DateTime? initialDate;
 
   @override
   ConsumerState<DayScreen> createState() => _DayScreenState();
@@ -25,7 +28,7 @@ class DayScreen extends ConsumerStatefulWidget {
 class _DayScreenState extends ConsumerState<DayScreen> {
   /// Today when the screen opens, then only what the farmer picks: midnight
   /// must not swap the form under typed values.
-  DateTime? _date;
+  late DateTime? _date = widget.initialDate;
 
   @override
   Widget build(BuildContext context) =>
@@ -43,10 +46,6 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         );
       });
 }
-
-/// 12.0 as "12", 12.5 as "12,5".
-String _formatKg(double kg) =>
-    (kg == kg.roundToDouble() ? '${kg.round()}' : '$kg').replaceAll('.', ',');
 
 /// Null for empty; NaN for text that is not a number.
 double? _parseKg(String text) {
@@ -75,7 +74,7 @@ class _DayFormState extends ConsumerState<_DayForm> {
   late final _cracked = _count(_record?.eggsCracked);
   late final _feed = TextEditingController(
     text: switch (_record?.feedKg ?? _prefill) {
-      final kg? => _formatKg(kg),
+      final kg? => formatKg(kg),
       null => '',
     },
   );

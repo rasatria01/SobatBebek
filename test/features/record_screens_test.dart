@@ -26,6 +26,7 @@ void main() {
   Future<void> start(WidgetTester tester) async {
     usePhone(tester);
     await pumpRecordApp(tester, db, params: diskParams());
+    await openTab(tester, l10n.navDaily);
   }
 
   Future<DailyRecord?> todays() => db.dailyRecordDao.forDay(a, today);
@@ -112,7 +113,8 @@ void main() {
 
       final r = (await todays())!;
       expect((r.added, r.feedKg, r.flags), (20, 16.5, '[]'));
-      expect(find.textContaining(l10n.liveBirds(120)), findsOneWidget);
+      await openTab(tester, l10n.navFlocks);
+      expect(find.textContaining(l10n.birdCountValue(120)), findsWidgets);
     });
 
     testWidgets('an untouched prefill alone is not saved', (tester) async {
@@ -269,7 +271,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.cohortNew), findsOneWidget);
+      expect(find.text(l10n.dailyTitle), findsOneWidget);
     });
 
     testWidgets('back asks before discarding them', (tester) async {
@@ -284,7 +286,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tapText(tester, l10n.discard);
-      expect(find.text(l10n.cohortNew), findsOneWidget);
+      expect(find.text(l10n.dailyTitle), findsOneWidget);
       expect(await db.dailyRecordDao.all(), isEmpty);
     });
   });
@@ -334,10 +336,7 @@ void main() {
   });
 
   group('P1 D-01 D-03 cohorts and events', () {
-    Future<void> openCohort(WidgetTester tester) async {
-      await tester.tap(find.byTooltip(l10n.cohortDetails).first);
-      await tester.pumpAndSettle();
-    }
+    Future<void> openCohort(WidgetTester tester) => openBatch(tester);
 
     Future<void> openEvent(WidgetTester tester) async {
       await openCohort(tester);
