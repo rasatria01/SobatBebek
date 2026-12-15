@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "note": "O-05 outcome checks and K4 learning counts (as version 1), plus T5-01 proposals: when a pair of action and cause has enough checked outcomes, the app may suggest a new delta_h for it. Only the farmer's approval changes anything. The list of numbers that may be suggested is a safety list: no red-flag, referral, blocklist, prompt or model value is on it, and the code refuses a path that is not a delta_h of an action other than A4 and a cause other than C4.",
+  "prior_strength": { "v": 10, "source": "system design: prior strength of 10 cases" },
+  "even_odds_delta_h": { "v": 2, "source": "PLACEHOLDER: the design starts the counts from the elicited delta_h but gives no way to turn points into a chance of success; a delta_h of this many points starts at one half, none starts at zero" },
+  "outcome_wait_days": { "v": 7, "source": "PLACEHOLDER: the design does not say how long a check waits for missing records before it is kept as unknown" },
+  "proposals": {
+    "min_cases": { "v": 10, "source": "system design K4: suggested changes after at least 10 closed outcomes; applied here to each pair separately" },
+    "likely_from": { "v": 0.5, "source": "PLACEHOLDER: a case counts for a cause, and is counted aloud to the farmer, when that cause had at least this chance at the decision" },
+    "min_change_points": { "v": 1, "source": "PLACEHOLDER: the least difference in points from the value in use that is worth a suggestion" },
+    "max_step_points": { "v": 2, "source": "PLACEHOLDER: the most one approval moves a number, in points; a larger difference is reached in steps, each needing new cases" },
+    "reshow_after_cases": { "v": 3, "source": "PLACEHOLDER: a suggestion the farmer approved, declined or took back is not shown again until this many more cases back the pair" },
+    "tunable": {
+      "v": ["delta_h.a1.c1", "delta_h.a2.c3", "delta_h.a3.c2"],
+      "source": "PLACEHOLDER: gains of the three actions that change feed, stress and old feed. Not A4 (vet), not A5 (culling) and not A6 (waiting), whose gains weigh against going to a vet or against care"
+    }
+  }
+}

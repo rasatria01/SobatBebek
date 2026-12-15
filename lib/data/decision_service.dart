@@ -22,6 +22,7 @@ import '../domain/orchestrator/case_pipeline.dart';
 import '../domain/orchestrator/planner.dart';
 import '../domain/reasoning/catalog.dart';
 import '../domain/reasoning/learning.dart';
+import '../domain/reasoning/proposals.dart';
 import '../domain/record_types.dart';
 import '../domain/safety/blocklist.dart';
 import 'case_service.dart';
@@ -277,6 +278,40 @@ class DecisionService {
         }),
       );
     }
+  }
+
+  /// The closed outcomes the counts took in (T5-01): an accepted plan with a known
+  /// result that did not run with another one, as [_check] judged it. A decision
+  /// whose parameters are gone is logged and left out.
+  Future<List<CountedOutcome>> countedOutcomes() async {
+    final outcomes = await _db.outcomeDao.all();
+    final found = <CountedOutcome>[];
+    for (final decision in await _db.decisionDao.all()) {
+      final action = decision.actionId;
+      final known = outcomes
+          .where((o) => o.decisionId == decision.id && o.recovered != null)
+          .firstOrNull;
+      if (decision.choice != DecisionChoice.accept ||
+          action == null ||
+          known == null) {
+        continue;
+      }
+      try {
+        final row = await _db.caseDao.byId(decision.caseId);
+        final posterior = row?.posteriorJson;
+        if (row == null || posterior == null) continue;
+        final last = (await _checks(decision, await _plan(row))).last.date;
+        if (await _overlaps(decision, row, last)) continue;
+        found.add((
+          action: action,
+          causes: assessmentFromJson(jsonDecode(posterior)).causes,
+          recovered: known.recovered!,
+        ));
+      } catch (error, stack) {
+        _log.error('outcome not read', error, stack);
+      }
+    }
+    return found;
   }
 
   /// Whether another accepted decision of the cohort ran at some time between

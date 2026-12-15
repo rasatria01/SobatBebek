@@ -15,6 +15,7 @@ import '../../domain/reasoning/param_edit.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/widgets.dart';
 import 'labels.dart';
+import 'proposals_providers.dart';
 import 'providers.dart';
 
 class ExpertScreen extends ConsumerWidget {
@@ -44,6 +45,15 @@ class ExpertScreen extends ConsumerWidget {
               },
               onTap: () => context.push('/expert/values/${kind.code}'),
             ),
+          ListRow(
+            leading: Icons.lightbulb_outline,
+            title: l10n.proposalsRow,
+            subtitle: switch (ref.watch(proposalsProvider).value?.open.length) {
+              null || 0 => null,
+              final n => l10n.proposalsWaiting(n),
+            },
+            onTap: () => context.push('/expert/proposals'),
+          ),
           ListRow(
             leading: Icons.history,
             title: l10n.expertHistory,

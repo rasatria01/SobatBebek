@@ -18,6 +18,7 @@ import '../features/dashboard/dashboard_screen.dart';
 import '../features/decisions/decision_screen.dart';
 import '../features/expert_settings/edit_screen.dart';
 import '../features/expert_settings/expert_screen.dart';
+import '../features/expert_settings/proposals_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/library/add_document_screen.dart';
 import '../features/library/builtin_screen.dart';
@@ -79,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'history',
                 builder: (context, state) => const ExpertHistoryScreen(),
+              ),
+              GoRoute(
+                path: 'proposals',
+                builder: (context, state) => const ProposalsScreen(),
               ),
               GoRoute(
                 path: 'values/:kind',

@@ -226,6 +226,7 @@ void main() {
     expect(first.hdp7Before, closeTo(430 / 7, 1e-9));
     expect(first.hdp7After, closeTo(80, 1e-9));
     expect(await db.learningCountDao.all(), isEmpty);
+    expect(await service().countedOutcomes(), isEmpty);
 
     await live(37, 80);
     final last = (await outcomes()).last;
@@ -250,6 +251,11 @@ void main() {
       expect(c.alpha, closeTo(10 * v / (v + 2) + causes[c.causeId]!, 1e-9));
       expect(c.beta, closeTo(10 - 10 * v / (v + 2), 1e-9));
     }
+
+    // The same outcome is what T5-01 reads: the action, the posterior, the result.
+    final counted = (await service().countedOutcomes()).single;
+    expect((counted.action, counted.recovered), (action, true));
+    expect(counted.causes, causes);
 
     // Nothing is counted twice, and the closed case reads back.
     await run();
@@ -299,6 +305,7 @@ void main() {
       await live(37, 80);
       expect((await outcomes()).last.recovered, isTrue);
       expect(await db.learningCountDao.all(), isEmpty);
+      expect(await service().countedOutcomes(), isEmpty);
       expect((await only()).status, CaseStatus.closed);
     });
   }
@@ -447,6 +454,7 @@ void main() {
       final causes = assessmentFromJson(jsonDecode(row.posteriorJson!)).causes;
       final counts = await db.learningCountDao.all();
       expect(counts, counted == 0 ? isEmpty : hasLength(Cause.values.length));
+      expect(await service().countedOutcomes(), hasLength(counted));
       for (final c in counts) {
         expect(
           c.alpha + c.beta,
