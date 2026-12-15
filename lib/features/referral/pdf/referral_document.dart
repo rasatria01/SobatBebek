@@ -10,7 +10,6 @@ import '../../../data/database.dart';
 import '../../../data/record_store.dart';
 import '../../../domain/indicators/indicators.dart';
 import '../../../domain/orchestrator/case_pipeline.dart';
-import '../../../domain/orchestrator/planner.dart';
 import '../../../domain/reasoning/bn.dart';
 import '../../../domain/reasoning/referral.dart';
 import '../../../domain/reasoning/utility.dart';
@@ -20,76 +19,12 @@ import '../../../l10n/app_localizations.dart';
 import '../../case/case_text.dart';
 import '../../case/providers.dart' show caseDate;
 import '../../dashboard/trend_chart.dart' show decimal;
+import 'pdf_blocks.dart';
+
+export 'pdf_blocks.dart';
 
 // Layout, not parameters.
 const _chartDays = 60, _tableDays = 14, _causes = 3;
-
-sealed class PdfBlock {
-  const PdfBlock();
-
-  /// Everything this block writes, one line each.
-  Iterable<String> get lines;
-}
-
-class PdfHeading extends PdfBlock {
-  const PdfHeading(this.text, {this.title = false});
-
-  final String text;
-  final bool title;
-
-  @override
-  Iterable<String> get lines => [text];
-}
-
-class PdfText extends PdfBlock {
-  const PdfText(this.text);
-
-  final String text;
-
-  @override
-  Iterable<String> get lines => [text];
-}
-
-class PdfBullets extends PdfBlock {
-  const PdfBullets(this.items);
-
-  final List<String> items;
-
-  @override
-  Iterable<String> get lines => items;
-}
-
-class PdfTable extends PdfBlock {
-  const PdfTable(this.header, this.rows);
-
-  final List<String> header;
-  final List<List<String>> rows;
-
-  @override
-  Iterable<String> get lines => [
-    for (final row in [header, ...rows]) row.join(' '),
-  ];
-}
-
-/// One value a day; null is a gap, never 0 and never bridged.
-class PdfChart extends PdfBlock {
-  const PdfChart({
-    required this.values,
-    required this.maxY,
-    required this.yLabels,
-    required this.from,
-    required this.to,
-  });
-
-  final List<double?> values;
-  final double maxY;
-  final List<String> yLabels; // top first
-  final String from;
-  final String to;
-
-  @override
-  Iterable<String> get lines => [...yLabels, from, to];
-}
 
 class ReferralDocument {
   const ReferralDocument(this.blocks, {required this.ruleIds});
@@ -126,19 +61,6 @@ Future<ReferralDocument> referralDocument(
   }
   throw const ReferralTextBlocked();
 });
-
-/// A name the PDF may carry: it passes as in a warning and the built-in font,
-/// which is Latin-1, can draw it. [blocklist] null passes none.
-String? _name(String name, Blocklist? blocklist) =>
-    name.trim().isNotEmpty &&
-        name.runes.every(
-          (r) => r >= 0x20 && r <= 0x7e || r >= 0xa0 && r <= 0xff,
-        )
-    ? shownCohortName(name, blocklist)
-    : null;
-
-String _date(DateTime d) =>
-    '${'${d.day}'.padLeft(2, '0')}/${'${d.month}'.padLeft(2, '0')}/${d.year}';
 
 Future<ReferralDocument> _write(
   AppDatabase db,
@@ -197,9 +119,9 @@ Future<ReferralDocument> _write(
     for (final e in await records.events(cohort.id))
       if (!e.date.isBefore(from) && !e.date.isAfter(end))
         if (e.type == EventType.feedChangeSudden)
-          '${_date(e.date)}: ${l10n.eventFeedSudden}'
+          '${pdfDate(e.date)}: ${l10n.eventFeedSudden}'
         else if (e.type == EventType.feedChangeGradual)
-          '${_date(e.date)}: ${l10n.eventFeedGradual}',
+          '${pdfDate(e.date)}: ${l10n.eventFeedGradual}',
   ];
 
   String cell(num? v) => switch (v) {
@@ -215,26 +137,29 @@ Future<ReferralDocument> _write(
 
   final causes = assessment.causes.entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
-  final farmName = _name(farm.name, names);
+  final farmName = pdfName(farm.name, names);
 
   return ReferralDocument(ruleIds: referral.ruleIds, [
     PdfHeading(l10n.pdfTitle, title: true),
-    PdfText(l10n.pdfIntro(_date(today))),
+    PdfText(l10n.pdfIntro(pdfDate(today))),
     if (farmName != null) PdfText(l10n.pdfFarm(farmName)),
-    PdfText(l10n.pdfCohort(_name(cohort.name, names) ?? l10n.pdfNameOmitted)),
-    PdfText(l10n.pdfCaseDate(_date(caseDate(row)))),
-    PdfText(l10n.pdfArrival(_date(cohort.arrivalDate), cohort.startCount)),
+    PdfText(l10n.pdfCohort(pdfName(cohort.name, names) ?? l10n.pdfNameOmitted)),
+    PdfText(l10n.pdfCaseDate(pdfDate(caseDate(row)))),
+    PdfText(l10n.pdfArrival(pdfDate(cohort.arrivalDate), cohort.startCount)),
     PdfText(switch (now?.ageWk) {
       null => l10n.ageUnknown,
       final weeks when closed != null => l10n.pdfAgeClosed(
-        _date(closed),
+        pdfDate(closed),
         weeks,
       ),
       final weeks => l10n.pdfAge(weeks),
     }),
     PdfText(switch (now?.liveStart) {
       null => l10n.pdfLiveUnknown,
-      final live when closed != null => l10n.pdfLiveClosed(_date(closed), live),
+      final live when closed != null => l10n.pdfLiveClosed(
+        pdfDate(closed),
+        live,
+      ),
       final live => l10n.pdfLive(live),
     }),
 
@@ -271,8 +196,8 @@ Future<ReferralDocument> _write(
         yLabels: [
           for (var i = 4; i >= 0; i--) l10n.percent(decimal(maxY * i / 4)),
         ],
-        from: _date(from),
-        to: _date(end),
+        from: pdfDate(from),
+        to: pdfDate(end),
       ),
       PdfText(l10n.pdfGapNote),
     ],
@@ -292,7 +217,7 @@ Future<ReferralDocument> _write(
           if (end.subtract(Duration(days: i)) case final d
               when !d.isBefore(cohort.arrivalDate))
             [
-              _date(d),
+              pdfDate(d),
               cell(days[d]?.eggsWhole),
               cell(days[d]?.eggsCracked),
               cell(days[d]?.feedKg),

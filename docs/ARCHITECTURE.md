@@ -17,6 +17,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/domain/curve`, `reasoning` | Laying curve and early warning; causes, rules, ranking, referral |
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
 | `lib/domain/voice` | Voice note limits and transcript cleaning |
+| `lib/domain/report` | The weekly report: one week of figures per kelompok and for the farm |
 | `lib/domain/photo` | Photo limits and sign list, the blur, brightness and EXIF check, what a photo showed |
 | `lib/domain/orchestrator`, `safety` | Daily, case and question pipelines; the drug blocklist |
 | `lib/data` | Drift database, DAOs, services that run the pipelines, backup, import |
@@ -137,6 +138,29 @@ limits in `assets/params/transcribe_v1.json`.
   only signs of a sick duck (feed or eggshell signs wait for E8 links to the other causes); the sign list and the
   thresholds are drafts to be checked with a vet and real photos; the "send a photo of droppings" follow-up
   (VOI) is not wired; the referral PDF has no photos, as none are kept; not yet tried with a key.
+
+## Weekly report PDF (O-03, T4-03)
+
+- **Flow:** settings row "Laporan mingguan (PDF)" (next to backup; the dashboard is left alone, as its golden images cannot be remade here) -> `/report` shows the 7 days ending today (arrows go back by
+  weeks, never past today) and a share button. No LLM and no network; the PDF is made anew on every share, nothing is
+  stored; a share that was not dismissed writes one `weekly_report_share` audit entry (the hash of the text, as the
+  referral does), because the status sentence is advice of a kind.
+- **Layers:** `lib/domain/report/weekly_report.dart` is pure: from the records it recomputes the indicators
+  (`computeIndicators`), then per kelompok birds at start and end, deaths, eggs, hdp7 and the week before, mean daily
+  laying %, feed per bird, and a farm total that pools eggs and birds (`flockHdp` with a 7-day window), never a mean of
+  percentages. A missing value is null and written "belum dicatat"; a sum or mean covers the days that have the value.
+  `features/report/weekly_report_loader.dart` reads the database, the status of the last day and the same status
+  sentence as the status card (`statusAdviceText`); `weekly_report_document.dart` turns the report into `PdfBlock`s.
+- **One PDF stack:** the blocks (`referral/pdf/pdf_blocks.dart`) and the renderer `blocksPdf` are shared with the
+  referral summary; the report adds a page footer (record summary, not a diagnosis, page x/y) and a higher page limit
+  for many kelompok. The built-in Helvetica draws Latin-1 only, so names and notes lose other characters.
+- **Safety:** all text of the document, including farmer notes (cut at 300 characters), is scanned with the drug
+  blocklist; a note or name that matches is left out (notes: counted) and a document that still matches is not made.
+  Events are not listed, so nothing of a vaccination or other event detail can reach the PDF.
+- **Decisions and gaps:** one row per kelompok, not per kandang (indicators exist per kelompok); kandang names, the vet
+  flag and the status advice are read only for a week that ends today (older weeks would show what is true now), and the
+  status of an older week is the stored one of its last day; the "Turun" cause sentence needs the current case, so an
+  older week shows none; no kandang or event details; layout checked in tests by text and page count, not by eye.
 
 ## Private documents (P-07, T3-07, D-5)
 

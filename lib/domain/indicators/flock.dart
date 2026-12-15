@@ -20,16 +20,17 @@ typedef FlockHdp = ({
   int observedDays, // days of the window with eggs of at least one cohort
 });
 
-/// All eggs divided by all birds, over the cohort-days of the window ending on
-/// [through] where both egg counts and live birds exist (as for HDP7). Other
+/// All eggs divided by all birds, over the cohort-days of the [windowDays] ending
+/// on [through] where both egg counts and live birds exist (as for HDP7). Other
 /// cohort-days add neither eggs nor birds. Null with fewer observed days than a
 /// 7-day indicator needs.
 FlockHdp flockHdp({
   required Iterable<FlockDay> days,
   required DateTime through,
   required IndicatorParams params,
+  int windowDays = flockWindowDays,
 }) {
-  final from = through.subtract(const Duration(days: flockWindowDays - 1));
+  final from = through.subtract(Duration(days: windowDays - 1));
   final observed = <DateTime>{};
   var eggs = 0, birds = 0;
   for (final d in days) {

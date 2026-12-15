@@ -152,6 +152,11 @@ class _Settings extends ConsumerWidget {
               onTap: () => context.push('/backup'),
             ),
             ListTile(
+              leading: const Icon(Icons.picture_as_pdf),
+              title: Text(l10n.reportOpen),
+              onTap: () => context.push('/report'),
+            ),
+            ListTile(
               leading: const Icon(Icons.tune),
               title: Text(l10n.expertTitle),
               onTap: () => context.push('/expert'),
