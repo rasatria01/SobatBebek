@@ -48,9 +48,13 @@ const _leet = {
 
 final _hidden = RegExp(r'[\p{Cf}\p{M}­]', unicode: true);
 final _emojiMarks = RegExp('[︎️]');
+// Up to three spaces or marks between the letters of a word spelled out.
+const _gap = r'[\s\p{P}\uFFFD]{1,3}';
 final _spacedLetters = RegExp(
-  r'(?<![a-z0-9])[a-z](?:[ .\-_*][a-z]){2,}(?![a-z0-9])',
+  '(?<![a-z0-9])[a-z](?:$_gap[a-z]){2,}(?![a-z0-9])',
+  unicode: true,
 );
+final _gapChars = RegExp(r'[\s\p{P}\uFFFD]', unicode: true);
 final _repeats = RegExp(r'([a-z])\1+');
 final _withLetter = RegExp(r'(?<=[a-z])[0134578@$!]|[0134578@$!](?=[a-z])');
 final _word = RegExp(r'[a-z0-9@$!]+');
@@ -77,7 +81,7 @@ List<String> readings(String text) {
   final plain = foldText(text);
   final joined = plain.replaceAllMapped(
     _spacedLetters,
-    (m) => m[0]!.replaceAll(RegExp(r'[ .\-_*]'), ''),
+    (m) => m[0]!.replaceAll(_gapChars, ''),
   );
   String leet(String s) => s.replaceAllMapped(_word, (m) {
     final word = m[0]!;

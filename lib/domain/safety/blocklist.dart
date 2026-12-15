@@ -1,6 +1,7 @@
 // R4 safety: blocklist matcher for hard rule 3. Shared by the CI scan, the
 // catalog loader, the answer safety filter and the KB import scan. The words
 // live only in the JSON list, so this file passes its own scan.
+import 'text_fold.dart';
 
 /// A blocked span; [start] and [end] are offsets into the scanned text.
 class BlockMatch {
@@ -16,7 +17,7 @@ class BlockMatch {
 }
 
 class Blocklist {
-  Blocklist._(this._rules, this._templateOnly);
+  Blocklist._(this._rules, this._templateOnly, this._fuzzy);
 
   /// Builds the matcher from a decoded blocklist_v*.json. Throws on a
   /// malformed or empty list, so a broken file never means "nothing blocked".
@@ -56,6 +57,11 @@ class Blocklist {
       );
     }
     if (bodies.isEmpty) throw const FormatException('empty blocklist');
+    final fuzzy = [
+      for (final terms in (json['terms'] as Map<String, dynamic>).values)
+        for (final term in (terms as List).cast<String>())
+          if (!term.contains(' ') && term.length >= 6) _fuzzyBody(term),
+    ];
     final templateTerms = json['template_terms'] as Map<String, dynamic>?;
     // One expression per category. Later entries go first, so the longer
     // quantity forms win over a bare term starting at the same place.
@@ -75,10 +81,15 @@ class Blocklist {
       templateTerms == null
           ? null
           : Blocklist.fromJson({'terms': templateTerms}),
+      fuzzy.isEmpty ? null : RegExp(fuzzy.join('|'), unicode: true),
     );
   }
 
   final List<(RegExp, String)> _rules;
+
+  /// The longer single-word terms, matched loosely (see [_fuzzyBody]); null if
+  /// the list has none.
+  final RegExp? _fuzzy;
 
   /// The "template_terms" of the list, refused only in action templates.
   final Blocklist? _templateOnly;
@@ -170,7 +181,17 @@ class Blocklist {
       '\u03A8\u03A9';
 
   /// The scan of a document the farmer adds, and of what is shown of it.
-  bool refusesImported(String text) => isBlocked(text) || hasLookalike(text);
+  ///
+  /// A term may be broken by anything between its letters (spaces, a hyphen and
+  /// a space, a dot, a slash, an apostrophe, a replacement character), drawn
+  /// out, or written with a digit or a capital I for a letter, so each reading
+  /// of the text is scanned, and the longer terms are matched loosely. A false
+  /// alarm only holds a part back.
+  bool refusesImported(String text) =>
+      hasLookalike(text) ||
+      isBlocked(text) ||
+      readings(text).any(isBlocked) ||
+      (_fuzzy?.hasMatch(_fold(text).$1) ?? false);
 
   static const _notAfterWord = r'(?<![\p{L}\p{N}])';
   static const _notBeforeWord = r'(?![\p{L}\p{N}])';
@@ -178,8 +199,11 @@ class Blocklist {
   // enclitics.
   static const _suffix = '(?:2(?:an)?)?(?:nya|lah|kah|ne|e)?';
 
+  // What may stand between the letters of a spelled-out or broken word.
+  static const _gap = r'[\s\p{P}\uFFFD]{1,3}';
   static final _spelled = RegExp(
-    r'(?<![a-z0-9])[a-z](?:[ .\-_*][a-z]){2,}(?![a-z0-9])',
+    '(?<![a-z0-9])[a-z](?:$_gap[a-z]){2,}(?![a-z0-9])',
+    unicode: true,
   );
   static final _letter = RegExp('[a-z]');
 
@@ -195,8 +219,38 @@ class Blocklist {
     final plain = _phrase(term);
     if (term.length < 4 || term.contains(' ')) return plain;
     // Also the letter-by-letter spelling ("a b c d", "a.b.c.d").
-    final spaced = term.split('').map(RegExp.escape).join(r'[ .\-_*]');
+    final spaced = term.split('').map(RegExp.escape).join(_gap);
     return '$plain|$spaced';
+  }
+
+  // Digits and signs written for a letter, by the letter they stand for; i and
+  // l are one, as a capital I is read for an l.
+  static const _alike = {
+    'i': 'il1|',
+    'l': 'il1|',
+    'o': 'o0',
+    'e': 'e3',
+    'a': 'a4@',
+    's': 's5\$',
+    't': 't7',
+    'b': 'b8',
+  };
+
+  /// [term] as a loose expression: every letter may be drawn out or written as
+  /// its lookalike, and up to three spaces or marks may lie between letters.
+  /// Neighbouring letters of one class are one, so matching cannot backtrack
+  /// over a long run.
+  static String _fuzzyBody(String term) {
+    final classes = <String>[];
+    for (final letter in term.split('')) {
+      final set = _alike[letter] ?? letter;
+      if (classes.isEmpty || classes.last != set) classes.add(set);
+    }
+    String set(String c) => '[${RegExp.escape(c).replaceAll('-', r'\-')}]';
+    // Not from the middle of a run of its first class, or each place in a long
+    // run would be tried in turn.
+    return '(?<!${set(classes.first)})'
+        '${classes.map((c) => '${set(c)}+').join('[\\s\\p{P}\\uFFFD]{0,3}')}';
   }
 
   /// All blocked spans in [text], in order; spans inside another are dropped.
