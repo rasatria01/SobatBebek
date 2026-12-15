@@ -150,7 +150,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
             maxLength: maxReasonLength,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(),
           ),
         ),
       ],

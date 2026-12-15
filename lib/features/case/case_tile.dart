@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
 import '../../data/database.dart';
 import '../../domain/record_types.dart';
 import '../../l10n/app_localizations.dart';
-import '../referral/referral_screen.dart';
 import 'providers.dart';
 
 /// [leading] is the one case that matters most, [vet] the same only if it sends

@@ -281,7 +281,6 @@ class _ValueDialogState extends State<_ValueDialog> {
                   : l10n.expertNumberField,
               errorText: _error,
               errorMaxLines: 4,
-              border: const OutlineInputBorder(),
             ),
           ),
         ],

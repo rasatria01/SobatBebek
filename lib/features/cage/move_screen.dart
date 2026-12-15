@@ -9,7 +9,7 @@ import '../../domain/cage/rules.dart';
 import '../../l10n/app_localizations.dart';
 import '../record/providers.dart';
 import '../record/widgets.dart';
-import '../referral/referral_screen.dart' show VetCard;
+import '../../app/widgets/vet_card.dart';
 import 'cage_view.dart';
 import 'labels.dart';
 import 'move_amount.dart';

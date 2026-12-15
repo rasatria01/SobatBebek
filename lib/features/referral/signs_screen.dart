@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../domain/reasoning/red_flags.dart';

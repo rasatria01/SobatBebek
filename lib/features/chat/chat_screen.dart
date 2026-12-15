@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/vet_card.dart';
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
 import '../../data/extraction_service.dart' show maxMessageRunes;
@@ -193,7 +194,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
                           labelText: l10n.chatInput,
-                          border: const OutlineInputBorder(),
                           counterText: '',
                         ),
                       ),

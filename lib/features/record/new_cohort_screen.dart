@@ -78,19 +78,13 @@ class _FormState extends State<_Form> {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.cohortName,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.cohortName),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _breed,
           isExpanded: true,
-          decoration: InputDecoration(
-            labelText: l10n.breedProfile,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.breedProfile),
           items: [
             for (final b in widget.breeds.entries)
               DropdownMenuItem(

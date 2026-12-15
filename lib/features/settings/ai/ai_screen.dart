@@ -213,10 +213,7 @@ class _AiScreenState extends ConsumerState<_Ai> {
           enableIMEPersonalizedLearning: false,
           autofillHints: null,
           keyboardType: TextInputType.visiblePassword,
-          decoration: InputDecoration(
-            labelText: l10n.aiKeyField,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.aiKeyField),
         ),
       Text(l10n.aiTestNote),
       if (entry)

@@ -46,7 +46,6 @@ class CountField extends StatelessWidget {
         labelText: label,
         helperText: blocked,
         helperMaxLines: 3,
-        border: const OutlineInputBorder(),
       ),
     ),
   );

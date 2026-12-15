@@ -351,7 +351,6 @@ class _AddDocumentState extends ConsumerState<_AddDocument> {
         helperText: help,
         helperMaxLines: 3,
         alignLabelWithHint: true,
-        border: const OutlineInputBorder(),
       ),
     ),
   );

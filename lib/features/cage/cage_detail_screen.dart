@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../referral/referral_screen.dart' show VetCard;
+import '../../app/widgets/vet_card.dart';
 import 'cage_view.dart';
 import 'delete_cage.dart';
 import 'detail_contents.dart';

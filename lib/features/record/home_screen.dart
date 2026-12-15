@@ -61,10 +61,7 @@ class _FarmSetupState extends ConsumerState<_FarmSetup> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.farmName,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.farmName),
         ),
         const SizedBox(height: 16),
         // A new phone starts from the backup of the old one (T1-13).

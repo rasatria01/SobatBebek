@@ -245,10 +245,7 @@ class _PassphraseField extends StatelessWidget {
     obscureText: true,
     enableSuggestions: false,
     autocorrect: false,
-    decoration: InputDecoration(
-      labelText: label,
-      border: const OutlineInputBorder(),
-    ),
+    decoration: InputDecoration(labelText: label),
   );
 }
 
