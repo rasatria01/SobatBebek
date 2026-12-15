@@ -1079,9 +1079,15 @@
   "voiceNoKey": "Rekam suara memerlukan kunci API. Pasang di Pengaturan, atau ketik saja pertanyaannya.",
   "voiceKeyRejected": "Kunci API tidak diterima, jadi suara belum bisa diubah jadi tulisan. Periksa di Pengaturan, atau ketik saja pertanyaannya.",
   "voiceQuota": "Jatah AI hari ini habis, jadi suara belum bisa diubah jadi tulisan. Ketik saja pertanyaannya, atau coba lagi besok.",
-  "voiceOffline": "Tidak ada internet, jadi rekaman tidak terkirim dan sudah dihapus. Ketik saja pertanyaannya, atau rekam lagi saat ada sinyal.",
+  "voiceOffline": "Rekaman belum bisa diubah jadi tulisan karena sambungan internet bermasalah, dan sudah dihapus dari HP. Ketik saja pertanyaannya, atau rekam lagi saat ada sinyal.",
   "voiceDenied": "Izin mikrofon belum diberikan. Untuk menyalakannya, buka Pengaturan HP, pilih Aplikasi, SobatBebek, lalu Izin. Anda tetap bisa mengetik.",
   "voiceEmpty": "Tidak ada ucapan yang terdengar jelas. Coba rekam lagi di tempat yang lebih sepi, atau ketik saja.",
   "voiceFailed": "Rekaman belum bisa diubah jadi tulisan dan sudah dihapus. Coba lagi, atau ketik saja pertanyaannya.",
-  "voiceNoStart": "Rekaman tidak bisa dimulai. Ketik saja pertanyaannya."
+  "voiceNoStart": "Rekaman tidak bisa dimulai. Ketik saja pertanyaannya.",
+  "voiceStopped": "Isi rekaman ini tidak ditampilkan karena memuat hal yang tidak dibahas SobatBebek. Jika ada itik yang tampak sakit atau mati, segera hubungi dokter hewan atau petugas Puskeswan. Anda bisa menulis pertanyaannya sendiri.",
+  "voiceInterrupted": "Rekaman berhenti karena aplikasi ditinggalkan atau mikrofon dipakai yang lain, dan rekaman sudah dihapus dari HP. Rekam lagi, atau ketik saja.",
+  "voiceNotSent": "Tulisan dari suara ini tidak dikirim sebagai pertanyaan. Rekaman suara Anda sudah dikirim ke asisten AI Google untuk diubah jadi tulisan.",
+  "voiceRecordingLabel": "Merekam suara",
+  "voiceAnnounceStart": "Mulai merekam",
+  "voiceAnnounceEnd": "Rekaman selesai"
 }

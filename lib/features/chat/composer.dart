@@ -101,7 +101,9 @@ class Composer extends StatelessWidget {
                 ],
               ),
             ),
-          if (kandang case final k? when k.held && !typing)
+          // Not while recording: the note under the bar says where it goes.
+          if (kandang case final k?
+              when k.held && !typing && voice.phase == VoicePhase.idle)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
@@ -164,7 +166,11 @@ class Composer extends StatelessWidget {
                 IconButton(
                   tooltip: l10n.voiceMic,
                   icon: const Icon(Icons.mic_none),
-                  onPressed: busy ? null : onMic,
+                  // R4: a held kandang sends nothing, a recording included.
+                  onPressed:
+                      busy || kandang?.loading == true || kandang?.held == true
+                      ? null
+                      : onMic,
                 ),
                 ValueListenableBuilder(
                   valueListenable: input,

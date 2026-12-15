@@ -79,9 +79,17 @@ limits in `assets/params/transcribe_v1.json`.
   and under the same quota guard (one request at most, no fallback to another model). The audio cannot be
   screened before it is sent; the privacy text (`aiPrivacyBody`) and the first-use dialog say so.
 - **Not stored:** the file lives in `voice_notes/` of the temporary folder, is deleted once read for the
-  request, on cancel or error and on leaving the chat, and `main.dart` sweeps the folder at start. Nothing
-  of the audio or the words is saved in the database or a backup. The guard's `llm_send` and `llm_call`
-  audit entries (`refId` one id per recording) keep only hashes.
+  request, on cancel or error and on leaving the chat, and `main.dart` sweeps the folder at start. The audio
+  is never in the database or a backup. The words are stored only if the farmer sends them: then they are
+  the farmer's message, like typed text. The guard's `llm_send` and `llm_call` audit entries (`refId` one id
+  per recording) keep only hashes.
+- **Ending:** a recording stops, is deleted and a notice shows when the app leaves the foreground
+  (`WidgetsBindingObserver`) or the recorder reports a stop or pause nobody asked for (a call, another app
+  on the microphone). Cancel also works while waiting for the words; the request already out is not
+  recalled and its late answer is dropped.
+- **Held kandang:** with a held or not-yet-known kandang attached, the mic is off and `start` refuses
+  (R4). Words the blocklist refuses, or that hide behind lookalike letters, are not put in the box. A
+  transcript stopped at the gate says the recording did go to the service (`voiceNotSent`).
 - **The transcript is untrusted:** it is cleaned (`cleanTranscript`: control and invisible marks, one line,
   at most `maxMessageRunes`, noise or fewer than two letters is "try again") and appended to the text box.
   The farmer reads and corrects it, with a line that it may be wrong. Sending runs the normal path, so danger

@@ -39,7 +39,15 @@ class _Recorder implements VoiceRecorder {
   bool asked;
   var requested = 0;
   var started = 0;
+  var cancelled = 0;
   File? file;
+
+  /// When set, [start] waits for it, as a slow phone does.
+  Completer<void>? slowStart;
+  final calls = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get interruptions => calls.stream;
 
   @override
   Future<bool> hasPermission({required bool request}) async {
@@ -50,6 +58,7 @@ class _Recorder implements VoiceRecorder {
   @override
   Future<void> start(String path, {required int sampleRate}) async {
     started++;
+    await slowStart?.future;
     file = File(path)..writeAsBytesSync(List.filled(4000, 7));
   }
 
@@ -57,7 +66,11 @@ class _Recorder implements VoiceRecorder {
   Future<void> stop() async {}
 
   @override
-  Future<void> cancel() async => file?.deleteSync();
+  Future<void> cancel() async {
+    cancelled++;
+    final f = file;
+    if (f != null && f.existsSync()) f.deleteSync();
+  }
 }
 
 void main() {
@@ -394,7 +407,7 @@ void main() {
     expect(net.requests, hasLength(1));
   });
 
-  testWidgets('P2 a blocked word in the transcript is not asked on send', (
+  testWidgets('P2 a blocked word in the transcript is not put in the box', (
     tester,
   ) async {
     final net = await start(
@@ -405,10 +418,146 @@ void main() {
     );
     await record(tester);
     await stop(tester);
-    await tester.tap(find.byTooltip(l10n.chatSend));
-    await until(tester, find.text(l10n.chatSender));
 
+    expect(boxText(tester), isEmpty);
+    expect(find.text(l10n.voiceStopped), findsOneWidget);
+    expect(find.textContaining(blockedWord()), findsNothing);
     expect(net.requests, hasLength(1));
+  });
+
+  testWidgets('P2 a transcript stopped at the gate says the recording did go', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      replies: [
+        synthetic({'teks': 'bebek saya kejang'}),
+      ],
+    );
+    await record(tester);
+    await stop(tester);
+    await tester.tap(find.byTooltip(l10n.chatSend));
+    await until(tester, find.text(l10n.voiceNotSent));
+
+    expect(find.text(l10n.chatNotSent), findsNothing);
+  });
+
+  testWidgets('P2 a held kandang: no recording, no request', (tester) async {
+    final net = await start(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+
+    await container
+        .read(voiceProvider.notifier)
+        .start(() async => true, blocked: true);
+
+    expect(recorder.started, 0);
+    expect(recorder.requested, 0);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('P2 a stop after cancel sends nothing', (tester) async {
+    final net = await start(tester);
+    await record(tester);
+    final voice = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(voiceProvider.notifier);
+
+    voice.cancel().ignore();
+    await voice.stop();
+    await tester.pump(const Duration(seconds: 70));
+    await until(tester, find.byTooltip(l10n.voiceMic));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(net.requests, isEmpty);
+    expect(leftovers(), isEmpty);
+    expect(find.byTooltip(l10n.voiceMic), findsOneWidget);
+  });
+
+  testWidgets('P2 cancel while transcribing: the late words are dropped', (
+    tester,
+  ) async {
+    final wait = Completer<ResponseBody>();
+    await start(tester, replies: [() => wait.future]);
+    await record(tester);
+    await tester.tap(find.byTooltip(l10n.voiceStop));
+    await until(tester, find.text(l10n.voiceTranscribing));
+    await tester.tap(find.byTooltip(l10n.voiceCancel));
+    await until(tester, find.byTooltip(l10n.voiceMic));
+
+    wait.complete(ResponseBody.fromString(fixture('transcribe_v1_ok'), 200));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(boxText(tester), isEmpty);
+  });
+
+  testWidgets('P2 the app going to the background ends the recording', (
+    tester,
+  ) async {
+    final net = await start(tester);
+    await record(tester);
+
+    // The first step of leaving; back at once.
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await until(tester, find.text(l10n.voiceInterrupted));
+
+    expect(leftovers(), isEmpty);
+    expect(recorder.cancelled, 1);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('P2 another app taking the microphone ends the recording', (
+    tester,
+  ) async {
+    final net = await start(tester);
+    await record(tester);
+
+    recorder.calls.add(null);
+    await until(tester, find.text(l10n.voiceInterrupted));
+
+    expect(leftovers(), isEmpty);
+    expect(net.requests, isEmpty);
+  });
+
+  testWidgets('P2 leaving while the microphone is starting leaves it off', (
+    tester,
+  ) async {
+    await start(tester);
+    recorder.slowStart = Completer<void>();
+    await tester.tap(find.byTooltip(l10n.voiceMic));
+    for (var i = 0; i < 20 && recorder.started == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(recorder.started, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    recorder.slowStart!.complete();
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(recorder.cancelled, greaterThan(0));
+    expect(leftovers(), isEmpty);
   });
 
   testWidgets('P2 a transcript that gives orders is only text in the box', (

@@ -38,11 +38,21 @@ class VoiceBar extends StatelessWidget {
               IconButton(
                 tooltip: l10n.voiceCancel,
                 icon: const Icon(Icons.close),
-                onPressed: recording ? onCancel : null,
+                onPressed: onCancel,
               ),
               Expanded(
+                // A steady label, with the time as its value, so that the
+                // reader is not interrupted every second.
                 child: Semantics(
                   liveRegion: !recording,
+                  label: recording ? l10n.voiceRecordingLabel : null,
+                  value: recording
+                      ? l10n.voiceRecording(
+                          _clock(state.seconds),
+                          _clock(maxSeconds),
+                        )
+                      : null,
+                  excludeSemantics: recording,
                   child: Row(
                     children: [
                       if (recording) ...[
@@ -95,4 +105,6 @@ String voiceNoticeText(AppLocalizations l10n, VoiceNotice notice) =>
       VoiceNotice.noStart => l10n.voiceNoStart,
       VoiceNotice.empty => l10n.voiceEmpty,
       VoiceNotice.failed => l10n.voiceFailed,
+      VoiceNotice.interrupted => l10n.voiceInterrupted,
+      VoiceNotice.stopped => l10n.voiceStopped,
     };

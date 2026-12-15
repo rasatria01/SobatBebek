@@ -59,6 +59,7 @@ final class VetEntry extends ChatEntry {
     this.holdId,
     this.unjudged = false,
     this.unsent = false,
+    this.fromVoice = false,
   });
 
   final String? cohortId;
@@ -73,6 +74,9 @@ final class VetEntry extends ChatEntry {
 
   /// Nothing of the message left the phone.
   final bool unsent;
+
+  /// The words came from a voice note, whose recording did go to the service.
+  final bool fromVoice;
 }
 
 /// An answer that is shown with what retrieval found for it.

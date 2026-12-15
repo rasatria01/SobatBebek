@@ -10,11 +10,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logger.dart';
 import '../../../core/result.dart';
 import '../../../data/extraction_service.dart' show maxMessageRunes;
+import '../../../domain/safety/blocklist.dart';
 import '../../../domain/voice/voice_rules.dart';
 import '../../../llm/app_llm.dart';
 import '../../../llm/llm_provider.dart';
@@ -46,6 +49,8 @@ enum VoiceNotice {
   noStart,
   empty,
   failed,
+  interrupted,
+  stopped,
 }
 
 class VoiceState {
@@ -70,22 +75,34 @@ final voiceProvider = NotifierProvider.autoDispose<VoiceController, VoiceState>(
   VoiceController.new,
 );
 
-class VoiceController extends Notifier<VoiceState> {
+class VoiceController extends Notifier<VoiceState> with WidgetsBindingObserver {
   Timer? _timer;
   File? _file;
   var _alive = true;
+  late VoiceRecorder _recorder;
+  VoiceRules? _rules;
 
   /// A start is waiting on the farmer or the phone.
   var _starting = false;
 
+  /// Counts recordings and cancels: an answer for an older one is dropped.
+  var _run = 0;
+
   @override
   VoiceState build() {
     _alive = true;
-    final recorder = ref.read(voiceRecorderProvider);
+    _recorder = ref.read(voiceRecorderProvider);
+    final recorder = _recorder;
+    WidgetsBinding.instance.addObserver(this);
+    final watch = recorder.interruptions.listen(
+      (_) => _end(VoiceNotice.interrupted),
+    );
     // Leaving the screen ends a recording and deletes it.
     ref.onDispose(() {
       _alive = false;
       _timer?.cancel();
+      watch.cancel().ignore();
+      WidgetsBinding.instance.removeObserver(this);
       if (_file != null) {
         recorder
             .cancel()
@@ -96,11 +113,22 @@ class VoiceController extends Notifier<VoiceState> {
     return const VoiceState();
   }
 
+  /// A recording does not go on in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle != AppLifecycleState.resumed) _end(VoiceNotice.interrupted);
+  }
+
   /// Starts recording if the key, the quota and the microphone allow it, else
   /// says why not. [explain] shows the farmer where the recording goes before
-  /// the phone asks for the microphone; false: not now.
-  Future<void> start(Future<bool> Function() explain) async {
-    if (state.phase != VoicePhase.idle || _starting) return;
+  /// the phone asks for the microphone; false: not now. [blocked]: the kandang
+  /// attached is held or not known to be clear, so nothing is recorded or sent
+  /// (R4).
+  Future<void> start(
+    Future<bool> Function() explain, {
+    required bool blocked,
+  }) async {
+    if (blocked || state.phase != VoicePhase.idle || _starting) return;
     _starting = true;
     try {
       await _start(explain);
@@ -112,33 +140,41 @@ class VoiceController extends Notifier<VoiceState> {
   Future<void> _start(Future<bool> Function() explain) async {
     state = const VoiceState();
     final why = await ref.read(libraryControllerProvider).cannotRead();
+    if (!_alive) return;
     if (why != null) {
       return _say(
         why == LlmFailure.noKey ? VoiceNotice.noKey : VoiceNotice.quota,
       );
     }
-    final recorder = ref.read(voiceRecorderProvider);
+    final recorder = _recorder;
     final VoiceRules rules;
     try {
       if (!await recorder.hasPermission(request: false)) {
-        if (!await explain()) return;
+        if (!_alive || !await explain() || !_alive) return;
         if (!await recorder.hasPermission(request: true)) {
           return _say(VoiceNotice.denied);
         }
       }
+      if (!_alive) return;
       rules = await ref.read(voiceRulesProvider.future);
       final folder = await ref.read(voiceFolderProvider)();
       await folder.create(recursive: true);
+      // Nothing is started for a screen that is gone: the microphone would
+      // stay on.
+      if (!_alive) return;
       _file = File('${folder.path}/note.wav');
       await recorder.start(_file!.path, sampleRate: rules.sampleRate);
     } catch (error) {
-      Logger().warn('recording not started: ${error.runtimeType}');
-      await _drop();
+      if (_alive) Logger().warn('recording not started: ${error.runtimeType}');
+      await _release(recorder);
       return _say(VoiceNotice.noStart);
     }
-    if (!_alive) return _drop();
+    if (!_alive) return _release(recorder);
+    _rules = rules;
+    final run = ++_run;
     state = const VoiceState(phase: VoicePhase.recording);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (run != _run) return;
       final seconds = state.seconds + 1;
       state = VoiceState(phase: VoicePhase.recording, seconds: seconds);
       if (seconds >= rules.maxSeconds) stop().ignore();
@@ -147,37 +183,53 @@ class VoiceController extends Notifier<VoiceState> {
 
   /// Ends the recording and has it transcribed; the words come as [VoiceState.ready].
   Future<void> stop() async {
-    if (state.phase != VoicePhase.recording) return;
+    final rules = _rules;
+    if (state.phase != VoicePhase.recording || rules == null) return;
     _timer?.cancel();
     final seconds = state.seconds;
+    final run = ++_run;
+    bool current() => _alive && run == _run;
     state = const VoiceState(phase: VoicePhase.transcribing);
     try {
-      final rules = await ref.read(voiceRulesProvider.future);
-      await ref.read(voiceRecorderProvider).stop();
-      final audio = await _read(rules);
+      await _recorder.stop();
+      final audio = current() ? await _read(rules) : null;
       // Read: the file is no longer needed, and not kept while the call waits.
       await _drop();
+      if (!current()) return;
       if (!rules.longEnough(seconds)) return _say(VoiceNotice.empty);
       if (audio == null) return _say(VoiceNotice.failed);
-      await _transcribe(audio, rules);
+      await _transcribe(audio, rules, current);
     } catch (error) {
-      Logger().error('voice note failed: ${error.runtimeType}');
+      if (_alive) Logger().error('voice note failed: ${error.runtimeType}');
       await _drop();
-      _say(VoiceNotice.failed);
+      if (current()) _say(VoiceNotice.failed);
     }
   }
 
-  /// Drops the recording.
-  Future<void> cancel() async {
-    if (state.phase == VoicePhase.transcribing) return;
+  /// Drops the recording, or the wait for its words: what the service
+  /// answers for it later is not used.
+  Future<void> cancel() => _end(null);
+
+  /// Ends what is going on at once, so that a stop cannot send it, then
+  /// drops the file; [notice] says why, if the farmer did not ask.
+  Future<void> _end(VoiceNotice? notice) async {
+    if (!_alive || state.phase == VoicePhase.idle) return;
+    final recording = state.phase == VoicePhase.recording;
     _timer?.cancel();
+    _run++;
+    state = VoiceState(notice: notice);
+    if (!recording) return;
+    await _release(_recorder);
+  }
+
+  /// Stops the microphone and deletes the file.
+  Future<void> _release(VoiceRecorder recorder) async {
     try {
-      await ref.read(voiceRecorderProvider).cancel();
+      await recorder.cancel();
     } catch (error) {
       Logger().warn('recording not cancelled: ${error.runtimeType}');
     }
     await _drop();
-    if (_alive) state = const VoiceState();
   }
 
   /// The chat box has the transcript.
@@ -197,8 +249,13 @@ class VoiceController extends Notifier<VoiceState> {
     return rules.fitsSize(await file.length()) ? file.readAsBytes() : null;
   }
 
-  Future<void> _transcribe(Uint8List audio, VoiceRules rules) async {
+  Future<void> _transcribe(
+    Uint8List audio,
+    VoiceRules rules,
+    bool Function() current,
+  ) async {
     final guard = await ref.read(quotaGuardProvider.future);
+    if (!current()) return;
     final llm = appLlm(
       guard,
       adapter: ref.read(llmAdapterProvider),
@@ -211,7 +268,7 @@ class VoiceController extends Notifier<VoiceState> {
       schema: transcribeSchema,
       refId: ref.read(databaseProvider).ids.next(),
     );
-    if (!_alive) return;
+    if (!current()) return;
     switch (reply) {
       case Err(:final error):
         _say(switch (error) {
@@ -225,9 +282,15 @@ class VoiceController extends Notifier<VoiceState> {
         final raw = parseTranscript(value.value);
         if (raw == null) return _say(VoiceNotice.failed);
         final text = cleanTranscript(raw, rules, maxChars: maxMessageRunes);
-        text == null
-            ? _say(VoiceNotice.empty)
-            : state = VoiceState(ready: text);
+        if (text == null) return _say(VoiceNotice.empty);
+        // The words are the model's: what the blocklist refuses is not put on
+        // screen, as with a document's text.
+        final blocklist = await ref.read(blocklistProvider.future);
+        if (!current()) return;
+        if (blocklist.refusesImported(text) || Blocklist.hasLookalike(text)) {
+          return _say(VoiceNotice.stopped);
+        }
+        state = VoiceState(ready: text);
     }
   }
 

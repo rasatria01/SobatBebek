@@ -68,6 +68,64 @@ void main() {
     expect(sent, 1);
   });
 
+  testWidgets('P2 R4 a held kandang: no mic, and no banner over a recording', (
+    tester,
+  ) async {
+    var mic = 0;
+    final input = TextEditingController();
+    addTearDown(input.dispose);
+    Widget composer(AttachedKandang? kandang, VoiceState voice) => _app(
+      Composer(
+        input: input,
+        kandang: kandang,
+        photo: false,
+        busy: false,
+        voice: voice,
+        maxVoiceSeconds: 60,
+        transcribed: false,
+        onMic: () => mic++,
+        onStopVoice: () {},
+        onCancelVoice: () {},
+        onAttach: () {},
+        onShowData: () {},
+        onDropKandang: () {},
+        onDropPhoto: () {},
+        onSend: () {},
+      ),
+    );
+
+    await tester.pumpWidget(
+      composer((
+        name: 'Petak 1',
+        held: true,
+        loading: false,
+      ), const VoiceState()),
+    );
+    await tester.tap(find.byTooltip(l10n.voiceMic), warnIfMissed: false);
+    expect(mic, 0);
+    expect(find.text(l10n.chatHeldNothingSent('Petak 1')), findsOneWidget);
+
+    await tester.pumpWidget(
+      composer((
+        name: 'Petak 1',
+        held: true,
+        loading: false,
+      ), const VoiceState(phase: VoicePhase.recording, seconds: 2)),
+    );
+    expect(find.text(l10n.voiceSentNote), findsOneWidget);
+    expect(find.text(l10n.chatHeldNothingSent('Petak 1')), findsNothing);
+
+    await tester.pumpWidget(
+      composer((
+        name: 'Petak 1',
+        held: false,
+        loading: true,
+      ), const VoiceState()),
+    );
+    await tester.tap(find.byTooltip(l10n.voiceMic), warnIfMissed: false);
+    expect(mic, 0);
+  });
+
   testWidgets('O-02 the data table does not break at 360dp, large text', (
     tester,
   ) async {

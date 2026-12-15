@@ -73,6 +73,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     String text, {
     String? cageId,
     bool photo = false,
+    bool voice = false,
   }) async {
     final message = text.trim();
     var now = state.value;
@@ -119,6 +120,7 @@ class ChatController extends AsyncNotifier<ChatState> {
             holdId: outcome.holdId,
             unjudged: outcome.unjudged,
             unsent: outcome.unsent,
+            fromVoice: voice,
           ),
           QuestionPhoto() => const NoteEntry(ChatNote.photo),
           QuestionNotAsked() => NoteEntry(
@@ -140,6 +142,7 @@ class ChatController extends AsyncNotifier<ChatState> {
           : VetEntry(
               flags: flags,
               unsent: true,
+              fromVoice: voice,
               holdId: flags.isEmpty ? null : await _hold(flags, wordsVersion!),
             );
     }
