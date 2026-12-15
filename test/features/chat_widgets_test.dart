@@ -163,15 +163,8 @@ void main() {
     expect(find.text('• ${l10n.photoSignRuffledFeathers}'), findsOneWidget);
     expect(find.text(l10n.photoUnsureTitle), findsOneWidget);
     expect(find.text('• ${l10n.photoSignDroppingsWatery}'), findsOneWidget);
-    // Without a kandang the farmer is told how the signs meet the records.
-    expect(find.text(l10n.photoAttachKandang), findsOneWidget);
     expect(find.text(l10n.photoVet), findsOneWidget);
     expect(find.textContaining('_'), findsNothing);
-
-    await tester.pumpWidget(
-      _app(PhotoReply(PhotoEntry(reading, kandang: true))),
-    );
-    expect(find.text(l10n.photoAttachKandang), findsNothing);
   });
 
   testWidgets(
@@ -244,6 +237,32 @@ void main() {
     // A photo alone can be sent.
     await tester.tap(find.byTooltip(l10n.chatSend));
     expect(sent, 1);
+
+    // A held kandang sends nothing, so no line says photos go to Google.
+    await tester.pumpWidget(
+      _app(
+        Composer(
+          input: input,
+          kandang: (name: 'Petak 1', held: true, loading: false),
+          photos: [picture],
+          photoNotice: null,
+          checkingPhoto: false,
+          busy: false,
+          voice: const VoiceState(),
+          maxVoiceSeconds: 60,
+          transcribed: false,
+          onMic: () {},
+          onStopVoice: () {},
+          onCancelVoice: () {},
+          onAttach: () {},
+          onShowData: () {},
+          onDropKandang: () {},
+          onDropPhoto: (_) {},
+          onSend: () {},
+        ),
+      ),
+    );
+    expect(find.text(l10n.chatPhotoGoes), findsNothing);
 
     await tester.pumpWidget(composer(checking: true));
     expect(find.text(l10n.chatPhotoChecking), findsOneWidget);

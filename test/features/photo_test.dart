@@ -1,6 +1,7 @@
 // M3 (T4-02, P-05) the photos attached to a question: what is added, what is
 // refused and why, the limit of three, and that nothing is held once handed
 // over.
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,10 @@ class _Source implements PhotoSource {
   final bool denied;
   var asked = 0;
   var lastLimit = 0;
+  var swept = 0;
+
+  @override
+  Future<void> dropLeftovers() async => swept++;
 
   @override
   Future<List<Uint8List>> pick(PhotoFrom from, {required int limit}) async {
@@ -193,6 +198,41 @@ void main() {
       expect(c.read(photoProvider).photos, hasLength(2));
       c.read(photoProvider.notifier).remove(0);
       expect(c.read(photoProvider).photos, [_bytes(2)]);
+    },
+  );
+
+  test('M3 a photo the phone kept for a killed app is dropped on opening', () {
+    source = _Source(const []);
+    container();
+    expect(source.swept, 1);
+  });
+
+  test(
+    'M3 the start sweeps only the picker copies of the cache folder',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('sbphoto');
+      addTearDown(() => temp.delete(recursive: true));
+      const id = '0f8e4c1a-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
+      // A camera capture, and a gallery choice in its own folder.
+      await File('${temp.path}/${id}1234.jpg').writeAsBytes([1]);
+      await Directory('${temp.path}/$id').create();
+      await File('${temp.path}/$id/IMG_1.jpg').writeAsBytes([1]);
+      // Not the picker's: kept.
+      await Directory('${temp.path}/voice_notes').create();
+      await File('${temp.path}/notes.txt').writeAsString('x');
+      await File('${temp.path}/$id.db').writeAsBytes([1]);
+      await Directory('${temp.path}/$id-data').create();
+      await File('${temp.path}/$id-data/rows.bin').writeAsBytes([1]);
+
+      await clearPhotoCopies(temp);
+
+      expect(
+        [
+          for (final e in temp.listSync())
+            e.uri.pathSegments.where((s) => s.isNotEmpty).last,
+        ]..sort(),
+        ['$id.db', '$id-data', 'notes.txt', 'voice_notes']..sort(),
+      );
     },
   );
 }

@@ -318,9 +318,9 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     }
   }
   final words = _word.hasMatch(text);
-  // A photo alone: no message is kept or read, and without a kandang, or with
-  // nothing sure to see, there is nothing to answer.
-  if (!words && (seen == null || attached == null || seen.visible.isEmpty)) {
+  // A photo alone: no message is kept or read, and with nothing sure to see
+  // there is nothing to answer.
+  if (!words && (seen == null || seen.visible.isEmpty)) {
     return QuestionPhoto(_unread);
   }
 

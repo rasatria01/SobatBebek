@@ -130,7 +130,7 @@ class Composer extends StatelessWidget {
                 ],
               ),
             ),
-          if (photos.isNotEmpty)
+          if (photos.isNotEmpty && kandang?.held != true)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(

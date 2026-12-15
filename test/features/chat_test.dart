@@ -53,6 +53,9 @@ class _Photos implements PhotoSource {
   Future<List<Uint8List>> pick(PhotoFrom from, {required int limit}) async => [
     if (has) picture,
   ];
+
+  @override
+  Future<void> dropLeftovers() async {}
 }
 
 /// A controller that takes no message, as while another is being taken.

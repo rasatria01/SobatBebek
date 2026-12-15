@@ -118,11 +118,7 @@ class ChatController extends AsyncNotifier<ChatState> {
         fuller: now.fuller,
       );
       final shown = steps.seen != null || steps.photoFailure != null
-          ? PhotoEntry(
-              steps.seen,
-              failure: steps.photoFailure,
-              kandang: cageId != null,
-            )
+          ? PhotoEntry(steps.seen, failure: steps.photoFailure)
           : null;
       reply = switch (outcome) {
         QuestionGated() => VetEntry(

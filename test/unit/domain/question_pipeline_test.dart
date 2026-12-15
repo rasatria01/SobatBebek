@@ -358,6 +358,15 @@ void main() {
       expect(steps.taken, isNot(contains('answer')));
     });
 
+    test('M3 a sure sign with no kandang attached is still the vet', () async {
+      final steps = _Steps(photos: reading({'droppings_watery': 0.8}));
+      for (final text in ['', 'kenapa telur turun']) {
+        final outcome = await runQuestion(steps, text, photo: true);
+        expect(outcome, isA<QuestionGated>(), reason: text);
+      }
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
     test(
       'M3 a sign below the confidence is not evidence: it is answered',
       () async {

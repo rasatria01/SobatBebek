@@ -118,7 +118,9 @@ limits in `assets/params/transcribe_v1.json`.
   result). The thresholds are starting values, not measured (see `photo_v1.json`).
 - **Not stored:** photos live in memory in `photoProvider` (autoDispose), the picker's cache copy is deleted at
   once, and nothing of a photo is written to the database, a backup, a log or a file. The message table holds the
-  words only; the audit entries of the request hold hashes.
+  words only; the audit entries of the request hold hashes. If Android kills the app while the camera is open, the
+  picker's copy is dropped through `retrieveLostData` when the chat opens, and `main.dart` sweeps UUID-named image
+  files and image-only folders of the cache folder at start (`clearPhotoCopies`); nothing else there is touched.
 - **The request:** one `generateContent` call of the Flash-Lite model with the farmer's key, all photos inline, under
   the quota guard; the question budget is raised from 3 to 4 only when photos are attached. It is asked only after
   the gates, because a photo cannot be screened before it is sent. The reply is JSON `{tanda: [{kode, yakin}]}`
@@ -130,8 +132,8 @@ limits in `assets/params/transcribe_v1.json`.
   vet message. A sign of the list that names a red flag (neck, cannot stand, blood, open-beak breathing, several
   dead birds) goes to the referral gate at any confidence, as typed words do. Below 0.7 a sign is shown under
   "Belum pasti" and used for nothing. The farmer sees the list wording from the ARB, never the model's words, with
-  a line that health cannot be judged from a photo. A photo alone (no words) is read, keeps no message and, with a
-  kandang and a sure sign, goes to the case; otherwise only the signs are shown.
+  a line that health cannot be judged from a photo. A photo alone (no words) is read and keeps no message; with a sure
+  sign it goes the same way as a typed symptom, kandang attached or not, otherwise only the signs are shown.
 - **Gaps:** E8 links only to the illness cause in `bn_v2.json` and its numbers are placeholders, so the list holds
   only signs of a sick duck (feed or eggshell signs wait for E8 links to the other causes); the sign list and the
   thresholds are drafts to be checked with a vet and real photos; the "send a photo of droppings" follow-up

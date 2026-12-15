@@ -52,10 +52,6 @@ class PhotoReply extends StatelessWidget {
             const SizedBox(height: 8),
             Text(l10n.photoSeenNote, style: theme.bodySmall),
           ],
-          if (visible.isNotEmpty && !entry.kandang) ...[
-            const SizedBox(height: 8),
-            Text(l10n.photoAttachKandang),
-          ],
         ],
         const SizedBox(height: 8),
         Text(l10n.photoVet),

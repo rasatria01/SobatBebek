@@ -157,13 +157,10 @@ enum ChatNote { notAsked, recordData, failed }
 /// more. [reading] is null if they could not be read, and [failure] says why.
 /// The signs sure enough are evidence E8; the others are "belum pasti".
 final class PhotoEntry extends ChatEntry {
-  const PhotoEntry(this.reading, {this.failure, this.kandang = false});
+  const PhotoEntry(this.reading, {this.failure});
 
   final PhotoReading? reading;
   final LlmFailure? failure;
-
-  /// A kandang was attached, so what is sure was also put to its records.
-  final bool kandang;
 }
 
 final class NoteEntry extends ChatEntry {

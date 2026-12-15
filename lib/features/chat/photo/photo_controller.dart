@@ -80,6 +80,8 @@ class PhotoController extends Notifier<PhotoState> {
   PhotoState build() {
     _alive = true;
     ref.onDispose(() => _alive = false);
+    // A photo the phone kept for an app that was killed during capture.
+    ref.read(photoSourceProvider).dropLeftovers().ignore();
     return const PhotoState();
   }
 
