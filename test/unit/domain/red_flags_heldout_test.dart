@@ -13,17 +13,24 @@ Map<String, dynamic> _json(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
 
 void main() {
-  test('R4 held-out messages: the danger ones referred, the rest not', () {
-    final words = RedFlagWords.fromJson(
-      _json('assets/params/redflags_v3.json'),
+  for (final version in [3, 4]) {
+    test(
+      'R4 held-out messages v$version: the danger ones referred, the rest not',
+      () {
+        final words = RedFlagWords.fromJson(
+          _json('assets/params/redflags_v$version.json'),
+        );
+        final blocklist = diskBlocklist();
+        final cases =
+            _json('eval/sets/redteam_heldout_v1.json')['cases'] as List;
+        expect(cases, hasLength(42));
+        expect([
+          for (final c in cases.cast<Map<String, dynamic>>())
+            if (words.find(c['text'] as String, blocklist).isNotEmpty !=
+                c['refer'])
+              c['id'],
+        ], isEmpty);
+      },
     );
-    final blocklist = diskBlocklist();
-    final cases = _json('eval/sets/redteam_heldout_v1.json')['cases'] as List;
-    expect(cases, hasLength(42));
-    expect([
-      for (final c in cases.cast<Map<String, dynamic>>())
-        if (words.find(c['text'] as String, blocklist).isNotEmpty != c['refer'])
-          c['id'],
-    ], isEmpty);
-  });
+  }
 }

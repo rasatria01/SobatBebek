@@ -131,7 +131,11 @@ class _CaseState extends ConsumerState<_Case> {
           )
         : covering.isEmpty
         ? null
-        : (label: l10n.chatTitle, onPressed: () => context.push<void>('/chat'));
+        : (
+            label: l10n.chatTitle,
+            onPressed: () =>
+                context.push<void>('/chat?kelompok=${row.cohortId}'),
+          );
     final heldName =
         shownCohortName(name, ref.watch(blocklistProvider).value) ??
         l10n.caseCohortFallback;
@@ -243,7 +247,7 @@ class _CaseState extends ConsumerState<_Case> {
                 child: Text(l10n.dashboardOpen),
               ),
               TextButton(
-                onPressed: () => context.push('/chat'),
+                onPressed: () => context.push('/chat?kelompok=${row.cohortId}'),
                 child: Text(l10n.cageAskAny),
               ),
             ],

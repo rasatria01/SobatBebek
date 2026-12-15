@@ -10,7 +10,7 @@ import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import '../../support/record_app.dart';
 
 Map<String, dynamic> _file() =>
-    jsonDecode(File('assets/params/redflags_v3.json').readAsStringSync())
+    jsonDecode(File('assets/params/redflags_v4.json').readAsStringSync())
         as Map<String, dynamic>;
 
 void main() {

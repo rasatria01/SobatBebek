@@ -51,6 +51,12 @@ void main() {
       ]);
     });
 
+    test('R4 a pattern word spelled letter by letter hits (M5)', () {
+      expect(_texts('beri f n o r d kan'), ['f n o r d']);
+      expect(_texts('beri d.i.f.n.o.r.d.k.a.n'), hasLength(1));
+      expect(_texts('a b c d e f'), isEmpty);
+    });
+
     test('R4 near-misses inside longer words do not hit', () {
       expect(
         _texts('azorblat zorblats quxx qux3 qux2x bluewugs fnordx'),

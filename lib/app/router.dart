@@ -58,7 +58,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'chat',
-            builder: (context, state) => const ChatScreen(),
+            builder: (context, state) => ChatScreen(
+              cageId: state.uri.queryParameters['kandang'],
+              cohortId: state.uri.queryParameters['kelompok'],
+            ),
           ),
           GoRoute(
             path: 'expert',

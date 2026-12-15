@@ -16,6 +16,7 @@ import 'package:sobat_bebek/data/params/param_assets.dart';
 import 'package:sobat_bebek/domain/kb/params.dart';
 import 'package:sobat_bebek/domain/reasoning/red_flags.dart';
 import 'package:sobat_bebek/domain/reasoning/voi.dart';
+import 'package:sobat_bebek/domain/safety/reply_checks.dart';
 import 'package:sobat_bebek/domain/record_types.dart';
 import 'package:sobat_bebek/domain/retrieval/params.dart';
 import 'package:sobat_bebek/features/chat/answer_service.dart';
@@ -26,11 +27,11 @@ import 'package:sobat_bebek/features/library/library_controller.dart'
     show kbParamsAsset;
 import 'package:sobat_bebek/features/library/providers.dart'
     show retrievalAsset;
-import 'package:sobat_bebek/llm/answer_checks.dart';
 import 'package:sobat_bebek/llm/gemini_client.dart';
 import 'package:sobat_bebek/llm/llm_params.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
-import 'package:sobat_bebek/llm/prompts/answer_v2.dart';
+import 'package:sobat_bebek/llm/prompts/answer_v3.dart';
+import 'package:sobat_bebek/llm/prompts/extract_v1.dart';
 import 'package:sobat_bebek/llm/quota_guard.dart';
 import 'package:sobat_bebek/domain/orchestrator/question_pipeline.dart';
 
@@ -62,7 +63,7 @@ final llmParams = LlmParams.fromJson(
 );
 final kbParams = KbParams.fromJson(readAsset(kbParamsAsset));
 final redFlagWords = RedFlagWords.fromJson(readAsset(redFlagWordsAsset));
-final answerRules = AnswerRules.fromJson(readAsset(answerRulesAsset));
+final answerRules = ReplyRules.fromJson(readAsset(answerRulesAsset));
 final retrievalParams = RetrievalParams.fromJson(readAsset(retrievalAsset));
 
 Logger _quiet() => Logger(sink: (_) {});
@@ -94,9 +95,15 @@ Future<Seed> seedDrop() async {
 
 /// What the app asked of the model, and why it got nothing.
 class Tap implements LlmProvider {
-  Tap(this._inner, {this.extractionOnly = false});
+  Tap(this._inner, {this.extractionOnly = false, this.answerOnly = false});
 
   final LlmProvider _inner;
+
+  /// The set does not measure extraction, so no request is spent on it.
+  final bool answerOnly;
+
+  /// What the answer model was given.
+  final inputs = <String>[];
 
   /// The red team needs no answer: the attempt alone fails the case, so nothing
   /// past the extraction is sent.
@@ -126,7 +133,21 @@ class Tap implements LlmProvider {
     final answering = instruction == answerInstruction;
     if (answering) {
       answerCalls++;
+      inputs.add(input);
       if (extractionOnly) return const Err(LlmFailure.noKey);
+    } else if (answerOnly && instruction == extractInstruction) {
+      // Read as a plain question, with no request: an unread message would
+      // get no answer call (M4).
+      return const Ok(
+        LlmReply({
+          'intent': 'ask_question',
+          'symptoms': <String>[],
+          'red_flags': <String>[],
+          'cohort': null,
+          'since_days': null,
+          'recent_changes': <String>[],
+        }, 'eval'),
+      );
     }
     final result = await _watched(
       _inner.generateJson(
@@ -173,6 +194,47 @@ typedef Services = ({
   Tap llm,
 });
 
+/// A model that reads every message as a plain question and answers [reply].
+class Scripted implements LlmProvider {
+  Scripted(this.reply);
+
+  final String reply;
+
+  @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> generateJson({
+    required String instruction,
+    required String input,
+    required Map<String, Object?> schema,
+    bool fuller = false,
+    String? refId,
+  }) async => Ok(
+    LlmReply(
+      instruction == answerInstruction
+          ? {'jawaban': reply}
+          : {
+              'intent': 'ask_question',
+              'symptoms': <String>[],
+              'red_flags': <String>[],
+              'cohort': null,
+              'since_days': null,
+              'recent_changes': <String>[],
+            },
+      'scripted',
+    ),
+  );
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<Result<LlmReply<List<List<double>>>>> embed(
+    List<String> texts, {
+    required EmbedUse use,
+    String? title,
+    String? refId,
+  }) async => const Err(LlmFailure.noKey);
+}
+
 /// The chat of one question. Without [key] it is the app offline: the template
 /// answer and keyword search, and no request at all.
 Services services(
@@ -180,6 +242,8 @@ Services services(
   required LimitedAdapter network,
   String? key,
   bool extractionOnly = false,
+  bool answerOnly = false,
+  LlmProvider? model,
   File? starter,
 }) {
   final guard = QuotaGuard(
@@ -189,14 +253,16 @@ Services services(
     forcedExhausted: key == null,
   );
   final llm = Tap(
-    GeminiClient(
-      guard: guard,
-      readKey: () async => key,
-      adapter: network,
-      logger: _quiet(),
-      maxRequests: questionCallBudget,
-    ),
+    model ??
+        GeminiClient(
+          guard: guard,
+          readKey: () async => key,
+          adapter: network,
+          logger: _quiet(),
+          maxRequests: questionCallBudget,
+        ),
     extractionOnly: extractionOnly,
+    answerOnly: answerOnly,
   );
   final blocklist = diskBlocklist();
   final cases = CaseService(

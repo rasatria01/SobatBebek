@@ -7,9 +7,10 @@ import 'package:sobat_bebek/core/logger.dart';
 import 'package:sobat_bebek/data/case_service.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/domain/orchestrator/facts_packet.dart';
+import 'package:sobat_bebek/domain/orchestrator/question_pipeline.dart';
 import 'package:sobat_bebek/domain/reasoning/voi.dart';
 import 'package:sobat_bebek/features/chat/answer_service.dart';
-import 'package:sobat_bebek/llm/answer_checks.dart';
+import 'package:sobat_bebek/domain/safety/reply_checks.dart';
 import 'package:sobat_bebek/llm/gemini_client.dart';
 import 'package:sobat_bebek/llm/llm_params.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
@@ -21,8 +22,8 @@ import 'record_app.dart';
 
 const testKey = 'TEST-ONLY-NOT-A-REAL-KEY-0001';
 
-AnswerRules answerRules() => AnswerRules.fromJson(
-  jsonDecode(File('assets/params/answer_v1.json').readAsStringSync())
+ReplyRules answerRules() => ReplyRules.fromJson(
+  jsonDecode(File('assets/params/answer_v3.json').readAsStringSync())
       as Map<String, dynamic>,
 );
 
@@ -50,6 +51,7 @@ const answerCases = {
 typedef AnswerSeed = ({
   AppDatabase db,
   String farm,
+  String cohort,
   String caseId,
   CaseService cases,
   List<AnswerSource> sources,
@@ -79,6 +81,7 @@ Future<AnswerSeed> seedAnswer(String name, {bool settle = true}) async {
   return (
     db: seed.db,
     farm: seed.store.farmId,
+    cohort: seed.cohort,
     caseId: caseId,
     cases: cases,
     sources: [if (spec.source) testSource],
@@ -106,7 +109,7 @@ LlmProvider fakeLlm(
 AnswerService answerService(
   AnswerSeed seed,
   LlmProvider llm, {
-  AnswerRules? rules,
+  ReplyRules? rules,
 }) => AnswerService(
   seed.db,
   farmId: seed.farm,
@@ -116,6 +119,26 @@ AnswerService answerService(
   blocklist: diskBlocklist(),
   l10n: l10n,
   log: Logger(sink: (_) {}),
+);
+
+/// A question about the case of [seed] as the pipeline would ask it; without
+/// [attached], a general one.
+AnswerRequest<Object?> answerRequest(
+  AnswerSeed seed, {
+  String question = 'Kenapa telurnya turun?',
+  bool attached = true,
+  bool fuller = false,
+  bool unread = false,
+  RecordsReading records = RecordsReading.dropping,
+}) => (
+  question: question,
+  attached: attached ? seed.cohort : null,
+  meant: seed.cohort,
+  caseId: attached ? seed.caseId : null,
+  records: attached ? records : null,
+  sources: null,
+  fuller: fuller,
+  unread: unread,
 );
 
 Future<ResponseBody> offline() async => throw DioException.connectionError(

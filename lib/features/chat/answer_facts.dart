@@ -1,6 +1,5 @@
-// O-02 (T3-04): the facts packet of a judged case, and the template answer built
-// from it, which is complete without the model. Every number, cause, action and
-// source on screen comes from here; wording of the model only joins it.
+// O-02 (T3-04, D-4): what a question can be answered with, and the built-in
+// answer of a judged case, which is complete without the model.
 import 'package:intl/intl.dart';
 
 import '../../data/case_service.dart';
@@ -13,29 +12,59 @@ import '../../domain/reasoning/utility.dart';
 import '../../domain/safety/blocklist.dart';
 import '../../l10n/app_localizations.dart';
 import '../../llm/prompts/answer_v1.dart';
-import '../../llm/schemas/answer_v1.dart';
 import '../case/case_text.dart';
 
-/// What a question about a case is answered with.
-sealed class CaseAnswer {
-  const CaseAnswer();
+/// What a question is answered with.
+sealed class ChatAnswer {
+  const ChatAnswer();
 }
 
 /// R4: the referral gate is shown, with no advice.
-final class ReferredAnswer extends CaseAnswer {
+final class ReferredAnswer extends ChatAnswer {
   const ReferredAnswer(this.caseId);
 
-  final String caseId;
+  /// Null if a hold, not a case, stops the answer.
+  final String? caseId;
 }
 
 /// The case could not be judged or read: the farmer is sent to a vet.
-final class UnjudgedAnswer extends CaseAnswer {
+final class UnjudgedAnswer extends ChatAnswer {
   const UnjudgedAnswer();
+}
+
+/// Words of the model that passed the checks, with what the app adds to them.
+final class FreeAnswer extends ChatAnswer {
+  const FreeAnswer({
+    required this.text,
+    required this.notes,
+    required this.sources,
+    required this.model,
+  });
+
+  final String text;
+  final List<String> notes;
+  final List<AnswerSource> sources;
+  final String model;
+}
+
+/// The built-in answer where there is no case. [fallback] says why the model
+/// did not answer.
+final class PlainAnswer extends ChatAnswer {
+  const PlainAnswer({
+    required this.text,
+    required this.sources,
+    required this.fallback,
+  });
+
+  final String text;
+  final List<AnswerSource> sources;
+  final String fallback;
 }
 
 typedef AnswerStep = ({int? rank, String title, String plan});
 
-final class AdviceAnswer extends CaseAnswer {
+/// The built-in answer about a case.
+final class AdviceAnswer extends ChatAnswer {
   const AdviceAnswer({
     required this.summary,
     required this.explanation,
@@ -46,14 +75,12 @@ final class AdviceAnswer extends CaseAnswer {
     required this.sources,
     required this.question,
     required this.fallback,
-    required this.model,
   });
 
   final String summary;
   final String explanation;
 
-  /// The numbers in the app's own words, shown with every answer, and the cause
-  /// beside wording of the model.
+  /// The numbers in the app's own words.
   final List<String> facts;
   final String stepsTitle;
 
@@ -65,13 +92,37 @@ final class AdviceAnswer extends CaseAnswer {
   /// The follow-up question (K-02) still open, for its pick list.
   final EvidenceId? question;
 
-  /// Why this is the template answer; null if the model worded it.
-  final String? fallback;
-  final String? model;
+  /// Why the model did not answer.
+  final String fallback;
 }
 
 final _decimal = NumberFormat('#,##0.0', 'id');
 final _whole = NumberFormat('#,##0', 'id');
+
+/// Those of [sources] that may be shown or sent (hard rule 3), each id once.
+List<AnswerSource> usableSources(
+  List<AnswerSource> sources,
+  Blocklist blocklist,
+) {
+  final ids = <int>{};
+  return [
+    for (final s in sources)
+      if (![s.title, s.section, s.text].any(blocklist.isBlocked) &&
+          ids.add(s.id))
+        s,
+  ];
+}
+
+/// R4: no referral is not "all clear".
+String? uncheckedNote(AppLocalizations l10n, CaseAssessment a) =>
+    a.referral.unchecked.isEmpty
+    ? null
+    : [
+        l10n.signsUncheckedTitle,
+        l10n.signsUncheckedBody,
+        for (final rule in ReferralRule.values)
+          if (a.referral.unchecked.contains(rule)) uncheckedText(l10n, rule),
+      ].join('\n');
 
 /// The packet of a case that was judged and is not referred (R4). [day] holds
 /// the indicators of the case's day; what is missing there or in [inputs] reads
@@ -154,7 +205,6 @@ FactsPacket buildFacts(
     for (final e in signs)
       e.code.toUpperCase(): same(evidenceText(l10n, e, a.observed[e]!)),
   };
-  final ids = <int>{};
   return FactsPacket(
     slots: slots,
     cause: causeName,
@@ -164,63 +214,41 @@ FactsPacket buildFacts(
       final c => confidenceText(l10n, c),
     },
     facts: facts,
-    sources: [
-      for (final s in sources)
-        if (![s.title, s.section, s.text].any(blocklist.isBlocked) &&
-            ids.add(s.id))
-          s,
-    ],
+    sources: usableSources(sources, blocklist),
   );
 }
 
-/// The answer for [packet]: worded by [draft], which must have passed
-/// checkAnswer, or else by the template, [fallback] saying why.
+/// The built-in answer for [packet], [fallback] saying why the model's is not
+/// shown.
 AdviceAnswer composeAnswer(
   AppLocalizations l10n,
   CaseView view,
   FactsPacket packet, {
-  AnswerDraft? draft,
-  String? fallback,
-  String? model,
+  required String fallback,
   String? lead,
-  bool fellBack = false,
 }) {
   final a = view.assessment!;
   String slot(String name) => packet.slots[name]!.text;
   String lowerFirst(String s) =>
       s.substring(0, 1).toLowerCase() + s.substring(1);
   final ranked = a.notRanked == null;
-  // The template quotes nothing, so it lists every passage of the packet.
-  final sources = [
-    for (final s in packet.sources)
-      if (draft == null || draft.cited.contains(s.id)) s,
-  ];
   return AdviceAnswer(
     summary: [
       ?lead,
-      draft == null
-          ? l10n.answerSummary(slot(cohortKey), lowerFirst(slot(packet.cause)))
-          : packet.fill(draft.summary),
+      l10n.answerSummary(slot(cohortKey), lowerFirst(slot(packet.cause))),
     ].join('\n'),
-    explanation: draft != null
-        ? packet.fill(draft.explanation)
-        : packet.signs.isEmpty
+    explanation: packet.signs.isEmpty
         ? l10n.caseEvidenceNone
         : l10n.answerSigns(
             [for (final s in packet.signs) lowerFirst(slot(s))].join('; '),
           ),
-    // The template's summary names the cause already.
-    facts: [
-      if (draft != null) l10n.answerFactCause(slot(packet.cause)),
-      ...packet.facts,
-    ],
+    facts: packet.facts,
     stepsTitle: ranked ? l10n.caseActionsTitle : l10n.caseOptionsTitle,
     steps: [
       for (final x in view.actions)
         (rank: ranked ? x.rank : null, title: x.title, plan: x.plan),
     ],
     notes: [
-      if (fellBack) l10n.chatFullerUnused,
       ?packet.confidence,
       if (a.confidence == Confidence.rendah) l10n.caseCauseUnclear,
       ?switch (a.notRanked) {
@@ -229,19 +257,12 @@ AdviceAnswer composeAnswer(
         NotRanked.noFeedPrice => l10n.caseNoFeedPrice,
         NotRanked.noLiveBirds => l10n.caseNoLiveBirds,
       },
-      // R4: no referral is not "all clear".
-      if (a.referral.unchecked.isNotEmpty)
-        [
-          l10n.signsUncheckedTitle,
-          l10n.signsUncheckedBody,
-          for (final rule in ReferralRule.values)
-            if (a.referral.unchecked.contains(rule)) uncheckedText(l10n, rule),
-        ].join('\n'),
-      if (sources.isEmpty) l10n.answerNoSource,
+      ?uncheckedNote(l10n, a),
+      // The template quotes nothing, so it lists every passage of the packet.
+      if (packet.sources.isEmpty) l10n.answerNoSource,
     ],
-    sources: sources,
+    sources: packet.sources,
     question: a.question,
     fallback: fallback,
-    model: model,
   );
 }

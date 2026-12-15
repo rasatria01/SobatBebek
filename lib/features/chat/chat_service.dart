@@ -1,10 +1,10 @@
-// O-02 (T3-08): the chat's side of the question pipeline: its steps over the
-// records, the cases, the model and the knowledge base, the replies kept in the
-// message table, and the history read back. One service takes one question, so
-// that its model requests share one budget.
+// O-02 (T3-08, D-4): the chat's side of the question pipeline: its steps over
+// the records, the cases, the model and the knowledge base, the replies kept in
+// the message table, and the history read back. One service takes one question,
+// so that its model requests share one budget.
 //
-// Passages are untrusted document text: they are quoted to the farmer and, under
-// the rules of T3-04, can only make the answer model cite them.
+// Passages are untrusted document text: they are quoted to the farmer and go to
+// the model as data; its answer is checked by lib/domain/safety.
 import 'package:drift/drift.dart' show Value;
 
 import '../../core/logger.dart';
@@ -15,12 +15,14 @@ import '../../data/extraction_service.dart';
 import '../../data/kb/kb_search.dart' show readKbMeta;
 import '../../data/kb/retriever.dart';
 import '../../domain/evidence/extraction.dart';
+import '../../domain/orchestrator/case_pipeline.dart';
 import '../../domain/orchestrator/facts_packet.dart';
 import '../../domain/orchestrator/question_pipeline.dart';
 import '../../domain/reasoning/red_flags.dart';
 import '../../domain/record_types.dart';
 import '../../domain/retrieval/ranking.dart';
 import '../../domain/safety/blocklist.dart';
+import '../../domain/safety/send_gate.dart';
 import '../../l10n/app_localizations.dart';
 import '../../llm/llm_provider.dart';
 import '../case/case_text.dart';
@@ -38,11 +40,14 @@ sealed class ChatEntry {
   const ChatEntry();
 }
 
-/// [text] is null if it may not be shown (hard rule 3).
+/// [text] is null if it may not be shown (hard rule 3). [chip] names the
+/// kandang that was attached, [photo] says a photo was.
 final class FarmerEntry extends ChatEntry {
-  const FarmerEntry(this.text);
+  const FarmerEntry(this.text, {this.chip, this.photo = false});
 
   final String? text;
+  final String? chip;
+  final bool photo;
 }
 
 /// R4: the vet message. [flags] are those of the farmer's message.
@@ -53,6 +58,7 @@ final class VetEntry extends ChatEntry {
     this.flags = const {},
     this.holdId,
     this.unjudged = false,
+    this.unsent = false,
   });
 
   final String? cohortId;
@@ -64,55 +70,85 @@ final class VetEntry extends ChatEntry {
 
   /// The app could not judge the case.
   final bool unjudged;
+
+  /// Nothing of the message left the phone.
+  final bool unsent;
 }
 
-final class AdviceEntry extends ChatEntry {
-  const AdviceEntry({
-    required this.cohortId,
-    required this.caseId,
-    required this.answer,
-    required this.found,
-    required this.service,
-    required this.fuller,
-    this.noDrop = false,
-  });
+/// An answer that is shown with what retrieval found for it.
+sealed class SourcedEntry extends ChatEntry {
+  const SourcedEntry(this.cohortId, this.found);
 
-  final String cohortId;
-  final String caseId;
-  final AdviceAnswer answer;
-
-  /// What retrieval gave; a source of [answer] with id n is its passage n-1.
+  /// Null for a general question.
+  final String? cohortId;
   final Passages? found;
 
-  /// Answers again, within the same budget, once a question is answered.
-  final ChatService service;
-  final bool fuller;
-  final bool noDrop;
-
+  /// A source with id n is passage n-1 of [found].
   Passage passageOf(AnswerSource source) => found!.passages[source.id - 1];
+}
+
+/// The built-in answer about a case.
+final class AdviceEntry extends SourcedEntry {
+  const AdviceEntry({
+    required String cohortId,
+    required this.answer,
+    required this.request,
+    required this.service,
+    Passages? found,
+  }) : super(cohortId, found);
+
+  final AdviceAnswer answer;
+
+  /// What was asked, to answer again once a question is answered, within the
+  /// same budget of [service].
+  final AnswerRequest<Passages> request;
+  final ChatService service;
+
+  String get caseId => request.caseId!;
+}
+
+/// Words of the model, or the built-in words where there is no case.
+final class ReplyEntry extends SourcedEntry {
+  const ReplyEntry({
+    required String? cohortId,
+    required this.text,
+    required this.sources,
+    this.caseId,
+    this.notes = const [],
+    this.model,
+    Passages? found,
+  }) : super(cohortId, found);
+
+  final String text;
+  final List<AnswerSource> sources;
+  final String? caseId;
+  final List<String> notes;
+
+  /// Null for the built-in words.
+  final String? model;
 }
 
 /// An answer of an earlier run of the app. Its steps are on the case screen.
 final class PastAdviceEntry extends ChatEntry {
-  const PastAdviceEntry(this.cohortId, this.caseId, this.text);
+  const PastAdviceEntry(this.cohortId, this.caseId, this.text, this.free);
 
-  final String cohortId;
-  final String caseId;
+  final String? cohortId;
+  final String? caseId;
   final String? text;
+
+  /// The words are the model's.
+  final bool free;
 }
 
-enum ChatNote { noCohorts, notAsked, recordData, failed, noRecords, noDrop }
+enum ChatNote { notAsked, recordData, failed, photo }
 
 final class NoteEntry extends ChatEntry {
-  const NoteEntry(this.note, {this.cohortId});
+  const NoteEntry(this.note);
 
   final ChatNote note;
-
-  /// The cohort a note about records is of.
-  final String? cohortId;
 }
 
-class ChatService implements QuestionSteps<Passages, CaseAnswer> {
+class ChatService implements QuestionSteps<Passages, ChatAnswer> {
   ChatService(
     this._db, {
     required this.farmId,
@@ -144,7 +180,24 @@ class ChatService implements QuestionSteps<Passages, CaseAnswer> {
   final Logger _log;
 
   @override
-  Set<RedFlag> screen(String text) => extraction.screen(text);
+  Screening screen(String text) =>
+      screenMessage(text, extraction.words, extraction.blocklist);
+
+  @override
+  Future<List<String>> named(String text) async {
+    final active = await _db.cohortDao.active();
+    // A kandang named stands for the batch living in it now.
+    final cages = await _db.cageDao.all();
+    final placed = {
+      for (final p in await _db.placementDao.selectLive().get())
+        p.cageId: p.cohortId,
+    };
+    return {
+      ...allNamedIn({for (final c in active) c.id: c.name}, text),
+      for (final id in allNamedIn({for (final c in cages) c.id: c.name}, text))
+        ?placed[id],
+    }.toList();
+  }
 
   @override
   Future<QuestionRead> read(String text, {required bool useModel}) async {
@@ -241,15 +294,17 @@ class ChatService implements QuestionSteps<Passages, CaseAnswer> {
 
   @override
   Future<Passages> retrieve(
-    String caseId,
+    String? caseId,
     String text, {
     required bool fuller,
   }) async {
-    final view = await cases.view(
-      caseId,
-      cohortFallback: l10n.caseCohortFallback,
-    );
-    final a = view.assessment;
+    CaseAssessment? a;
+    if (caseId != null) {
+      a = (await cases.view(
+        caseId,
+        cohortFallback: l10n.caseCohortFallback,
+      )).assessment;
+    }
     final search = await retriever();
     final found = await search.search(
       [if (a != null) causeText(l10n, leadingCause(a)), text].join(' '),
@@ -271,57 +326,78 @@ class ChatService implements QuestionSteps<Passages, CaseAnswer> {
   }
 
   @override
-  Future<CaseAnswer> answer(
-    String caseId,
-    Passages? sources, {
-    required bool fuller,
-    required bool noDrop,
-  }) {
-    final passages = sources?.passages ?? const <Passage>[];
+  Future<ChatAnswer> answer(AnswerRequest<Passages> request) {
+    final passages = request.sources?.passages ?? const <Passage>[];
     return answers.answer(
-      caseId,
+      request,
       sources: [
         for (final (i, p) in passages.indexed)
           (id: i + 1, title: p.title, section: p.heading, text: p.text),
       ],
       unjudged: unjudged,
-      fuller: fuller,
-      lead: noDrop ? l10n.chatNoDropLead : null,
       trace: [
-        'kb:${sources?.kbVersion ?? 'none'}',
+        'kb:${request.sources?.kbVersion ?? 'none'}',
         'chunks:${passages.isEmpty ? 'none' : passages.map((p) => p.hash).join('+')}',
       ],
     );
   }
 
-  /// The entry of an answer about a case.
-  ChatEntry entryOf(
-    CaseAnswer answer, {
-    required String cohortId,
-    required String caseId,
-    required Passages? sources,
-    required bool fuller,
-    bool noDrop = false,
-  }) => switch (answer) {
-    AdviceAnswer() => AdviceEntry(
-      cohortId: cohortId,
-      caseId: caseId,
-      answer: answer,
-      found: sources,
-      service: this,
-      fuller: fuller,
-      noDrop: noDrop,
+  /// The entry of an answer to [request].
+  ChatEntry entryOf(ChatAnswer answer, AnswerRequest<Passages> request) {
+    final cohortId = request.attached;
+    final found = request.sources;
+    return switch (answer) {
+      AdviceAnswer() => AdviceEntry(
+        cohortId: cohortId!,
+        answer: answer,
+        request: request,
+        service: this,
+        found: found,
+      ),
+      FreeAnswer() => ReplyEntry(
+        cohortId: cohortId,
+        caseId: request.caseId,
+        text: answer.text,
+        notes: answer.notes,
+        sources: answer.sources,
+        model: answer.model,
+        found: found,
+      ),
+      PlainAnswer() => ReplyEntry(
+        cohortId: cohortId,
+        text: answer.text,
+        sources: answer.sources,
+        found: found,
+      ),
+      ReferredAnswer(caseId: final referred) => VetEntry(
+        cohortId: request.meant,
+        caseId: referred,
+      ),
+      UnjudgedAnswer() => VetEntry(
+        cohortId: request.meant,
+        caseId: request.caseId,
+        unjudged: true,
+      ),
+    };
+  }
+
+  Future<void> _keepApp(
+    String text, {
+    String? cohortId,
+    String? caseId,
+    String? model,
+  }) => _db.transaction(
+    () => _db.messageDao.add(
+      MessagesCompanion(
+        farmId: Value(farmId),
+        cohortId: Value(cohortId),
+        caseId: Value(caseId),
+        role: const Value(MessageRole.app),
+        body: Value(String.fromCharCodes(text.runes.take(maxMessageRunes))),
+        llmModel: Value(model),
+      ),
     ),
-    ReferredAnswer(caseId: final referred) => VetEntry(
-      cohortId: cohortId,
-      caseId: referred,
-    ),
-    UnjudgedAnswer() => VetEntry(
-      cohortId: cohortId,
-      caseId: caseId,
-      unjudged: true,
-    ),
-  };
+  );
 
   /// Keeps the reply in the chat. A failure is logged: the reply is shown
   /// either way.
@@ -336,21 +412,19 @@ class ChatService implements QuestionSteps<Passages, CaseAnswer> {
             flags: entry.flags,
             paramVersion: 'redflags:${extraction.words.version}',
           );
-        case AdviceEntry(:final caseId, :final answer):
+        case AdviceEntry(:final caseId, :final cohortId, :final answer):
           // The advice itself is audited by AnswerService.
-          final text = '${answer.summary}\n${answer.explanation}';
-          await _db.transaction(
-            () => _db.messageDao.add(
-              MessagesCompanion(
-                farmId: Value(farmId),
-                caseId: Value(caseId),
-                role: const Value(MessageRole.app),
-                body: Value(
-                  String.fromCharCodes(text.runes.take(maxMessageRunes)),
-                ),
-                llmModel: Value(answer.model),
-              ),
-            ),
+          await _keepApp(
+            '${answer.summary}\n${answer.explanation}',
+            cohortId: cohortId,
+            caseId: caseId,
+          );
+        case ReplyEntry(:final text, :final cohortId, :final caseId):
+          await _keepApp(
+            text,
+            cohortId: cohortId,
+            caseId: caseId,
+            model: entry.model,
           );
         case VetEntry() || FarmerEntry() || PastAdviceEntry() || NoteEntry():
           break;
@@ -395,9 +469,11 @@ Future<List<ChatEntry>> chatHistory(
           ),
         );
       case MessageRole.app:
-        if (cohortId != null) {
+        final text = shownText(row.body, blocklist);
+        // A restored backup holds no words of the app: the case says it again.
+        if (text != null || caseId != null) {
           entries.add(
-            PastAdviceEntry(cohortId, caseId!, shownText(row.body, blocklist)),
+            PastAdviceEntry(cohortId, caseId, text, row.llmModel != null),
           );
         }
     }
