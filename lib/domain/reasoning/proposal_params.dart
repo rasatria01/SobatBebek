@@ -12,8 +12,10 @@ import 'catalog.dart';
 // Guards against a slipped digit.
 const _maxCases = 1000, _maxPoints = 10;
 
-/// The paths a proposal may name, whatever any file lists.
-final _path = RegExp(r'^delta_h\.(a[1-6])\.(c[1-5])$');
+/// The paths a proposal may name, whatever any file lists: the gains of A1 to A3
+/// for C1, C2, C3 and C5. A4 (the vet), A5 (culling), A6 (waiting) and C4
+/// (illness) are not in it.
+final _path = RegExp(r'^delta_h\.(a[1-3])\.(c[1235])$');
 
 /// The action and cause of a path that may be proposed; null for any other.
 ({ActionId action, Cause cause})? proposablePair(String path) {
@@ -21,9 +23,7 @@ final _path = RegExp(r'^delta_h\.(a[1-6])\.(c[1-5])$');
   if (match == null) return null;
   final action = ActionId.values.firstWhere((a) => a.code == match[1]);
   final cause = Cause.values.firstWhere((c) => c.code == match[2]);
-  return action == ActionId.a4 || cause == Cause.c4
-      ? null
-      : (action: action, cause: cause);
+  return (action: action, cause: cause);
 }
 
 /// The "proposals" section of learning_v2.json.
@@ -33,6 +33,7 @@ class ProposalParams {
     required this.likelyFrom,
     required this.minChangePoints,
     required this.maxStepPoints,
+    required this.maxTotalPoints,
     required this.reshowAfterCases,
     required this.tunable,
   });
@@ -45,6 +46,7 @@ class ProposalParams {
       'likely_from',
       'min_change_points',
       'max_step_points',
+      'max_total_points',
       'reshow_after_cases',
       'tunable',
     };
@@ -64,12 +66,14 @@ class ProposalParams {
     final likely = value('likely_from');
     final change = value('min_change_points');
     final step = value('max_step_points');
+    final total = value('max_total_points');
     final paths = value('tunable');
     if (cases is! int ||
         reshow is! int ||
         likely is! num ||
         change is! num ||
         step is! num ||
+        total is! num ||
         paths is! List ||
         cases < 1 ||
         cases > _maxCases ||
@@ -77,7 +81,8 @@ class ProposalParams {
         reshow > _maxCases ||
         !(likely > 0 && likely <= 1) ||
         !(change > 0 && change <= _maxPoints) ||
-        !(step >= change && step <= _maxPoints)) {
+        !(step >= change && step <= _maxPoints) ||
+        !(total >= step && total <= _maxPoints)) {
       throw const FormatException('proposals: a value is out of range');
     }
     final listed = <String>[];
@@ -94,6 +99,7 @@ class ProposalParams {
       likelyFrom: likely.toDouble(),
       minChangePoints: change.toDouble(),
       maxStepPoints: step.toDouble(),
+      maxTotalPoints: total.toDouble(),
       reshowAfterCases: reshow,
       tunable: List.unmodifiable(listed),
     );
@@ -110,6 +116,9 @@ class ProposalParams {
 
   /// The most one approval moves a value, in points.
   final double maxStepPoints;
+
+  /// The most a value may be from its shipped one, over all approvals.
+  final double maxTotalPoints;
 
   /// More cases a pair needs after it was approved, declined or taken back.
   final int reshowAfterCases;

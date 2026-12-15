@@ -9,6 +9,7 @@
     "likely_from": { "v": 0.5, "source": "PLACEHOLDER: a case counts for a cause, and is counted aloud to the farmer, when that cause had at least this chance at the decision" },
     "min_change_points": { "v": 1, "source": "PLACEHOLDER: the least difference in points from the value in use that is worth a suggestion" },
     "max_step_points": { "v": 2, "source": "PLACEHOLDER: the most one approval moves a number, in points; a larger difference is reached in steps, each needing new cases" },
+    "max_total_points": { "v": 4, "source": "PLACEHOLDER: the most any gain may move from its shipped value over all approvals, in points, so repeated approvals cannot walk it to zero or to the top" },
     "reshow_after_cases": { "v": 3, "source": "PLACEHOLDER: a suggestion the farmer approved, declined or took back is not shown again until this many more cases back the pair" },
     "tunable": {
       "v": ["delta_h.a1.c1", "delta_h.a2.c3", "delta_h.a3.c2"],

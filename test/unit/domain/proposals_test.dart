@@ -47,11 +47,17 @@ void main() {
     reviewedAt: reviewedAt,
   );
 
-  ProposalParams limits({num change = 1, num step = 2, num show = 3}) {
+  ProposalParams limits({
+    num change = 1,
+    num step = 2,
+    num show = 3,
+    num total = 10,
+  }) {
     final json = _file()['proposals'] as Map<String, dynamic>;
     json['min_change_points'] = {'v': change, 'source': 'test'};
     json['max_step_points'] = {'v': step, 'source': 'test'};
     json['reshow_after_cases'] = {'v': show, 'source': 'test'};
+    json['max_total_points'] = {'v': total, 'source': 'test'};
     return ProposalParams.fromJson(json);
   }
 
@@ -61,6 +67,7 @@ void main() {
     );
     expect(LearningParams.fromJson(v1).proposals, isNull);
     expect(params.minCases, 10);
+    expect(params.maxTotalPoints, 4);
     expect(params.tunable, ['delta_h.a1.c1', 'delta_h.a2.c3', 'delta_h.a3.c2']);
   });
 
@@ -96,6 +103,28 @@ void main() {
     final p = propose(mixed, shipped: 8, current: 8).single;
     expect((p.cases, p.recovered), (10, 10));
     expect((p.proposed, p.capped), (10.0, true));
+  });
+
+  test('K4 a value never goes farther from the shipped one than the total cap', () {
+    // Ten failures from shipped 8: (8, 12), m 0.4, target 4/3, below the reach
+    // of 4..12. The step cap is 2, the total cap 4.
+    final failed = run(10, 0);
+    Proposal one(double current) =>
+        propose(failed, shipped: 8, current: current).single;
+    expect((one(8).proposed, one(8).atLimit), (6.0, false));
+    // 5 to 4 is one point: the minimum, so it is offered and reaches the limit.
+    expect((one(5).proposed, one(5).atLimit), (4.0, false));
+    expect(one(5).capped, isTrue);
+    // At 4.5 the rest is half a point, under the minimum: a notice, no change.
+    final near = one(4.5);
+    expect((near.atLimit, near.proposed, near.current), (true, 4.5, 4.5));
+    final at = one(4);
+    expect((at.atLimit, at.proposed), (true, 4.0));
+    // The same upward: ten recovered gives target 18, reach 12.
+    final up = propose(run(10, 10), shipped: 8, current: 12).single;
+    expect((up.atLimit, up.proposed), (true, 12.0));
+    // A gain inside the reach, whose target is also inside, is not a notice.
+    expect(propose(run(10, 10), current: 6), isEmpty);
   });
 
   test('K4 the difference from the value in use must reach the minimum', () {
@@ -167,6 +196,10 @@ void main() {
       () {
         for (final path in [
           'delta_h.a4.c4', // the vet
+          'delta_h.a5.c5', // culling
+          'delta_h.a6.c2', // waiting
+          'delta_h.a6.c3',
+          'delta_h.a2.c4',
           'delta_h.a1.c4', // illness
           'delta_h.a7.c1',
           'cost_rp.a1',
@@ -198,6 +231,7 @@ void main() {
         'min_cases',
         'min_change_points',
         'max_step_points',
+        'max_total_points',
         'reshow_after_cases',
       ]) {
         for (final bad in [

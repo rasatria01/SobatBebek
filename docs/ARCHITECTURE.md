@@ -178,9 +178,9 @@ network; every number comes from the stored outcomes.
   (0.5) at the decision; the target must differ from the value in use by `min_change_points` (1). One approval moves
   a number by at most `max_step_points` (2) and the screen says when the counts point further. Cases are the
   outcomes K4 counted (`DecisionService.countedOutcomes`, same eligibility as the counts: plan accepted as offered,
-  result known, not overlapping another plan, cohort not sent to the vet, also since). No cumulative cap: each approval is one capped step.
+  result known, not overlapping another plan, cohort not sent to the vet, also since). A gain also never moves more than `max_total_points` (4) from its shipped value over all approvals; at that limit the card says so and offers nothing. Approve and decline need the very proposal shown (cases and recovered included), revert the approval shown, and the screen runs one write at a time.
 - **Safety list:** `tunable` in the file names the paths that may be proposed (feed, stress and old-feed gains).
-  Code refuses, whatever a file says, any path that is not `delta_h.<a>.<c>`, any A4 or C4, and any path the expert
+  Code refuses, whatever a file says, any path that is not `delta_h.a1..a3.c1|c2|c3|c5` (no A4, A5, A6 or C4), and any path the expert
   settings do not allow editing. No red-flag, referral, sudden-death, blocklist, prompt or model value is reachable.
   A5 and A6 gains are left out on purpose.
 - **Approving:** `ParamStore.saveEdited` stores a new utility version (`base:n` note, number above 1000) with the

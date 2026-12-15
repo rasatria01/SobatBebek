@@ -13,7 +13,8 @@
 //
 // The prior is the shipped value, so the evidence is the farm's outcomes alone,
 // whichever value is in use. A proposal moves the value in use toward the target
-// by at most max_step_points and only if the difference is at least
+// by at most max_step_points, never farther than max_total_points from the
+// shipped value over all approvals, and only if the difference is at least
 // min_change_points. Only the paths of ProposalParams.tunable can be proposed.
 // Nothing here changes a number: the farmer approves each proposal on its own.
 //
@@ -42,6 +43,7 @@ class Proposal {
     required this.current,
     required this.proposed,
     required this.capped,
+    this.atLimit = false,
     required this.cases,
     required this.recovered,
   });
@@ -59,6 +61,10 @@ class Proposal {
 
   /// Whether the counts point further than [proposed].
   final bool capped;
+
+  /// The value is at the farthest it may be from its shipped one, and the counts
+  /// point further: [proposed] equals [current] and nothing can be approved.
+  final bool atLimit;
 
   /// Checked cases in which the cause was likely, and how many of them
   /// recovered: what the farmer is told.
@@ -108,8 +114,32 @@ List<Proposal> proposeChanges({
       0.0,
       100.0,
     );
-    final gap = target - now;
-    if (gap.abs() < params.minChangePoints - epsilon) continue;
+    final reach = (
+      low: (start - params.maxTotalPoints).clamp(0.0, 100.0),
+      high: (start + params.maxTotalPoints).clamp(0.0, 100.0),
+    );
+    final bounded = target.clamp(reach.low, reach.high);
+    final gap = bounded - now;
+    final beyond = (target - bounded).abs() > epsilon;
+    if (gap.abs() < params.minChangePoints - epsilon) {
+      // The counts point past the farthest value: say so, offer nothing.
+      if (beyond) {
+        found.add(
+          Proposal(
+            path: path,
+            action: pair.action,
+            cause: pair.cause,
+            current: now.toDouble(),
+            proposed: now.toDouble(),
+            capped: true,
+            atLimit: true,
+            cases: cases,
+            recovered: _recovered(likely),
+          ),
+        );
+      }
+      continue;
+    }
 
     final step = gap.abs() < params.maxStepPoints
         ? gap.abs()
@@ -123,12 +153,9 @@ List<Proposal> proposeChanges({
         cause: pair.cause,
         current: now.toDouble(),
         proposed: proposed,
-        capped: gap.abs() > params.maxStepPoints + epsilon,
+        capped: beyond || gap.abs() > params.maxStepPoints + epsilon,
         cases: cases,
-        recovered: [
-          for (final o in likely)
-            if (o.recovered) o,
-        ].length,
+        recovered: _recovered(likely),
       ),
     );
   }
@@ -147,5 +174,8 @@ List<CountedOutcome> likelyCases(
         (o.causes[pair.cause] ?? 0) >= params.likelyFrom)
       o,
 ];
+
+int _recovered(List<CountedOutcome> cases) =>
+    cases.where((o) => o.recovered).length;
 
 double _tenth(double value) => (value * 10).roundToDouble() / 10;

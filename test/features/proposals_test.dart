@@ -28,7 +28,10 @@ void main() {
   late ParamStore store;
   var outcomes = <CountedOutcome>[];
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, {
+    Future<void> Function(ParamStore store)? seed,
+  }) async {
     usePhone(tester);
     db = AppDatabase(NativeDatabase.memory(), clock: const FixedClock());
     addTearDown(db.close);
@@ -47,6 +50,7 @@ void main() {
     ];
     final farm = (await newFarm(db, params)).farmId;
     store = ParamStore(db, farmId: farm, blocklist: diskBlocklist());
+    await seed?.call(store);
     final service = ProposalService(
       db,
       farmId: farm,
@@ -141,5 +145,42 @@ void main() {
     expect(find.text(l10n.proposalChanged), findsOneWidget);
     expect(await version(), 2);
     expect(find.text(l10n.proposalsEmpty), findsOneWidget);
+  });
+
+  testWidgets('K-05 a second tap while a write runs does nothing', (
+    tester,
+  ) async {
+    outcomes = _failed(10);
+    await open(tester);
+    await tapText(tester, l10n.proposalsRow);
+    final approve = find.text(l10n.proposalApprove);
+    await tester.ensureVisible(approve);
+    await tester.pumpAndSettle();
+    await tester.tap(approve);
+    await tester.tap(approve);
+    await tester.tap(find.text(l10n.proposalDecline), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.proposalApproved), findsOneWidget);
+    expect(find.text(l10n.proposalChanged), findsNothing);
+    expect(await version(), 1001);
+    expect(await db.auditLogDao.ofKind(proposalDeclineKind), isEmpty);
+  });
+
+  testWidgets('K-05 a gain at its limit is told, with nothing to approve', (
+    tester,
+  ) async {
+    outcomes = _failed(10);
+    await open(
+      tester,
+      seed: (store) async => store.saveEdited(ParamKind.utility, {
+        'delta_h.a1.c1': 4,
+      }, from: (await store.activeRow(ParamKind.utility))!.id),
+    );
+    await tapText(tester, l10n.proposalsRow);
+
+    expect(find.text(l10n.proposalAtLimit), findsOneWidget);
+    expect(find.text(l10n.proposalApprove), findsNothing);
+    expect(find.text(l10n.proposalDecline), findsNothing);
   });
 }

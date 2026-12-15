@@ -198,7 +198,7 @@ void main() {
     final approval = (await service.lastApproval())!;
     expect((approval.path, approval.from, approval.to), (_path, 2, 1001));
 
-    await service.revert();
+    await service.revert(approval);
     expect(await activeVersion(), 2);
     // Both versions stay stored.
     expect(await gain(1001), 6);
@@ -207,7 +207,7 @@ void main() {
     // Not offered again, and not proposed again on the same evidence.
     expect(await service.lastApproval(), isNull);
     expect(await service.proposals(), isEmpty);
-    await expectLater(service.revert(), throwsStateError);
+    await expectLater(service.revert(approval), throwsStateError);
   });
 
   test('K-05 taking back after new cases does not bring the same proposal '
@@ -218,7 +218,7 @@ void main() {
     outcomes = _cases(13, 0);
     expect((await service.proposals()).single.proposed, 4.0);
 
-    await service.revert();
+    await service.revert((await service.lastApproval())!);
     expect(await activeVersion(), 2);
     expect(await audited(proposalRevertKind), ['n:13;utility:1001>2']);
     expect(await service.proposals(), isEmpty);
@@ -234,7 +234,7 @@ void main() {
     await service.approve((await service.proposals()).single);
     expect(await gain(1002), 4);
 
-    await service.revert();
+    await service.revert((await service.lastApproval())!);
     expect(await activeVersion(), 1001);
     expect(await gain(1001), 6);
   });
@@ -258,4 +258,72 @@ void main() {
       expect(e.payloadHash, hasLength(64));
     }
   });
+
+  Proposal other(Proposal p, {int? cases, int? recovered}) => Proposal(
+    path: p.path,
+    action: p.action,
+    cause: p.cause,
+    current: p.current,
+    proposed: p.proposed,
+    capped: p.capped,
+    cases: cases ?? p.cases,
+    recovered: recovered ?? p.recovered,
+  );
+
+  test(
+    'K-05 approve and decline need the very proposal that was shown',
+    () async {
+      await start();
+      final p = (await service.proposals()).single;
+      final before = await rows();
+      for (final shown in [other(p, cases: 11), other(p, recovered: 1)]) {
+        await expectLater(service.approve(shown), throwsStateError);
+        await expectLater(service.decline(shown), throwsStateError);
+      }
+      expect(await rows(), before);
+      expect(await audited(proposalDeclineKind), isEmpty);
+      // The entry holds the counts as now recomputed.
+      await service.decline(p);
+      expect(await audited(proposalDeclineKind), ['n:10']);
+    },
+  );
+
+  test('K-05 a proposal that is gone cannot be declined', () async {
+    await start();
+    final p = (await service.proposals()).single;
+    outcomes = _cases(9, 0);
+    await expectLater(service.decline(p), throwsStateError);
+    expect(await audited(proposalDeclineKind), isEmpty);
+  });
+
+  test('K-05 a revert needs the approval that was shown', () async {
+    await start();
+    await service.approve((await service.proposals()).single);
+    final shown = (await service.lastApproval())!;
+    final stale = (path: shown.path, from: shown.from, to: 1002, cases: 10);
+    await expectLater(service.revert(stale), throwsStateError);
+    expect(await activeVersion(), 1001);
+    await service.revert(shown);
+    expect(await activeVersion(), 2);
+  });
+
+  test(
+    'K-05 repeated approvals stop at the total cap from the shipped value',
+    () async {
+      await start();
+      await service.approve((await service.proposals()).single); // 8 to 6
+      outcomes = _cases(13, 0);
+      await service.approve((await service.proposals()).single); // 6 to 4
+      expect(await gain(1002), 4);
+      // Three more cases: the counts point lower still, but 4 is 4 points under 8.
+      outcomes = _cases(16, 0);
+      final limit = (await service.proposals()).single;
+      expect((limit.atLimit, limit.current, limit.proposed), (true, 4.0, 4.0));
+      final before = await rows();
+      await expectLater(service.approve(limit), throwsStateError);
+      await expectLater(service.decline(limit), throwsStateError);
+      expect(await rows(), before);
+      expect(await gain(await activeVersion()), 4);
+    },
+  );
 }

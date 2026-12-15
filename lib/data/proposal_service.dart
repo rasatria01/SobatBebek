@@ -87,14 +87,7 @@ class ProposalService {
   /// other edits kept, and activates it. StateError, writing nothing, if the
   /// counts no longer support exactly this proposal.
   Future<void> approve(Proposal proposal) => _db.transaction(() async {
-    final now = (await proposals())
-        .where(
-          (p) =>
-              p.path == proposal.path &&
-              p.current == proposal.current &&
-              p.proposed == proposal.proposed,
-        )
-        .firstOrNull;
+    final now = await _listed(proposal);
     final active = await _store.activeRow(ParamKind.utility);
     if (now == null || active == null) {
       throw StateError('${proposal.path} is no longer proposed');
@@ -111,10 +104,28 @@ class ProposalService {
     );
   });
 
-  /// The farmer does not want [proposal] now. It is shown again after more cases.
-  Future<void> decline(Proposal proposal) => _db.transaction(
-    () => _log(proposalDeclineKind, proposal, _cases(proposal), const {}),
-  );
+  /// The farmer does not want [proposal] now. It is shown again after more
+  /// cases. StateError, writing nothing, if it is no longer listed as shown; the
+  /// entry holds the counts as recomputed.
+  Future<void> decline(Proposal proposal) => _db.transaction(() async {
+    final now = await _listed(proposal);
+    if (now == null) throw StateError('${proposal.path} is no longer proposed');
+    await _log(proposalDeclineKind, now, _cases(now), const {});
+  });
+
+  /// The proposal now listed that is the same as [shown] in every number the
+  /// farmer saw, or null. One that is only a notice (at its limit) is never it.
+  Future<Proposal?> _listed(Proposal shown) async => (await proposals())
+      .where(
+        (p) =>
+            !p.atLimit &&
+            p.path == shown.path &&
+            p.current == shown.current &&
+            p.proposed == shown.proposed &&
+            p.cases == shown.cases &&
+            p.recovered == shown.recovered,
+      )
+      .firstOrNull;
 
   /// The last approval, if its version is still the one in use.
   Future<Approval?> lastApproval() async {
@@ -131,12 +142,15 @@ class ProposalService {
     return (path: last.path, from: last.from!, to: last.to!, cases: last.cases);
   }
 
-  /// Makes the version before the last approval the one in use again. StateError
-  /// if there is none; FormatException if that version cannot be used any more.
-  /// Its pair is held back like a declined one.
-  Future<void> revert() => _db.transaction(() async {
+  /// Makes the version before the approval [shown] the one in use again.
+  /// StateError if it is not the last approval still in use; FormatException if
+  /// the version before cannot be used any more. Its pair is held back like a
+  /// declined one.
+  Future<void> revert(Approval shown) => _db.transaction(() async {
     final approval = await lastApproval();
-    if (approval == null) throw StateError('no approved proposal to take back');
+    if (approval == null || approval != shown) {
+      throw StateError('no approved proposal to take back');
+    }
     await _store.activate(ParamKind.utility, approval.from);
     // Held back from the cases there are now, not from those of the approval.
     final cases = await _casesNow(approval.path) ?? approval.cases;

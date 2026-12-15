@@ -49,7 +49,8 @@ class ProposalController {
       _write((service) => service.decline(proposal));
 
   /// FormatException if the version before cannot be used any more.
-  Future<void> revert() => _write((service) => service.revert());
+  Future<void> revert(Approval shown) =>
+      _write((service) => service.revert(shown));
 
   /// Under the record write, which also starts the daily run: judged cases keep
   /// their versions, everything else reads the new numbers.
