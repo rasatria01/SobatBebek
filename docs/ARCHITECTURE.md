@@ -64,6 +64,8 @@ the built-in answer. Every answer writes an `audit_log` entry with the path and 
 
 ## Private documents (P-07, T3-07, D-5)
 
+Hardening (D-5): the import scan also reads every `readings()` of a text and matches longer terms loosely, so letters broken by spaces, marks, digits or drawn out are caught; a .docx is read by its zip headers with a hard output cap, with one-pass scans, and planning and reading run on a worker isolate; after a rename or delete the FTS5 index is merged (`optimize`) and `secure_delete` is on, so no word of a deleted document stays in the file or a backup.
+
 Screens in `lib/features/library`: the list and the guides switch (`library_screen.dart`), "Tambah
 dokumen" (`add_sheet.dart`: a file, or pasted text), the import form (`add_document_screen.dart`), one
 document (`document_screen.dart`: held parts, rename, switch off, delete) and the shipped guides
@@ -85,7 +87,7 @@ document (`document_screen.dart`: held parts, rename, switch off, delete) and th
 - **Switches:** a document's `enabled` (a switched-off one is never searched or embedded) and the farm's
   `use_builtin_kb` (schema v10; off, the shipped file is not searched and the library starts blank).
 - **Shipped guides:** `tool/kb_builder.dart` builds in only sources whose front matter says
-  `licence_cleared: yes`; `--include-uncleared` is for a local build that is never shipped. The file stays
+  `licence_cleared: yes`; `--include-uncleared` writes to `build/kb-uncleared.sqlite`, never to assets. The file stays
   git-ignored.
 - **Not stored:** page numbers, and which answers cited a document, so parts are "Bagian N" and a chip says
   "dokumen sudah dihapus" only while the answer is open. Photo input is not offered (T4-02).

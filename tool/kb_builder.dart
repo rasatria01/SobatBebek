@@ -8,7 +8,7 @@
 // is replaced by one without only if --keywords-only says so. Neither the sources nor the built file go into git: their
 // licences are not confirmed. Only sources marked "licence_cleared: yes" in
 // their front matter are built in, unless --include-uncleared is given for a
-// local build that is never shipped (D-5).
+// local build that is never shipped (D-5): it is written to build/kb-uncleared.sqlite, not to assets.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -34,6 +34,10 @@ import 'check_blocklist.dart';
 
 const sourcesDir = 'tool/kb_builder/sources';
 const kbPath = 'assets/kb/kb.sqlite';
+
+/// Where a build with --include-uncleared goes: never into assets, so that a
+/// base with an unconfirmed licence cannot be bundled by accident (D-5).
+const unclearedPath = 'build/kb-uncleared.sqlite';
 const keyVariable = 'SOBATBEBEK_DEV_GEMINI_KEY';
 const keywordsOnlyFlag = '--keywords-only';
 const unclearedFlag = '--include-uncleared';
@@ -105,6 +109,9 @@ typedef KbReport = ({
   int embedded,
   int calls,
 
+  /// Where the base was written, under the root.
+  String path,
+
   /// Ids of the sources left out, their licence not confirmed.
   List<String> skipped,
 
@@ -137,10 +144,11 @@ Future<KbReport> buildKb(
   Future<void> Function(Duration) wait = Future<void>.delayed,
 }) async {
   final secret = keywordsOnly || (key?.trim().isEmpty ?? true) ? null : key;
-  final target = File('$root/$kbPath');
+  final path = includeUncleared ? unclearedPath : kbPath;
+  final target = File('$root/$path');
   if (secret == null && !keywordsOnly && _hasVectors(target)) {
-    throw const KbBuildException(
-      '$kbPath has embeddings and $keyVariable is not set; set it, or pass '
+    throw KbBuildException(
+      '$path has embeddings and $keyVariable is not set; set it, or pass '
       '$keywordsOnlyFlag to replace it with a keyword-only base',
     );
   }
@@ -362,6 +370,7 @@ Future<KbReport> buildKb(
     duplicates: duplicates,
     embedded: embedded,
     calls: calls,
+    path: path,
     skipped: skipped,
     model: model,
     excluded: excluded,
@@ -455,7 +464,7 @@ Future<int> _embed(
         case Err(:final error):
           throw KbBuildException(
             'embedding failed (${error is LlmFailure ? error.name : 'error'}) '
-            'on call ${i + 1} of ${batches.length}; $kbPath was not changed',
+            'on call ${i + 1} of ${batches.length}; the base was not changed',
           );
       }
     }
@@ -527,7 +536,7 @@ Future<void> main(List<String> args) async {
     for (final e in report.excluded) {
       stdout.writeln('Excluded: ${e.source} ${e.chunk} "${e.heading}"');
     }
-    stdout.writeln('Written to $kbPath.');
+    stdout.writeln('Written to ${report.path}.');
   } on KbBuildException catch (error) {
     stderr.writeln('Knowledge base not built: $error');
     exitCode = 1;

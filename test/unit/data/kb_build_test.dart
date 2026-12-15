@@ -90,6 +90,10 @@ void main() {
         includeUncleared: true,
       );
       expect(local.sources, 1);
+      // A base of unconfirmed sources never lands where the app bundles it.
+      expect(local.path, unclearedPath);
+      expect(File('${root.path}/$unclearedPath').existsSync(), isTrue);
+      expect(File('${root.path}/$kbPath').existsSync(), isFalse);
     },
   );
 
