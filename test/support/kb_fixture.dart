@@ -21,9 +21,15 @@ KbParams kbParams([Map<String, int> changed = const {}]) => KbParams.fromJson({
 String filler(int n, [String word = 'kata']) =>
     [word, for (var i = 1; i < n; i++) 'kata$i'].join(' ');
 
-String sourceFile(String id, String body, {String title = 'Panduan uji'}) =>
+String sourceFile(
+  String id,
+  String body, {
+  String title = 'Panduan uji',
+  bool cleared = true,
+}) =>
     '---\nid: $id\ntitle: $title\npublisher: Penerbit uji\nyear: 2020\n'
     'language: id\nurl: https://example.test/$id\nlicence: uji\n'
+    '${cleared ? 'licence_cleared: yes\n' : ''}'
     'note: karangan untuk tes\n---\n$body\n';
 
 /// A temp folder with the shipped parameters and [sources] by file name.

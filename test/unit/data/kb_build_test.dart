@@ -59,6 +59,40 @@ T _query<T>(Directory root, T Function(Database db) read) {
 }
 
 void main() {
+  test('D-5 only sources with a confirmed licence are built in', () async {
+    final root = _root({
+      'a.md': sourceFile('kb-a', 'Sekam padi dijaga kering.'),
+      'b.md': sourceFile('kb-b', 'Pakan dijaga kering.', cleared: false),
+    });
+    final report = await buildKb(root.path, keywordsOnly: true);
+    expect(report.sources, 1);
+    expect(report.skipped, ['kb-b']);
+    expect(
+      _query(root, (db) => db.select('SELECT id FROM kb_source').single['id']),
+      'kb-a',
+    );
+  });
+
+  test(
+    'D-5 with no confirmed licence nothing is built and nothing replaced',
+    () async {
+      final root = _root({
+        'a.md': sourceFile('kb-a', 'Sekam padi dijaga kering.', cleared: false),
+      });
+      await expectLater(
+        buildKb(root.path, keywordsOnly: true),
+        throwsA(isA<KbBuildException>()),
+      );
+      expect(File('${root.path}/$kbPath').existsSync(), isFalse);
+      final local = await buildKb(
+        root.path,
+        keywordsOnly: true,
+        includeUncleared: true,
+      );
+      expect(local.sources, 1);
+    },
+  );
+
   test('P4 without a key the base is built for keyword search only', () async {
     final root = _root();
     final report = await buildKb(

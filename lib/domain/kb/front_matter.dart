@@ -11,6 +11,7 @@ class KbSource {
     this.url,
     this.licence,
     this.note,
+    this.cleared = false,
   });
 
   final String id;
@@ -24,6 +25,10 @@ class KbSource {
   final String? url;
   final String? licence;
   final String? note;
+
+  /// The owner has confirmed that the licence lets the app ship this document
+  /// (front matter "licence_cleared: yes"). Anything else is not shipped.
+  final bool cleared;
 }
 
 final _fence = RegExp(r'^---[ \t]*$', multiLine: true);
@@ -63,6 +68,7 @@ final _fence = RegExp(r'^---[ \t]*$', multiLine: true);
       url: fields['url'],
       licence: fields['licence'],
       note: fields['note'],
+      cleared: fields['licence_cleared']?.toLowerCase() == 'yes',
     ),
     text.substring(fences[1].end).trim(),
   );
