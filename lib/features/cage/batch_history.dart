@@ -10,6 +10,21 @@ import '../../l10n/app_localizations.dart';
 import 'history_section.dart';
 import 'labels.dart';
 
+/// The stored moves of one batch, in the order saved.
+List<Move> batchMoves(CageData data, String cohortId) => [
+  for (final m in data.moves)
+    if (m.cohortId == cohortId)
+      (
+        cohortId: m.cohortId,
+        from: m.fromCageId,
+        to: m.toCageId,
+        birds: m.birds,
+        date: m.date,
+        reason: m.reason,
+        merged: m.merged,
+      ),
+];
+
 List<HistoryEntry> batchEntries(
   BuildContext context,
   CageData data,
@@ -18,19 +33,7 @@ List<HistoryEntry> batchEntries(
   final l10n = AppLocalizations.of(context);
   final batch = summary.cohort;
   String name(String? id) => cageName(data.everyCage, id);
-  final moves = [
-    for (final m in data.moves)
-      if (m.cohortId == batch.id)
-        (
-          cohortId: m.cohortId,
-          from: m.fromCageId,
-          to: m.toCageId,
-          birds: m.birds,
-          date: m.date,
-          reason: m.reason,
-          merged: m.merged,
-        ),
-  ];
+  final moves = batchMoves(data, batch.id);
 
   HistoryEntry entry(Journey journey) {
     final first = journey.first;

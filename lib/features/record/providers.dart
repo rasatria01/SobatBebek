@@ -17,14 +17,18 @@ import '../../data/database.dart';
 import '../../data/demo/demo_seed.dart';
 import '../../data/open.dart';
 import '../../data/params/param_assets.dart';
+import '../../data/params/param_content.dart';
 import '../../data/params/param_store.dart';
 import '../../data/record_store.dart';
 import '../../domain/evidence/weather.dart';
 import '../../domain/indicators/entry_checks.dart';
+import '../../domain/reasoning/referral.dart';
+import '../../domain/record_types.dart' show ParamKind;
 import '../../domain/safety/blocklist.dart';
 import '../../l10n/app_localizations.dart';
 import '../../weather/weather_http.dart';
 import '../../weather/weather_service.dart' as weather;
+import '../expert_settings/providers.dart' show paramStoreProvider;
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = openAppDatabase();
@@ -121,7 +125,12 @@ final breedsProvider = FutureProvider.autoDispose<Map<String, String>>(
 
 typedef DayKey = ({String cohortId, DateTime date});
 
-typedef DayForm = ({DayData day, EntryParams params, RecordStore store});
+typedef DayForm = ({
+  DayData day,
+  EntryParams params,
+  ReferralParams referral,
+  RecordStore store,
+});
 
 /// What the day form starts from.
 final dayProvider = FutureProvider.autoDispose.family<DayForm, DayKey>((
@@ -132,6 +141,14 @@ final dayProvider = FutureProvider.autoDispose.family<DayForm, DayKey>((
   return (
     day: await store.day(key.cohortId, key.date),
     params: (await store.thresholds()).entry,
+    // The limits of the gate as edited on the phone, read with the blocklist.
+    referral:
+        ((await (await ref.watch(paramStoreProvider.future))
+                        .active(ParamKind.actions))!
+                    .content
+                as ActionsContent)
+            .catalog
+            .referral,
     store: store,
   );
 });

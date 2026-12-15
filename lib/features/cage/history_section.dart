@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import 'batch_history.dart';
 import 'cage_history.dart';
 import 'cage_view.dart';
+import 'path_chips.dart';
 
 /// One line of a history: when, what and the detail.
 typedef HistoryEntry = ({String date, String title, String detail, bool now});
@@ -32,6 +33,7 @@ class CageHistory extends StatelessWidget {
           batch == null ? l10n.cageHistory : l10n.cageJourney(batch.name),
         ),
         const SizedBox(height: 8),
+        if (batch != null) PathChips(view.cohort!.summary.cohort.id, data),
         for (final (i, entry) in entries.indexed)
           _Step(entry, last: i == entries.length - 1),
       ],

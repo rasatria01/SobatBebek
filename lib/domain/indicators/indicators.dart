@@ -117,13 +117,16 @@ List<DayIndicators> computeIndicators({
     // Mortality needs the whole window inside the cohort's life.
     final startBirds = i < _window - 1 ? 0 : result[from].liveStart;
 
-    final total = record == null ? null : _eggs(record);
     final feed = record?.feedKg;
     final age = cohort.ageAtArrivalWk;
     result.add((
       date: date,
       liveStart: live,
-      hdp: total != null && live > 0 ? total / live * 100 : null,
+      hdp: layingPercent(
+        eggsWhole: record?.eggsWhole,
+        eggsCracked: record?.eggsCracked,
+        live: live,
+      ),
       hdp7: hdp7,
       dHdp7: hdp7 != null && weekAgo != null ? hdp7 - weekAgo : null,
       crackPct7: enough && eggs > 0 ? cracked / eggs * 100 : null,
@@ -135,17 +138,40 @@ List<DayIndicators> computeIndicators({
     ));
 
     if (record != null) {
-      live += (record.added ?? 0) - (record.deaths ?? 0) - (record.culls ?? 0);
-      if (live < 0) live = 0;
+      live = birdsAfterDay(
+        live,
+        deaths: record.deaths,
+        culls: record.culls,
+        added: record.added,
+      );
     }
   }
   return result;
 }
 
 /// All eggs of the day; null unless both counts were observed.
-int? _eggs(DayInput r) {
-  final whole = r.eggsWhole, cracked = r.eggsCracked;
-  return whole == null || cracked == null ? null : whole + cracked;
+int? _eggs(DayInput r) => totalEggs(r.eggsWhole, r.eggsCracked);
+
+/// Whole and cracked eggs together; null unless both counts were observed.
+int? totalEggs(int? whole, int? cracked) =>
+    whole == null || cracked == null ? null : whole + cracked;
+
+/// HDP of one day: eggs as a % of the [live] birds at the start of the day.
+/// Null without both egg counts or without birds; a missing count is never 0.
+double? layingPercent({
+  required int? eggsWhole,
+  required int? eggsCracked,
+  required int live,
+}) {
+  final total = totalEggs(eggsWhole, eggsCracked);
+  return total == null || live <= 0 ? null : total / live * 100;
+}
+
+/// The birds alive after a day: the ledger step of [computeIndicators]. A null
+/// movement moves no birds; the count never goes below zero.
+int birdsAfterDay(int liveStart, {int? deaths, int? culls, int? added}) {
+  final left = liveStart + (added ?? 0) - (deaths ?? 0) - (culls ?? 0);
+  return left < 0 ? 0 : left;
 }
 
 DateTime _label(DateTime d) {

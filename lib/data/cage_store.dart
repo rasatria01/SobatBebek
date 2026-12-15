@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/cage/rules.dart';
 import '../domain/cage/rules.dart' as rules;
+import '../domain/indicators/previous.dart';
 import '../domain/record_types.dart';
 import 'database.dart';
 import 'record_store.dart';
@@ -37,6 +38,7 @@ typedef CageCohort = ({
   CohortSummary summary,
   IndicatorDay? indicator, // the latest stored
   DateTime? lastRecord, // the latest day the farmer logged
+  double? previousHdp7, // hdp7 on the recorded day before lastRecord
   int? deaths7, // over the last 7 days; null if none was entered
 });
 
@@ -75,10 +77,23 @@ class CageStore {
         for (final r in records)
           if (!r.date.isBefore(weekAgo)) ?r.deaths,
       ];
+      final recorded = [
+        for (final r in records)
+          if (hasDayData(r)) r.date,
+      ];
       cohorts[id] = (
         summary: summary,
         indicator: indicators.lastOrNull,
-        lastRecord: records.where(hasDayData).lastOrNull?.date,
+        lastRecord: recorded.lastOrNull,
+        previousHdp7: recorded.isEmpty
+            ? null
+            : previousHdp7(
+                lastRecord: recorded.last,
+                recorded: recorded,
+                hdp7: [
+                  for (final i in indicators) (date: i.date, hdp7: i.hdp7),
+                ],
+              ),
         deaths7: deaths.isEmpty ? null : deaths.fold<int>(0, (a, b) => a + b),
       );
     }

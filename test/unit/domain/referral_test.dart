@@ -108,4 +108,11 @@ void main() {
       expect(diskBlocklist().find(text), isEmpty);
     }
   });
+
+  test('R4 D-6 one day at the limit is sudden deaths; unknown is not', () {
+    expect(params.isSuddenDeaths(n), isTrue);
+    expect(params.isSuddenDeaths(n + 1), isTrue);
+    expect(params.isSuddenDeaths(n - 1), isFalse);
+    expect(params.isSuddenDeaths(null), isFalse);
+  });
 }
