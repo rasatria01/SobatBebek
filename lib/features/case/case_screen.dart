@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../app/widgets/vet_card.dart';
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
@@ -205,7 +207,7 @@ class _CaseState extends ConsumerState<_Case> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.caseTitle)),
+      appBar: ScreenHeader(l10n.caseTitle),
       body: SafeArea(
         // Not lazy: a short page.
         child: SingleChildScrollView(
@@ -240,6 +242,10 @@ class _CaseState extends ConsumerState<_Case> {
                     context.push('/cohorts/${row.cohortId}/dashboard'),
                 child: Text(l10n.dashboardOpen),
               ),
+              TextButton(
+                onPressed: () => context.push('/chat'),
+                child: Text(l10n.cageAskAny),
+              ),
             ],
           ),
         ),
@@ -254,29 +260,20 @@ class _CaseState extends ConsumerState<_Case> {
   );
 
   /// What the referral gate could not rule out. No referral is not "all clear".
-  Widget _signs(AppLocalizations l10n, ReferralResult referral) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (referral.unchecked.isNotEmpty) ...[
-            Text(
-              l10n.signsUncheckedTitle,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(l10n.signsUncheckedBody),
-            for (final rule in ReferralRule.values)
-              if (referral.unchecked.contains(rule))
-                _bullet(uncheckedText(l10n, rule)),
-            const SizedBox(height: 8),
-          ],
-          _reportButton(l10n),
-        ],
-      ),
-    ),
+  Widget _signs(AppLocalizations l10n, ReferralResult referral) => SectionCard(
+    children: [
+      if (referral.unchecked.isNotEmpty) ...[
+        Text(
+          l10n.signsUncheckedTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Text(l10n.signsUncheckedBody),
+        for (final rule in ReferralRule.values)
+          if (referral.unchecked.contains(rule))
+            _bullet(uncheckedText(l10n, rule)),
+      ],
+      _reportButton(l10n),
+    ],
   );
 
   Widget _bullet(String text) => Padding(
@@ -292,34 +289,21 @@ class _CaseState extends ConsumerState<_Case> {
 
   Widget _question(AppLocalizations l10n, EvidenceId question, int days) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    return SectionCard(
       color: theme.colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.caseQuestionTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              questionText(l10n, question, feedChangeDays: days),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(l10n.caseQuestionNote),
-            const SizedBox(height: 8),
-            for (final answer in questionAnswers[question]!.keys)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: FilledButton(
-                  onPressed: _busy ? null : () => _answer(question, answer),
-                  child: Text(answerText(l10n, answer)),
-                ),
-              ),
-          ],
+      children: [
+        Text(l10n.caseQuestionTitle, style: theme.textTheme.titleSmall),
+        Text(
+          questionText(l10n, question, feedChangeDays: days),
+          style: theme.textTheme.titleMedium,
         ),
-      ),
+        Text(l10n.caseQuestionNote),
+        for (final answer in questionAnswers[question]!.keys)
+          FilledButton(
+            onPressed: _busy ? null : () => _answer(question, answer),
+            child: Text(answerText(l10n, answer)),
+          ),
+      ],
     );
   }
 
@@ -376,24 +360,19 @@ class _CaseState extends ConsumerState<_Case> {
         ],
       ],
       for (final action in actions)
-        Card(
-          margin: const EdgeInsets.only(top: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Numbered only where there is an order.
-                Text(
-                  ranked ? '${action.rank}. ${action.title}' : action.title,
-                  style: text.titleSmall,
-                ),
-                if (action.confidence case final confidence? when ranked)
-                  Text(confidenceText(l10n, confidence), style: text.bodySmall),
-                const SizedBox(height: 8),
-                Text(action.plan),
-              ],
-            ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SectionCard(
+            children: [
+              // Numbered only where there is an order.
+              Text(
+                ranked ? '${action.rank}. ${action.title}' : action.title,
+                style: text.titleSmall,
+              ),
+              if (action.confidence case final confidence? when ranked)
+                Text(confidenceText(l10n, confidence), style: text.bodySmall),
+              Text(action.plan),
+            ],
           ),
         ),
     ];

@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../app/widgets/vet_card.dart';
 import '../../core/logger.dart';
 import '../../data/case_service.dart';
@@ -48,7 +50,7 @@ class ReferralScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.referralChannel)),
+      appBar: ScreenHeader(l10n.referralChannel),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -68,10 +70,8 @@ class ReferralScreen extends StatelessWidget {
               FilledButton(onPressed: held.onPressed, child: Text(held.label)),
             ],
             if (vetAction case final action?) ...[
-              const SizedBox(height: 16),
-              Text(action.title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(action.plan),
+              const SizedBox(height: 12),
+              SectionCard(title: action.title, children: [Text(action.plan)]),
             ],
             if (shareCaseId case final id?) ...[
               const SizedBox(height: 16),

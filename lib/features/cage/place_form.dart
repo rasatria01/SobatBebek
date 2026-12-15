@@ -147,11 +147,10 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
         _rows.every((r) => r.over == 0 && _busyUntil(r) == null);
     return FormScaffold(
       title: widget.title,
+      subtitle: widget.step,
       buttonLabel: l10n.save,
       onPressed: _busy || !complete ? null : _save,
       children: [
-        Text(widget.step),
-        const SizedBox(height: 8),
         PlaceProgress(
           flock: widget.flock,
           total: widget.total,

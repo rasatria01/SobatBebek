@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/list_row.dart';
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../data/kb/library_store.dart';
 import '../../domain/safety/blocklist.dart';
 import '../../l10n/app_localizations.dart';
@@ -51,23 +55,28 @@ class PartTile extends StatelessWidget {
       l10n.libraryPart(number),
       if (heading.isNotEmpty && !headingRefused) heading,
     ].join(' · ');
-    if (refused) {
-      return ListTile(
-        leading: Icon(Icons.block, color: theme.colorScheme.error),
-        title: Text(name),
-        subtitle: Text(l10n.libraryPartExcluded),
-      );
-    }
-    return ExpansionTile(
-      leading: const Icon(Icons.menu_book),
-      title: Text(name),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.chatQuoteNote, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 8),
-        SelectableText(text),
-      ],
+    final part = refused
+        ? ListTile(
+            leading: Icon(Icons.block, color: theme.colorScheme.error),
+            title: Text(name),
+            subtitle: Text(l10n.libraryPartExcluded),
+          )
+        : ExpansionTile(
+            leading: const Icon(Icons.menu_book),
+            title: Text(name),
+            shape: const Border(),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.chatQuoteNote, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 8),
+              SelectableText(text),
+            ],
+          );
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      clipBehavior: Clip.antiAlias,
+      child: part,
     );
   }
 }
@@ -82,20 +91,20 @@ class LibraryScreen extends ConsumerWidget {
     (documents) => whenReady(context, ref.watch(blocklistProvider), (list) {
       final l10n = AppLocalizations.of(context);
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.libraryTitle)),
-        body: ListView(
-          padding: const EdgeInsets.only(bottom: 88),
+        appBar: ScreenHeader(l10n.libraryTitle),
+        body: ScreenBody(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l10n.libraryIntro),
-            ),
-            if (documents.isEmpty) ListTile(title: Text(l10n.libraryEmpty)),
+            SectionCard(children: [Text(l10n.libraryIntro)]),
+            if (documents.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.libraryEmpty),
+              ),
             for (final d in documents)
-              ListTile(
-                leading: const Icon(Icons.description),
-                title: Text(_shown(d.source.title, list, l10n)),
-                subtitle: Text(_counts(d, l10n)),
+              ListRow(
+                leading: Icons.description,
+                title: _shown(d.source.title, list, l10n),
+                subtitle: _counts(d, l10n),
                 onTap: () => context.push('/library/${d.source.id}'),
               ),
           ],
@@ -156,7 +165,7 @@ class DocumentScreen extends ConsumerWidget {
       final source = document.source;
       final byline = [?source.publisher, ?source.year].join(' · ');
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.libraryTitle)),
+        appBar: ScreenHeader(l10n.libraryTitle),
         body: ListView.builder(
           itemCount: parts.length + 1,
           itemBuilder: (context, i) {
@@ -173,28 +182,37 @@ class DocumentScreen extends ConsumerWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  title: Text(_shown(source.title, list, l10n)),
-                  subtitle: Text(
-                    [
-                      if (byline.isNotEmpty) _shown(byline, list, l10n),
-                      _counts(document, l10n),
-                    ].join('\n'),
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: Text(_shown(source.title, list, l10n)),
+                        subtitle: Text(
+                          [
+                            if (byline.isNotEmpty) _shown(byline, list, l10n),
+                            _counts(document, l10n),
+                          ].join('\n'),
+                        ),
+                      ),
+                      SwitchListTile(
+                        title: Text(l10n.libraryEnabled),
+                        value: source.enabled,
+                        onChanged: (on) => trySave(
+                          context,
+                          () => ref
+                              .read(libraryControllerProvider)
+                              .setEnabled(id, on),
+                        ),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.delete),
+                        title: Text(l10n.libraryDelete),
+                        onTap: () => _delete(context, ref),
+                      ),
+                    ],
                   ),
-                ),
-                SwitchListTile(
-                  title: Text(l10n.libraryEnabled),
-                  value: source.enabled,
-                  onChanged: (on) => trySave(
-                    context,
-                    () =>
-                        ref.read(libraryControllerProvider).setEnabled(id, on),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.delete),
-                  title: Text(l10n.libraryDelete),
-                  onTap: () => _delete(context, ref),
                 ),
                 if (document.excluded > 0)
                   Padding(

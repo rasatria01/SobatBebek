@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_header.dart';
 import '../../core/logger.dart';
 import '../../domain/kb/library.dart';
 import '../../domain/kb/params.dart';
@@ -421,7 +422,7 @@ class _AddDocumentState extends ConsumerState<_AddDocument> {
       maxTexts: maxEmbedTexts,
     ).length;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.libraryPreviewTitle)),
+      appBar: ScreenHeader(l10n.libraryPreviewTitle),
       body: SafeArea(
         child: Column(
           children: [

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
+import '../../app/widgets/screen_header.dart';
 import '../../core/clock.dart';
 import '../../core/logger.dart';
 import '../../data/backup/backup.dart';
@@ -184,8 +185,8 @@ class _BackupState extends ConsumerState<_Backup> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.hasData ? l10n.backupTitle : l10n.restoreTitle),
+        appBar: ScreenHeader(
+          widget.hasData ? l10n.backupTitle : l10n.restoreTitle,
         ),
         body: SafeArea(
           child: ListView(

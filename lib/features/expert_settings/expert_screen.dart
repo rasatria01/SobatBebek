@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/list_row.dart';
+import '../../app/widgets/screen_body.dart';
+import '../../app/widgets/section_card.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../core/clock.dart';
 import '../../data/database.dart';
 import '../../data/params/param_store.dart';
@@ -20,36 +24,29 @@ class ExpertScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.expertTitle)),
-      body: ListView(
+      appBar: ScreenHeader(l10n.expertTitle),
+      body: ScreenBody(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(l10n.expertIntro),
-          ),
+          Text(l10n.expertIntro),
           for (final kind in editableKinds)
-            ListTile(
-              title: Text(kindTitle(l10n, kind)),
+            ListRow(
+              title: kindTitle(l10n, kind),
               subtitle: switch (ref.watch(kindFormProvider(kind)).value) {
                 null => null,
-                final form => Text(
-                  [
-                    versionText(
-                      l10n,
-                      form.active.changedBy == userAuthor,
-                      form.active.version,
-                    ),
-                    if (form.setAside) l10n.expertSetAside,
-                  ].join('\n'),
-                ),
+                final form => [
+                  versionText(
+                    l10n,
+                    form.active.changedBy == userAuthor,
+                    form.active.version,
+                  ),
+                  if (form.setAside) l10n.expertSetAside,
+                ].join('\n'),
               },
-              trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/expert/values/${kind.code}'),
             ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: Text(l10n.expertHistory),
+          ListRow(
+            leading: Icons.history,
+            title: l10n.expertHistory,
             onTap: () => context.push('/expert/history'),
           ),
         ],
@@ -69,34 +66,37 @@ class ExpertHistoryScreen extends ConsumerWidget {
       context,
       ref.watch(paramChangesProvider),
       (changes) => Scaffold(
-        appBar: AppBar(title: Text(l10n.expertHistory)),
+        appBar: ScreenHeader(l10n.expertHistory),
         body: changes.isEmpty
             ? Center(child: Text(l10n.expertHistoryEmpty))
-            : ListView(
-                padding: const EdgeInsets.all(16),
+            : ScreenBody(
                 children: [
-                  for (final change in changes) ...[
-                    Text(
-                      l10n.expertChangeTitle(
-                        kindTitle(l10n, change.next.kind),
-                        versionText(
-                          l10n,
-                          change.next.changedBy == userAuthor,
-                          change.next.version,
+                  for (final change in changes)
+                    SectionCard(
+                      children: [
+                        Text(
+                          l10n.expertChangeTitle(
+                            kindTitle(l10n, change.next.kind),
+                            versionText(
+                              l10n,
+                              change.next.changedBy == userAuthor,
+                              change.next.version,
+                            ),
+                          ),
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
-                      ),
-                      style: Theme.of(context).textTheme.titleSmall,
+                        Text(dates.formatMediumDate(jakartaDate(change.at))),
+                        ValueChangeList(
+                          change.next,
+                          valueChanges(
+                            change.old == null
+                                ? const {}
+                                : valuesOf(change.old!),
+                            valuesOf(change.next),
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(dates.formatMediumDate(jakartaDate(change.at))),
-                    ValueChangeList(
-                      change.next,
-                      valueChanges(
-                        change.old == null ? const {} : valuesOf(change.old!),
-                        valuesOf(change.next),
-                      ),
-                    ),
-                    const Divider(),
-                  ],
                 ],
               ),
       ),

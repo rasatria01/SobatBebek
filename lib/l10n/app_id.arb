@@ -977,5 +977,6 @@
   "stepUp": "Tambah satu",
   "cullsHelp": "Dijual atau disisihkan. Tidak dihitung sebagai mati.",
   "cohortNameHint": "Misalnya: Alabio Desember",
-  "startCountHelp": "Hitung saat itik diturunkan dari kendaraan."
+  "startCountHelp": "Hitung saat itik diturunkan dari kendaraan.",
+  "licencesTitle": "Lisensi"
 }

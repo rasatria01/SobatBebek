@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/screen_body.dart';
+import '../../core/app_version.dart';
+import '../../app/widgets/screen_header.dart';
 import '../../app/notifications.dart';
 import '../../core/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -109,57 +112,74 @@ class _Settings extends ConsumerWidget {
     final shown = MaterialLocalizations.of(context)
         .formatTimeOfDay(time, alwaysUse24HourFormat: true);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
-      body: ListView(
+      appBar: ScreenHeader(l10n.settings),
+      body: ScreenBody(
         children: [
-          _price(
-            context,
-            icon: Icons.egg,
-            label: l10n.settingsEggPrice,
-            price: prices.eggRp,
-            save: ref.read(recordControllerProvider).setEggPrice,
-          ),
-          _price(
-            context,
-            icon: Icons.grass,
-            label: l10n.settingsFeedPrice,
-            price: prices.feedPerKgRp,
-            save: ref.read(recordControllerProvider).setFeedPrice,
-          ),
-          ListTile(
-            leading: const Icon(Icons.alarm),
-            title: Text(l10n.settingsReminderTime),
-            subtitle: Text('$shown\n${l10n.settingsReminderHelp}'),
-            onTap: () => _pickTime(context, ref),
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications),
-            title: Text(l10n.settingsAllowNotifications),
-            onTap: () => _allow(context, ref),
-          ),
-          ListTile(
-            leading: const Icon(Icons.key),
-            title: Text(l10n.aiTitle),
-            onTap: () => context.push('/ai'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.backup),
-            title: Text(l10n.backupTitle),
-            onTap: () => context.push('/backup'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.tune),
-            title: Text(l10n.expertTitle),
-            onTap: () => context.push('/expert'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.library_books),
-            title: Text(l10n.libraryTitle),
-            subtitle: Text(l10n.librarySettingsHelp),
-            onTap: () => context.push('/library'),
-          ),
-          const WeatherPlaceTile(),
-          const KbTile(),
+          for (final row in [
+            _price(
+              context,
+              icon: Icons.egg,
+              label: l10n.settingsEggPrice,
+              price: prices.eggRp,
+              save: ref.read(recordControllerProvider).setEggPrice,
+            ),
+            _price(
+              context,
+              icon: Icons.grass,
+              label: l10n.settingsFeedPrice,
+              price: prices.feedPerKgRp,
+              save: ref.read(recordControllerProvider).setFeedPrice,
+            ),
+            ListTile(
+              leading: const Icon(Icons.alarm),
+              title: Text(l10n.settingsReminderTime),
+              subtitle: Text('$shown\n${l10n.settingsReminderHelp}'),
+              onTap: () => _pickTime(context, ref),
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications),
+              title: Text(l10n.settingsAllowNotifications),
+              onTap: () => _allow(context, ref),
+            ),
+            ListTile(
+              leading: const Icon(Icons.key),
+              title: Text(l10n.aiTitle),
+              onTap: () => context.push('/ai'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.backup),
+              title: Text(l10n.backupTitle),
+              onTap: () => context.push('/backup'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.tune),
+              title: Text(l10n.expertTitle),
+              onTap: () => context.push('/expert'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.library_books),
+              title: Text(l10n.libraryTitle),
+              subtitle: Text(l10n.librarySettingsHelp),
+              onTap: () => context.push('/library'),
+            ),
+            const WeatherPlaceTile(),
+            const KbTile(),
+            ListTile(
+              leading: const Icon(Icons.description),
+              title: Text(l10n.licencesTitle),
+              // The bundled font's licence is one of them (main.dart).
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: appVersion,
+              ),
+            ),
+          ])
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: row,
+            ),
         ],
       ),
     );
