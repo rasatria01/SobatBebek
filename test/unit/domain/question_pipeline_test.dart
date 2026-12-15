@@ -29,7 +29,11 @@ class _Steps implements QuestionSteps<String, String> {
     this.found = RecordsReading.dropping,
     this.vetBroken = false,
     this.photos,
+    this.readCohort,
   });
+
+  /// The batch the model finds in the words, when the words only name it.
+  final String? readCohort;
 
   /// What the photos show; null: they could not be read.
   final PhotoReading? photos;
@@ -79,7 +83,7 @@ class _Steps implements QuestionSteps<String, String> {
       _take('read${useModel ? ' model' : ''}', (
         extraction: useModel ? extraction : null,
         redFlags: useModel ? readFlags : words,
-        cohortId: null,
+        cohortId: useModel ? readCohort : null,
       ));
 
   @override
@@ -354,8 +358,42 @@ void main() {
         photo: true,
       );
       expect(outcome, isA<QuestionGated>());
-      expect(steps.taken, containsAllInOrder(['photos', 'read model', 'case']));
+      expect(steps.taken, containsAllInOrder(['read model', 'photos', 'case']));
       expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test('M3 R4 words naming a held batch stop the photo too', () async {
+      // No kandang attached, two batches, and the held one only loosely named.
+      final steps = _Steps(
+        cohorts: const ['a', 'b'],
+        holdingOnly: 'b',
+        readCohort: 'b',
+        photos: reading({'ruffled_feathers': 0.9}),
+      );
+      final outcome = await runQuestion(
+        steps,
+        'itik di kandang belakang lesu',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect((outcome as QuestionGated).cohortId, 'b');
+      expect(steps.taken, isNot(contains('photos')));
+      expect(steps.taken, isNot(contains('answer')));
+    });
+
+    test('M3 R4 red flags in the words stop the photo too', () async {
+      final steps = _Steps(
+        readFlags: {RedFlag.nerve},
+        photos: reading({'ruffled_feathers': 0.9}),
+      );
+      final outcome = await runQuestion(
+        steps,
+        'leher itik terpuntir',
+        attached: 'a',
+        photo: true,
+      );
+      expect(outcome, isA<QuestionGated>());
+      expect(steps.taken, isNot(contains('photos')));
     });
 
     test('M3 a sure sign with no kandang attached is still the vet', () async {

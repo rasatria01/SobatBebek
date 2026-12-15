@@ -16,7 +16,7 @@ const photoSignDescriptions = <String, String>{
       'ada cairan atau kerak di sekitar mata atau lubang hidung itik',
   'drooping_posture': 'itik berdiri atau duduk membungkuk dengan kepala menunduk dan tampak lesu',
   'neck_twisted': 'leher atau kepala itik terpelintir atau menekuk ke belakang',
-  'cannot_stand': 'itik tergeletak, lumpuh, atau tidak bisa berdiri',
+  'cannot_stand': 'itik tergeletak atau tidak bisa berdiri',
   'blood_visible': 'ada darah yang terlihat pada itik atau kotorannya',
   'open_beak_breathing':
       'itik bernapas dengan paruh terbuka dan tampak megap-megap',

@@ -300,8 +300,21 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     return stopped;
   }
 
+  final words = _word.hasMatch(text);
+  final taken = words ? await steps.read(text, useModel: true) : _unread;
+  // R4: with words, a photo is sent only after what they say has been judged:
+  // a batch they name may be held or have an open vet case (the same gate as
+  // below), and red flags in them go to the vet whatever the photo shows.
+  if (photo && words && taken.redFlags.isEmpty) {
+    if (taken.cohortId case final other?) {
+      if (await gateAll(taken, unsent: false, also: other)
+          case final stopped?) {
+        return stopped;
+      }
+    }
+  }
   PhotoReading? seen;
-  if (photo) {
+  if (photo && taken.redFlags.isEmpty) {
     try {
       seen = await steps.readPhotos();
     } catch (_) {
@@ -310,21 +323,19 @@ Future<QuestionOutcome<S, A>> runQuestion<S, A>(
     // R4: a red-flag sign of a photo sends to the vet, as typed words do.
     if (seen != null && seen.redFlags.isNotEmpty) {
       return vet(
-        await kept(),
+        words ? taken : await kept(),
         seen.redFlags,
-        cohort: attached ?? meant,
+        cohort: attached ?? taken.cohortId ?? meant,
         unsent: false,
       );
     }
   }
-  final words = _word.hasMatch(text);
   // A photo alone: no message is kept or read, and with nothing sure to see
   // there is nothing to answer.
   if (!words && (seen == null || seen.visible.isEmpty)) {
     return QuestionPhoto(_unread);
   }
 
-  final taken = words ? await steps.read(text, useModel: true) : _unread;
   // The model may know a sign or a symptom that the words do not list.
   final symptoms = taken.extraction?.symptoms ?? const <Symptom>{};
   // A sure sign on a photo is a sign of a sick duck, a symptom (E8).

@@ -10,25 +10,35 @@ import 'sheet_header.dart';
 
 enum Attachment { kandang, camera, gallery }
 
+/// Why no photo can be added now: the kandang attached has a danger sign, its
+/// records are being read, or photos are being checked.
+enum PhotoBlock { held, loading, checking }
+
 /// Null if the sheet was closed.
 Future<Attachment?> showAttachSheet(
   BuildContext context, {
-  required bool photoBlocked,
+  required PhotoBlock? photoBlock,
 }) => showChatSheet<Attachment>(
   context,
-  (context) => _AttachSheet(photoBlocked: photoBlocked),
+  (context) => _AttachSheet(photoBlock: photoBlock),
 );
 
 class _AttachSheet extends ConsumerWidget {
-  const _AttachSheet({required this.photoBlocked});
+  const _AttachSheet({required this.photoBlock});
 
-  /// The kandang attached is held, or not known to be clear.
-  final bool photoBlocked;
+  final PhotoBlock? photoBlock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final chat = ref.watch(chatProvider).value;
+    final blocked = photoBlock != null;
+    final why = switch (photoBlock) {
+      PhotoBlock.held => l10n.chatPhotoHeld,
+      PhotoBlock.loading => l10n.chatPhotoLoading,
+      PhotoBlock.checking => l10n.chatPhotoBusy,
+      null => null,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,16 +52,15 @@ class _AttachSheet extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.photo_camera_outlined),
           title: Text(l10n.chatAttachCamera),
-          subtitle: Text(
-            photoBlocked ? l10n.chatPhotoHeld : l10n.chatAttachPhotoHelp,
-          ),
-          enabled: !photoBlocked,
+          subtitle: Text(why ?? l10n.chatAttachPhotoHelp),
+          enabled: !blocked,
           onTap: () => Navigator.of(context).pop(Attachment.camera),
         ),
         ListTile(
           leading: const Icon(Icons.image_outlined),
           title: Text(l10n.chatAttachPhoto),
-          enabled: !photoBlocked,
+          subtitle: why == null ? null : Text(why),
+          enabled: !blocked,
           onTap: () => Navigator.of(context).pop(Attachment.gallery),
         ),
         const Divider(),

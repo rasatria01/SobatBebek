@@ -58,26 +58,57 @@ double sharpness(int width, int height, List<num> luma) {
 double brightness(List<num> luma) =>
     luma.isEmpty ? 0 : luma.fold<num>(0, (a, b) => a + b) / luma.length;
 
-/// Takes [bytes] (any format the `image` package reads) through the check.
-/// Heavy: run it off the main isolate.
+/// The formats a photo may come in; others (GIF, BMP, TIFF...) are refused.
+const _formats = {
+  img.ImageFormat.jpg,
+  img.ImageFormat.png,
+  img.ImageFormat.webp,
+};
+
+/// Takes [bytes] (a JPEG, PNG or WebP) through the check. Heavy: run it off the
+/// main isolate. The size the header claims is checked before anything is
+/// decoded, only the first frame is read, and a large JPEG is decoded at a
+/// reduced scale, so a small file cannot fill the memory.
 PhotoCheck checkPhoto(Uint8List bytes, PhotoRules rules) {
   img.Image? decoded;
   try {
-    decoded = img.decodeImage(bytes);
+    final decoder = img.findDecoderForData(bytes);
+    final info = decoder == null || !_formats.contains(decoder.format)
+        ? null
+        : decoder.startDecode(bytes);
+    if (info == null || info.width < 1 || info.height < 1) {
+      return const PhotoRejected(PhotoProblem.unreadable);
+    }
+    if (info.width * info.height > rules.maxPixels) {
+      return const PhotoRejected(PhotoProblem.unreadable);
+    }
+    if (math.min(info.width, info.height) < rules.minSide) {
+      return const PhotoRejected(PhotoProblem.tooSmall);
+    }
+    if (decoder!.format == img.ImageFormat.jpg) {
+      decoded = img.JpegDecoder(
+        maxPixels: rules.maxPixels,
+        scale: _jpegScale(math.max(info.width, info.height), rules.maxSide),
+      ).decode(bytes);
+    } else {
+      decoded = decoder.decodeFrame(0);
+    }
   } catch (_) {
     decoded = null;
   }
   if (decoded == null) return const PhotoRejected(PhotoProblem.unreadable);
-  // Upright first: the orientation lives in the EXIF that is dropped below.
-  final upright = img.bakeOrientation(decoded);
-  if (math.min(upright.width, upright.height) < rules.minSide) {
-    return const PhotoRejected(PhotoProblem.tooSmall);
-  }
+  // Shrunk first, then upright: the orientation lives in the EXIF that is
+  // dropped below, and no full-size copy is made.
+  final upright = img.bakeOrientation(_fit(decoded, rules.maxSide));
 
   final small = _fit(upright, rules.analysisSide);
   final luma = <double>[
     for (final p in small)
-      0.299 * p.r.toDouble() + 0.587 * p.g.toDouble() + 0.114 * p.b.toDouble(),
+      // Normalised: a 16-bit picture has the same grey levels as an 8-bit one.
+      255 *
+          (0.299 * p.rNormalized +
+              0.587 * p.gNormalized +
+              0.114 * p.bNormalized),
   ];
   final mean = brightness(luma);
   if (mean < rules.minBrightness) {
@@ -90,7 +121,8 @@ PhotoCheck checkPhoto(Uint8List bytes, PhotoRules rules) {
     return const PhotoRejected(PhotoProblem.blurry);
   }
 
-  final out = _fit(upright, rules.maxSide)
+  // [upright] is a copy of its own (bakeOrientation), so it may be cleaned.
+  final out = upright
     ..exif = img.ExifData()
     ..iccProfile = null
     ..textData = null;
@@ -99,11 +131,20 @@ PhotoCheck checkPhoto(Uint8List bytes, PhotoRules rules) {
   );
 }
 
-/// A copy whose longest side is at most [side]; always a copy, so the
-/// metadata of the original is never carried by reference.
+/// The largest JPEG scale (1, 2, 4 or 8) that still leaves [longest] / scale
+/// at [side] or more.
+int _jpegScale(int longest, int side) {
+  for (final scale in const [8, 4, 2]) {
+    if (longest / scale >= side) return scale;
+  }
+  return 1;
+}
+
+/// [source] shrunk to a longest side of at most [side]; [source] itself if it
+/// already is (so the result is for reading, or to be copied).
 img.Image _fit(img.Image source, int side) {
   final longest = math.max(source.width, source.height);
-  if (longest <= side) return source.clone();
+  if (longest <= side) return source;
   final scale = side / longest;
   return img.copyResize(
     source,

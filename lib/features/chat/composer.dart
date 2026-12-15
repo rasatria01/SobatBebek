@@ -8,6 +8,7 @@ import '../../data/extraction_service.dart' show maxMessageRunes;
 import '../../l10n/app_localizations.dart';
 import 'photo/photo_controller.dart';
 import 'photo/photo_text.dart';
+import 'photo/photo_thumb.dart';
 import 'voice/voice_bar.dart';
 import 'voice/voice_controller.dart';
 
@@ -21,6 +22,7 @@ class Composer extends StatelessWidget {
     required this.kandang,
     required this.photos,
     required this.photoNotice,
+    required this.alsoRejected,
     required this.checkingPhoto,
     required this.busy,
     required this.voice,
@@ -43,6 +45,7 @@ class Composer extends StatelessWidget {
   /// The cleaned photos attached, shown small, and why a photo was not added.
   final List<Uint8List> photos;
   final PhotoNotice? photoNotice;
+  final int alsoRejected;
   final bool checkingPhoto;
   final bool busy;
 
@@ -76,6 +79,7 @@ class Composer extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Wrap(
                 spacing: 8,
+                runSpacing: 4,
                 children: [
                   if (kandang case final k?)
                     InputChip(
@@ -105,19 +109,23 @@ class Composer extends StatelessWidget {
                     InputChip(
                       avatar: ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: Image.memory(
-                          bytes,
+                        child: Image(
+                          // Only the small copy is decoded, and the sheet
+                          // forgets it with the photo.
+                          image: photoThumb(bytes),
                           width: 24,
                           height: 24,
                           fit: BoxFit.cover,
-                          // Only the small copy is decoded.
-                          cacheWidth: 48,
                           excludeFromSemantics: true,
                         ),
                       ),
-                      label: Text(l10n.chatPhotoChip),
-                      deleteButtonTooltipMessage: l10n.chatDropPhoto,
-                      onDeleted: () => onDropPhoto(i),
+                      label: Text(l10n.chatPhotoChip(i + 1, photos.length)),
+                      deleteButtonTooltipMessage: l10n.chatDropPhoto(
+                        i + 1,
+                        photos.length,
+                      ),
+                      // Not while they are checked (see photoProvider).
+                      onDeleted: checkingPhoto ? null : () => onDropPhoto(i),
                     ),
                   if (checkingPhoto)
                     Chip(
@@ -144,7 +152,7 @@ class Composer extends StatelessWidget {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  photoNoticeText(l10n, notice),
+                  photoNoticeText(l10n, notice, alsoRejected: alsoRejected),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -216,7 +224,10 @@ class Composer extends StatelessWidget {
                   icon: const Icon(Icons.mic_none),
                   // R4: a held kandang sends nothing, a recording included.
                   onPressed:
-                      busy || kandang?.loading == true || kandang?.held == true
+                      busy ||
+                          checkingPhoto ||
+                          kandang?.loading == true ||
+                          kandang?.held == true
                       ? null
                       : onMic,
                 ),

@@ -364,6 +364,8 @@ void main() {
     expect(net.requests, hasLength(1));
     expect(net.bodies.single, contains('inlineData'));
     expect(service.seen!.visible.single.code, 'ruffled_feathers');
+    // The service outlives the question (an answer keeps it): not the photos.
+    expect(service.photos, isEmpty);
     expect(await seed.db.messageDao.all(), isEmpty);
     // The sign is on the case the question was taken to.
     final cases = await seed.db.caseDao.all();

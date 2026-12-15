@@ -202,10 +202,15 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
   final AppLocalizations l10n;
   final Logger _log;
 
-  /// M3: the cleaned photos of this question, and what reads them. They are
-  /// held in memory only, for this one question.
+  /// M3: what reads the cleaned photos of this question. They are held in
+  /// memory only until they are read ([forgetPhotos]): this service outlives
+  /// the question, as an answer keeps it to ask again.
   final PhotoService? photoService;
-  final List<Uint8List> photos;
+
+  /// The photos still held; none once they were read or forgotten.
+  List<Uint8List> photos;
+
+  void forgetPhotos() => photos = const [];
 
   /// What the photos showed, or why not, once [readPhotos] has run.
   PhotoReading? seen;
@@ -217,8 +222,10 @@ class ChatService implements QuestionSteps<Passages, ChatAnswer> {
   @override
   Future<PhotoReading?> readPhotos() async {
     final service = photoService;
-    if (service == null || photos.isEmpty) return null;
-    switch (await service.read(photos, refId: _db.ids.next())) {
+    final given = photos;
+    forgetPhotos();
+    if (service == null || given.isEmpty) return null;
+    switch (await service.read(given, refId: _db.ids.next())) {
       case Ok(:final value):
         return seen = value;
       case Err(:final error):

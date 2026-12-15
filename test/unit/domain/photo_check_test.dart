@@ -152,4 +152,94 @@ void main() {
     final out = (checkPhoto(png, _rules) as PhotoPassed).jpeg;
     expect(out.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
   });
+
+  group('P-05 M3 a file cannot claim more than it holds', () {
+    PhotoRules withMaxPixels(int n) {
+      final json = jsonDecode(
+        File('assets/params/photo_v1.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      json['max_pixels'] = {'v': n, 'source': 'test'};
+      return PhotoRules.fromJson(json);
+    }
+
+    int crc32(List<int> data) {
+      var crc = 0xFFFFFFFF;
+      for (final b in data) {
+        crc ^= b;
+        for (var k = 0; k < 8; k++) {
+          crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+      }
+      return crc ^ 0xFFFFFFFF;
+    }
+
+    test('a small PNG whose header says 10000 by 10000 is refused fast', () {
+      final bytes = Uint8List.fromList(
+        img.encodePng(_grey(64, 64, (x, y) => x * 4)),
+      );
+      final header = ByteData.sublistView(bytes, 8);
+      // IHDR: length(4) "IHDR"(4) width(4) height(4) ... crc(4)
+      header
+        ..setUint32(16 - 8, 10000)
+        ..setUint32(20 - 8, 10000)
+        ..setUint32(29 - 8, crc32(bytes.sublist(12, 29)));
+      final watch = Stopwatch()..start();
+      final result = checkPhoto(bytes, _rules);
+      expect((result as PhotoRejected).problem, PhotoProblem.unreadable);
+      expect(watch.elapsedMilliseconds, lessThan(500));
+    });
+
+    test('the cap is the one in the params', () {
+      final bytes = _jpeg(_sharp());
+      expect(checkPhoto(bytes, withMaxPixels(640 * 480)), isA<PhotoPassed>());
+      expect(
+        (checkPhoto(
+          bytes,
+          withMaxPixels(640 * 480 - 1),
+        ) as PhotoRejected).problem,
+        PhotoProblem.unreadable,
+      );
+    });
+
+    test('only JPEG, PNG and WebP are read', () {
+      final gif = Uint8List.fromList(img.encodeGif(_sharp()));
+      final bmp = Uint8List.fromList(img.encodeBmp(_sharp()));
+      for (final bytes in [gif, bmp]) {
+        expect(
+          (checkPhoto(bytes, _rules) as PhotoRejected).problem,
+          PhotoProblem.unreadable,
+        );
+      }
+    });
+
+    test('a large JPEG is decoded smaller and keeps its turn', () {
+      final source = _sharp(3200, 2400)..exif.imageIfd.orientation = 6;
+      final out = (checkPhoto(_jpeg(source), _rules) as PhotoPassed).jpeg;
+      final decoded = img.decodeJpg(out)!;
+      expect(decoded.height, _rules.maxSide);
+      expect(decoded.width, _rules.maxSide * 2400 ~/ 3200);
+    });
+  });
+
+  test('P-05 M3 a 16-bit PNG is measured like the same 8-bit one', () {
+    final random = math.Random(5);
+    final eight = _grey(640, 480, (x, y) => 128 + random.nextInt(120) - 60);
+    final sixteen = img.Image(
+      width: 640,
+      height: 480,
+      format: img.Format.uint16,
+    );
+    for (final p in sixteen) {
+      final v = eight.getPixel(p.x, p.y).r.toInt() * 257;
+      p
+        ..r = v
+        ..g = v
+        ..b = v;
+    }
+    final result = checkPhoto(
+      Uint8List.fromList(img.encodePng(sixteen)),
+      _rules,
+    );
+    expect(result, isA<PhotoPassed>());
+  });
 }

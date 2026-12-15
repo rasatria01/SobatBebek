@@ -4,8 +4,22 @@
 import '../../../l10n/app_localizations.dart';
 import 'photo_controller.dart';
 
-String photoNoticeText(AppLocalizations l10n, PhotoNotice notice) =>
+/// [alsoRejected]: how many more photos than the one [notice] speaks of were
+/// refused.
+String photoNoticeText(
+  AppLocalizations l10n,
+  PhotoNotice notice, {
+  int alsoRejected = 0,
+}) {
+  final words = _noticeWords(l10n, notice);
+  return alsoRejected < 1
+      ? words
+      : '$words ${l10n.photoAlsoRejected(alsoRejected)}';
+}
+
+String _noticeWords(AppLocalizations l10n, PhotoNotice notice) =>
     switch (notice) {
+      PhotoNotice.lost => l10n.photoLost,
       PhotoNotice.noKey => l10n.photoNoKey,
       PhotoNotice.quota => l10n.photoQuota,
       PhotoNotice.denied => l10n.photoDenied,

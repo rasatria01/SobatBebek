@@ -11,6 +11,7 @@ import 'package:sobat_bebek/features/chat/composer.dart';
 import 'package:sobat_bebek/features/chat/data_sheet.dart';
 import 'package:sobat_bebek/features/chat/photo/photo_controller.dart';
 import 'package:sobat_bebek/features/chat/photo/photo_reply.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_text.dart';
 import 'package:sobat_bebek/features/chat/voice/voice_controller.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
 import 'package:sobat_bebek/l10n/app_localizations.dart';
@@ -49,6 +50,7 @@ void main() {
         kandang: kandang,
         photos: const [],
         photoNotice: null,
+        alsoRejected: 0,
         checkingPhoto: false,
         busy: false,
         voice: const VoiceState(),
@@ -91,6 +93,7 @@ void main() {
         kandang: kandang,
         photos: const [],
         photoNotice: null,
+        alsoRejected: 0,
         checkingPhoto: false,
         busy: false,
         voice: voice,
@@ -210,6 +213,7 @@ void main() {
         kandang: null,
         photos: [picture, picture],
         photoNotice: notice,
+        alsoRejected: 0,
         checkingPhoto: checking,
         busy: false,
         voice: const VoiceState(),
@@ -229,10 +233,11 @@ void main() {
     await tester.pumpWidget(
       composer(checking: false, notice: PhotoNotice.blurry),
     );
-    expect(find.text(l10n.chatPhotoChip), findsNWidgets(2));
+    expect(find.text(l10n.chatPhotoChip(1, 2)), findsOneWidget);
+    expect(find.text(l10n.chatPhotoChip(2, 2)), findsOneWidget);
     expect(find.text(l10n.chatPhotoGoes), findsOneWidget);
     expect(find.text(l10n.photoBlurry), findsOneWidget);
-    await tester.tap(find.byTooltip(l10n.chatDropPhoto).last);
+    await tester.tap(find.byTooltip(l10n.chatDropPhoto(2, 2)));
     expect(dropped, 1);
     // A photo alone can be sent.
     await tester.tap(find.byTooltip(l10n.chatSend));
@@ -246,6 +251,7 @@ void main() {
           kandang: (name: 'Petak 1', held: true, loading: false),
           photos: [picture],
           photoNotice: null,
+          alsoRejected: 0,
           checkingPhoto: false,
           busy: false,
           voice: const VoiceState(),
@@ -266,7 +272,33 @@ void main() {
 
     await tester.pumpWidget(composer(checking: true));
     expect(find.text(l10n.chatPhotoChecking), findsOneWidget);
+    // No photo is removed, and no recording starts, while they are checked.
+    expect(
+      tester
+          .widgetList<InputChip>(find.byType(InputChip))
+          .every((chip) => chip.onDeleted == null),
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.mic_none))
+          .onPressed,
+      isNull,
+    );
     await tester.tap(find.byTooltip(l10n.chatSend), warnIfMissed: false);
     expect(sent, 1);
   });
+
+  test(
+    'M3 the notice of refused photos names the first reason and the count',
+    () {
+      expect(
+        photoNoticeText(l10n, PhotoNotice.blurry, alsoRejected: 2),
+        '${l10n.photoBlurry} ${l10n.photoAlsoRejected(2)}',
+      );
+      expect(photoNoticeText(l10n, PhotoNotice.blurry), l10n.photoBlurry);
+      // Nothing says "sent" when a photo could not be read.
+      expect(l10n.photoNotReadOffline, isNot(contains('dikirim')));
+    },
+  );
 }

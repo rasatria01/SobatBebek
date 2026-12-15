@@ -17,6 +17,7 @@ import '../../../domain/photo/photo_rules.dart';
 import '../../../llm/llm_provider.dart';
 import '../../library/library_controller.dart';
 import 'photo_source.dart';
+import 'photo_thumb.dart';
 
 const photoRulesAsset = 'assets/params/photo_v1.json';
 
@@ -50,6 +51,9 @@ enum PhotoNotice {
   washedOut,
   tooSmall,
   unreadable,
+
+  /// A photo taken just before the app was closed was dropped unfinished.
+  lost,
 }
 
 class PhotoState {
@@ -57,12 +61,16 @@ class PhotoState {
     this.photos = const [],
     this.checking = false,
     this.notice,
+    this.alsoRejected = 0,
   });
 
   /// The cleaned photos, in the order they were added.
   final List<Uint8List> photos;
   final bool checking;
   final PhotoNotice? notice;
+
+  /// How many more photos were refused than [notice] (the first reason) says.
+  final int alsoRejected;
 }
 
 final photoProvider = NotifierProvider.autoDispose<PhotoController, PhotoState>(
@@ -81,7 +89,11 @@ class PhotoController extends Notifier<PhotoState> {
     _alive = true;
     ref.onDispose(() => _alive = false);
     // A photo the phone kept for an app that was killed during capture.
-    ref.read(photoSourceProvider).dropLeftovers().ignore();
+    ref.read(photoSourceProvider).dropLeftovers().then((dropped) {
+      if (dropped && _alive && state.notice == null && !state.checking) {
+        state = PhotoState(photos: state.photos, notice: PhotoNotice.lost);
+      }
+    }).ignore();
     return const PhotoState();
   }
 
@@ -115,10 +127,12 @@ class PhotoController extends Notifier<PhotoState> {
     try {
       final picked = await ref
           .read(photoSourceProvider)
-          .pick(from, limit: left);
+          .pick(from, limit: left, maxSide: rules.maxSide * 2);
       final checker = ref.read(photoCheckerProvider);
       final added = <Uint8List>[];
+      // The first reason is the one told; the rest are counted.
       PhotoNotice? notice;
+      var refused = 0;
       for (final bytes in picked) {
         final result = await checker(bytes, rules);
         if (!_alive || run != _run) return;
@@ -126,10 +140,15 @@ class PhotoController extends Notifier<PhotoState> {
           case PhotoPassed(:final jpeg):
             added.add(jpeg);
           case PhotoRejected(:final problem):
-            notice = _noticeOf(problem);
+            notice ??= _noticeOf(problem);
+            refused++;
         }
       }
-      state = PhotoState(photos: [...state.photos, ...added], notice: notice);
+      state = PhotoState(
+        photos: [...state.photos, ...added],
+        notice: notice,
+        alsoRejected: refused > 1 ? refused - 1 : 0,
+      );
     } on PhotoDenied {
       if (_alive && run == _run) {
         state = PhotoState(photos: state.photos, notice: PhotoNotice.denied);
@@ -143,9 +162,12 @@ class PhotoController extends Notifier<PhotoState> {
     }
   }
 
+  /// Not while photos are being checked: the batch in hand is not dropped
+  /// behind the farmer's back, and no second pick starts under it.
   void remove(int index) {
-    if (index < 0 || index >= state.photos.length) return;
+    if (state.checking || index < 0 || index >= state.photos.length) return;
     _run++;
+    forgetThumbs([state.photos[index]]);
     state = PhotoState(photos: [...state.photos]..removeAt(index));
   }
 
@@ -153,6 +175,7 @@ class PhotoController extends Notifier<PhotoState> {
   List<Uint8List> take() {
     final photos = state.photos;
     _run++;
+    forgetThumbs(photos);
     state = const PhotoState();
     return photos;
   }

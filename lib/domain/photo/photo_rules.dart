@@ -16,6 +16,7 @@ class PhotoSignDef {
 class PhotoRules {
   const PhotoRules({
     required this.maxPhotos,
+    required this.maxPixels,
     required this.minSide,
     required this.maxSide,
     required this.jpegQuality,
@@ -55,6 +56,7 @@ class PhotoRules {
     ];
     final rules = PhotoRules(
       maxPhotos: number('max_photos').toInt(),
+      maxPixels: number('max_pixels').toInt(),
       minSide: number('min_side').toInt(),
       maxSide: number('max_side').toInt(),
       jpegQuality: number('jpeg_quality').toInt(),
@@ -68,6 +70,7 @@ class PhotoRules {
       signs: signs,
     );
     if (rules.maxPhotos < 1 ||
+        rules.maxPixels < 1 ||
         rules.minSide < 1 ||
         rules.maxSide < rules.minSide ||
         rules.jpegQuality < 1 ||
@@ -89,6 +92,9 @@ class PhotoRules {
   }
 
   final int maxPhotos;
+
+  /// Width times height a file may claim in its header; above it, not decoded.
+  final int maxPixels;
   final int minSide;
   final int maxSide;
   final int jpegQuality;

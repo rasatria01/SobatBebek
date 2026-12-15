@@ -1,14 +1,18 @@
 // M3 (T4-02, P-05) the photos attached to a question: what is added, what is
 // refused and why, the limit of three, and that nothing is held once handed
 // over.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:sobat_bebek/domain/photo/photo_check.dart';
 import 'package:sobat_bebek/features/chat/photo/photo_controller.dart';
 import 'package:sobat_bebek/features/chat/photo/photo_source.dart';
+import 'package:sobat_bebek/features/chat/photo/photo_thumb.dart';
 import 'package:sobat_bebek/features/library/library_controller.dart';
 import 'package:sobat_bebek/llm/llm_provider.dart';
 
@@ -24,19 +28,29 @@ class _Library extends LibraryController {
 }
 
 class _Source implements PhotoSource {
-  _Source(this.photos, {this.denied = false});
+  _Source(this.photos, {this.denied = false, this.lost = false});
 
   final List<Uint8List> photos;
   final bool denied;
+  final bool lost;
   var asked = 0;
   var lastLimit = 0;
+  var lastMaxSide = 0;
   var swept = 0;
 
   @override
-  Future<void> dropLeftovers() async => swept++;
+  Future<bool> dropLeftovers() async {
+    swept++;
+    return lost;
+  }
 
   @override
-  Future<List<Uint8List>> pick(PhotoFrom from, {required int limit}) async {
+  Future<List<Uint8List>> pick(
+    PhotoFrom from, {
+    required int limit,
+    required int maxSide,
+  }) async {
+    lastMaxSide = maxSide;
     asked++;
     lastLimit = limit;
     if (denied) throw const PhotoDenied();
@@ -235,4 +249,140 @@ void main() {
       );
     },
   );
+
+  test(
+    'M3 several refused photos: the first reason, and how many more',
+    () async {
+      source = _Source([_bytes(1), _bytes(2), _bytes(3)]);
+      final c = container(rejecting: PhotoProblem.dark, rejected: {2, 3});
+
+      await add(c);
+
+      expect(c.read(photoProvider).photos, [_bytes(1)]);
+      expect(c.read(photoProvider).notice, PhotoNotice.dark);
+      expect(c.read(photoProvider).alsoRejected, 1);
+    },
+  );
+
+  test('M3 the picker is asked for a bounded size, from the params', () async {
+    source = _Source([_bytes(1)]);
+    final c = container();
+    await add(c);
+    expect(source.lastMaxSide, photoRules().maxSide * 2);
+  });
+
+  test(
+    'M3 a photo left by a killed app is dropped and the farmer told',
+    () async {
+      source = _Source(const [], lost: true);
+      final c = container();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(photoProvider).notice, PhotoNotice.lost);
+    },
+  );
+
+  test(
+    'M3 while photos are checked, none is removed and no second pick starts',
+    () async {
+      source = _Source([_bytes(1)]);
+      final gate = Completer<void>();
+      final c = ProviderContainer(
+        overrides: [
+          photoRulesProvider.overrideWithValue(AsyncData(photoRules())),
+          libraryControllerProvider.overrideWith((ref) => _Library(ref, null)),
+          photoSourceProvider.overrideWithValue(source),
+          photoCheckerProvider.overrideWithValue((bytes, _) async {
+            await gate.future;
+            return PhotoPassed(bytes);
+          }),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(photoProvider, (_, _) {});
+      final controller = c.read(photoProvider.notifier);
+      controller.restore([_bytes(9)]);
+
+      final first = add(c);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(photoProvider).checking, isTrue);
+
+      controller.remove(0);
+      await add(c);
+      expect(c.read(photoProvider).photos, [_bytes(9)]);
+      expect(c.read(photoProvider).checking, isTrue);
+      expect(source.asked, 1);
+
+      gate.complete();
+      await first;
+      // Both the photo in hand and the new one are there.
+      expect(c.read(photoProvider).photos, [_bytes(9), _bytes(1)]);
+      expect(c.read(photoProvider).checking, isFalse);
+    },
+  );
+
+  testWidgets('M3 a photo sent or dropped is out of the image cache', (
+    tester,
+  ) async {
+    source = _Source(const []);
+    final c = container();
+    final controller = c.read(photoProvider.notifier);
+    final picture = Uint8List.fromList(
+      img.encodePng(img.Image(width: 4, height: 4)),
+    );
+    final other = Uint8List.fromList(
+      img.encodePng(img.Image(width: 5, height: 5)),
+    );
+    controller.restore([picture, other]);
+
+    Future<bool> cached(Uint8List photo) async {
+      final key = await photoThumb(photo).obtainKey(ImageConfiguration.empty);
+      return PaintingBinding.instance.imageCache.containsKey(key);
+    }
+
+    await tester.runAsync(() async {
+      for (final photo in [picture, other]) {
+        final done = Completer<void>();
+        final stream = photoThumb(photo).resolve(ImageConfiguration.empty);
+        stream.addListener(ImageStreamListener((_, _) => done.complete()));
+        await done.future;
+      }
+      expect(await cached(picture), isTrue);
+      expect(await cached(other), isTrue);
+
+      controller.remove(1);
+      await Future<void>.delayed(Duration.zero);
+      expect(await cached(other), isFalse);
+      expect(await cached(picture), isTrue);
+
+      controller.take();
+      await Future<void>.delayed(Duration.zero);
+      expect(await cached(picture), isFalse);
+    });
+  });
+
+  test('M3 the sweep also takes resized copies and more image types', () async {
+    final temp = await Directory.systemTemp.createTemp('sbphoto2');
+    addTearDown(() => temp.delete(recursive: true));
+    const id = '0f8e4c1a-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
+    for (final name in [
+      'scaled_IMG_2031.jpg',
+      'scaled_$id.png',
+      '${id}77.gif',
+      '${id}78.avif',
+      '${id}79.dng',
+      '${id}80.bmp',
+    ]) {
+      await File('${temp.path}/$name').writeAsBytes([1]);
+    }
+    // Others': kept.
+    await File('${temp.path}/scaled_notes.txt').writeAsString('x');
+    await File('${temp.path}/IMG_2031.jpg').writeAsBytes([1]);
+
+    await clearPhotoCopies(temp);
+
+    expect([for (final e in temp.listSync()) e.uri.pathSegments.last]..sort(), [
+      'IMG_2031.jpg',
+      'scaled_notes.txt',
+    ]);
+  });
 }

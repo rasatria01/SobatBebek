@@ -2,6 +2,7 @@
   "version": 1,
   "note": "M3 (T4-02): photo input and visible signs. The model for the sign request is the Flash-Lite one of llm_v*.json (one request for up to 3 photos, farmer's key, quota guard). Every threshold below is a STARTING VALUE chosen by design, not measured: try them on real phone photos of ducks in poor light before relying on them. The sign list is a STARTING LIST drafted for this task, not elicited from a vet: only what can be seen, never a cause or disease. A sign with red_flag set goes to the referral gate (R4) like a typed danger sign. Every sign is one of a sick duck, so a sure sign sends to the vet like a typed symptom does, and enters evidence E8, which in bn_v*.json links to the illness cause only: signs about feed or eggshells wait until E8 has links to the other causes. Not yet tried with a key.",
   "max_photos": { "v": 3, "source": "PRD D-06: up to 3 photos" },
+  "max_pixels": { "v": 50000000, "source": "design: width times height read from the file header; a file that claims more is refused before it is decoded, so a small file cannot fill the memory. 50 million is above any phone camera (200 MP sensors save 50 MP by default)" },
   "min_side": { "v": 240, "source": "design: below this the signs cannot be made out" },
   "max_side": { "v": 1024, "source": "design: enough to see droppings or feathers, about 100 to 250 kB as JPEG, and little else of the surroundings" },
   "jpeg_quality": { "v": 80, "source": "design: visible artefacts start below about 70" },

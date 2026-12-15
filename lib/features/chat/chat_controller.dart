@@ -92,6 +92,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     ChatEntry? reply;
     // What the photos showed comes before the reply to the question.
     ChatEntry? lead;
+    ChatService? steps;
     try {
       final blocklist = await ref.read(blocklistProvider.future);
       final db = ref.read(databaseProvider);
@@ -109,7 +110,7 @@ class ChatController extends AsyncNotifier<ChatState> {
       final screening = screenMessage(message, words, blocklist);
       flags = screening.flags;
       illness = screening.illness;
-      final steps = await _service(photos);
+      steps = await _service(photos);
       final outcome = await runQuestion(
         steps,
         message,
@@ -155,6 +156,8 @@ class ChatController extends AsyncNotifier<ChatState> {
               holdId: flags.isEmpty ? null : await _hold(flags, wordsVersion!),
             );
     }
+    // The photos are not kept by the question, nor by an answer's service.
+    steps?.forgetPhotos();
     _add([?lead, reply]);
     ref
       ..invalidate(holdsProvider)

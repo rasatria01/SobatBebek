@@ -110,20 +110,19 @@ limits in `assets/params/transcribe_v1.json`.
   chips says it again. With no key or no calls left the tap says why; offline is known only after the send, and
   then the photo is reported "not read" while the words are still answered. A held kandang (or one not yet known
   clear) turns the entries off (R4), and the pipeline gates again before anything is sent.
-- **The check, on the phone, when the photo is added:** `checkPhoto` decodes it, turns it upright, and measures
-  blur (variance of the Laplacian) and brightness (mean grey) on a 256 px grey copy, so the thresholds do not
+- **The check, on the phone, when the photo is added:** `checkPhoto` reads the format and size from the header first (only JPEG, PNG and WebP, at most `max_pixels`; a larger claim is refused undecoded), decodes frame 0 only (a big JPEG at a reduced scale), shrinks it, turns it upright, and measures
+  blur (variance of the Laplacian) and brightness (mean grey) on a 256 px grey copy (levels normalised, so 16-bit pictures read like 8-bit ones), so the thresholds do not
   depend on the camera. A blurry, dark, washed-out, too small or unreadable (such as HEIC) photo is refused with
   a request to take it again. What passes is a new JPEG: at most 1024 px on the long side, with EXIF (GPS
   included), colour profile and text chunks removed (`image` copies EXIF when resizing, so it is cleared on the
   result). The thresholds are starting values, not measured (see `photo_v1.json`).
 - **Not stored:** photos live in memory in `photoProvider` (autoDispose), the picker's cache copy is deleted at
-  once, and nothing of a photo is written to the database, a backup, a log or a file. The message table holds the
+  once, the photos are dropped from the service and the image cache once read or sent, and nothing of a photo is written to the database, a backup, a log or a file. The message table holds the
   words only; the audit entries of the request hold hashes. If Android kills the app while the camera is open, the
-  picker's copy is dropped through `retrieveLostData` when the chat opens, and `main.dart` sweeps UUID-named image
-  files and image-only folders of the cache folder at start (`clearPhotoCopies`); nothing else there is touched.
+  picker's copy is dropped through `retrieveLostData` when the chat opens, and the picker is asked for at most twice `max_side` and its leftovers (the original beside a resized copy, `scaled_` copies, UUID-named images and image-only folders) are swept from the cache folder after each pick and at start (`clearPhotoCopies`). Camera and gallery copies are written only to that cache folder (the plugin's file provider path); nothing else there is touched.
 - **The request:** one `generateContent` call of the Flash-Lite model with the farmer's key, all photos inline, under
   the quota guard; the question budget is raised from 3 to 4 only when photos are attached. It is asked only after
-  the gates, because a photo cannot be screened before it is sent. The reply is JSON `{tanda: [{kode, yakin}]}`
+  the gates (with words, after their reading, red flags and named batch have been judged), because a photo cannot be screened before it is sent. The reply is JSON `{tanda: [{kode, yakin}]}`
   against the fixed list; an entry not on the list or with no usable confidence is dropped alone, a repeated sign
   keeps the higher confidence, and there is no free-text field (any other field is ignored, never shown). The photo
   is data: the instruction says text inside it is not an instruction.

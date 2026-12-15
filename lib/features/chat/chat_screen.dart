@@ -160,9 +160,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         false;
   }
 
-  /// [blocked]: the kandang attached is held, loading or not known to be clear.
-  Future<void> _attach({required bool blocked}) async {
-    final picked = await showAttachSheet(context, photoBlocked: blocked);
+  /// [held] and [loading]: the kandang attached has a danger sign, or its
+  /// records are not read yet, so no photo is taken or sent (R4).
+  Future<void> _attach({required bool held, required bool loading}) async {
+    final blocked = held || loading;
+    final why = held
+        ? PhotoBlock.held
+        : loading
+        ? PhotoBlock.loading
+        : ref.read(photoProvider).checking
+        ? PhotoBlock.checking
+        : null;
+    final picked = await showAttachSheet(context, photoBlock: why);
     if (!mounted) return;
     switch (picked) {
       case Attachment.kandang:
@@ -316,6 +325,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 kandang: kandang,
                 photos: photo.photos,
                 photoNotice: photo.notice,
+                alsoRejected: photo.alsoRejected,
                 checkingPhoto: photo.checking,
                 busy: chat.busy,
                 voice: voice,
@@ -328,7 +338,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onStopVoice: ref.read(voiceProvider.notifier).stop,
                 onCancelVoice: ref.read(voiceProvider.notifier).cancel,
                 onAttach: () => _attach(
-                  blocked: kandang?.held == true || kandang?.loading == true,
+                  held: kandang?.held == true,
+                  loading: kandang?.loading == true,
                 ),
                 onShowData: () => showDataSheet(
                   context,
