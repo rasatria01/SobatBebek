@@ -81,10 +81,13 @@ class _DetailState extends ConsumerState<_Detail> {
     if (!fieldsFit(fields, params, widget.blocklist)) {
       return _say(l10n.libraryFieldRefused);
     }
-    await trySave(
-      context,
-      () => ref.read(libraryControllerProvider).rename(widget.id, _name.text),
-    );
+    var done = true;
+    final saved = await trySave(context, () async {
+      done = await ref
+          .read(libraryControllerProvider)
+          .rename(widget.id, _name.text);
+    });
+    if (saved && !done && mounted) _say(l10n.libraryDeletedSource);
   }
 
   void _say(String message) => ScaffoldMessenger.of(context)

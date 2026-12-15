@@ -181,6 +181,43 @@ void main() {
     ),
   );
 
+  /// Whether [word] is still anywhere in the pages of the search index.
+  Future<bool> inIndex(String word) async {
+    final rows = await db
+        .customSelect('SELECT block FROM kb_user_fts_data')
+        .get();
+    return rows.any(
+      (r) => String.fromCharCodes(r.read<Uint8List>('block')).contains(word),
+    );
+  }
+
+  test(
+    'P-07 D-5 a deleted or renamed document leaves no word in the index',
+    () async {
+      final id = await save(
+        'Catatan: qvbody ada di lantai kandang itik petelur, dan lantai '
+        'dijaga kering setiap hari memakai sekam padi yang bersih.',
+        title: 'Xkztitle',
+      );
+      expect(await inIndex('qvbody'), isTrue);
+      expect(await store.rename(id, 'Nama baru'), isTrue);
+      expect(await inIndex('xkztitle'), isFalse);
+      expect(await inIndex('qvbody'), isTrue);
+      await store.delete(id);
+      expect(await inIndex('qvbody'), isFalse);
+    },
+  );
+
+  test(
+    'P-07 D-5 renaming a deleted document says so and writes nothing',
+    () async {
+      final id = await save('lantai kandang');
+      await store.delete(id);
+      expect(await store.rename(id, 'Hidup lagi'), isFalse);
+      expect((await store.documents()).map((d) => d.source.title), isEmpty);
+    },
+  );
+
   Future<LlmFailure?> embed(
     FakeAdapter net, {
     String? key = 'TEST-ONLY-KEY',

@@ -19,4 +19,6 @@ AppDatabase openAppDatabase() => AppDatabase(
 void shareDatabaseFile(CommonDatabase db) {
   db.execute('PRAGMA busy_timeout = ${lockWait.inMilliseconds}');
   db.execute('PRAGMA journal_mode = WAL');
+  // What is deleted is overwritten in the file, not only unlinked (D-5).
+  db.execute('PRAGMA secure_delete = ON');
 }

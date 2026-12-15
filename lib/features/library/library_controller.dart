@@ -149,9 +149,12 @@ class LibraryController {
     if (enabled) unawaited(embed());
   }
 
-  Future<void> rename(String id, String title) async {
-    await (await _ref.read(libraryStoreProvider.future)).rename(id, title);
+  /// False if the document is gone.
+  Future<bool> rename(String id, String title) async {
+    final done = await (await _ref.read(libraryStoreProvider.future))
+        .rename(id, title);
     _changed(id);
+    return done;
   }
 
   /// Whether the shipped guides are searched; off starts the library blank.
