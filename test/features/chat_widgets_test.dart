@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/features/chat/composer.dart';
 import 'package:sobat_bebek/features/chat/data_sheet.dart';
+import 'package:sobat_bebek/features/chat/voice/voice_controller.dart';
 import 'package:sobat_bebek/l10n/app_localizations.dart';
 
 import '../support/packet.dart';
@@ -39,6 +40,12 @@ void main() {
         kandang: kandang,
         photo: false,
         busy: false,
+        voice: const VoiceState(),
+        maxVoiceSeconds: 60,
+        transcribed: false,
+        onMic: () {},
+        onStopVoice: () {},
+        onCancelVoice: () {},
         onAttach: () {},
         onShowData: () {},
         onDropKandang: () {},

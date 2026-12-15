@@ -1,0 +1,22 @@
+{
+  "_synthetic": "SYNTHETIC: written by hand from the documented response shape (ai.google.dev, 4 December 2026), with invented text. Not recorded: no call with a key has been made for voice notes (T4-01).",
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"teks\": \"  ... \\n\"}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 420,
+    "candidatesTokenCount": 30,
+    "totalTokenCount": 450
+  }
+}

@@ -12,6 +12,7 @@ import 'background/scheduler.dart';
 import 'background/workmanager_scheduler.dart';
 import 'core/logger.dart';
 import 'data/backup/backup.dart';
+import 'features/chat/voice/voice_files.dart';
 
 Future<void> main() async {
   // Uncaught errors can carry request URLs or headers, so they are redacted too.
@@ -31,10 +32,10 @@ Future<void> main() async {
   // Copies of the records that a backup or restore (T1-13) left behind.
   try {
     WidgetsFlutterBinding.ensureInitialized();
-    await clearBackupLeftovers([
-      Directory.systemTemp,
-      await getTemporaryDirectory(),
-    ]);
+    final temp = await getTemporaryDirectory();
+    await clearBackupLeftovers([Directory.systemTemp, temp]);
+    // P2: a voice note left by an app that was killed.
+    await clearVoiceFiles(temp);
   } catch (error, stack) {
     log.error('leftovers not cleared', error, stack);
   }

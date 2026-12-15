@@ -76,6 +76,17 @@ abstract interface class LlmProvider {
     required Map<String, Object?> schema,
   });
 
+  /// The words of a voice note, as [generateJson] shaped by [schema] (P2). The
+  /// audio goes to the service, so the caller asks the farmer first. One request
+  /// of the Flash-Lite model and no other, so a failure costs one call at most.
+  Future<Result<LlmReply<Map<String, dynamic>>>> transcribeAudio({
+    required String instruction,
+    required Uint8List audio,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  });
+
   /// One vector for each of [texts], at most [maxEmbedTexts] of them. [title]
   /// names the document the texts of an [EmbedUse.document] call come from.
   Future<Result<LlmReply<List<List<double>>>>> embed(

@@ -144,24 +144,7 @@ class GeminiClient implements LlmProvider {
   ) => _safely('generate', () async {
     final (key, noKey) = await _key();
     if (key == null) return Err(noKey!);
-    final body = {
-      'systemInstruction': {
-        'parts': [
-          {'text': instruction},
-        ],
-      },
-      'contents': [
-        {
-          'role': 'user',
-          'parts': [part],
-        },
-      ],
-      'generationConfig': {
-        'responseFormat': {
-          'text': {'mimeType': 'APPLICATION_JSON', 'schema': schema},
-        },
-      },
-    };
+    final body = _requestBody(instruction, part, schema);
     Future<Result<LlmReply<Map<String, dynamic>>>> ask(
       String model, [
       Duration? limit,
@@ -212,6 +195,30 @@ class GeminiClient implements LlmProvider {
       return result;
     }
     return result;
+  });
+
+  @override
+  Future<Result<LlmReply<Map<String, dynamic>>>> transcribeAudio({
+    required String instruction,
+    required Uint8List audio,
+    required String mimeType,
+    required Map<String, Object?> schema,
+    String? refId,
+  }) => _safely('transcribe', () async {
+    final (key, noKey) = await _key();
+    if (key == null) return Err(noKey!);
+    final part = {
+      'inlineData': {'mimeType': mimeType, 'data': base64Encode(audio)},
+    };
+    return _call(
+      'transcribe',
+      _params.flashLiteModel,
+      'generateContent',
+      _requestBody(instruction, part, schema),
+      key,
+      _generated,
+      refId,
+    );
   });
 
   @override
@@ -410,6 +417,29 @@ class GeminiClient implements LlmProvider {
     'response': answer.text,
   });
 }
+
+Map<String, Object?> _requestBody(
+  String instruction,
+  Map<String, Object?> part,
+  Map<String, Object?> schema,
+) => {
+  'systemInstruction': {
+    'parts': [
+      {'text': instruction},
+    ],
+  },
+  'contents': [
+    {
+      'role': 'user',
+      'parts': [part],
+    },
+  ],
+  'generationConfig': {
+    'responseFormat': {
+      'text': {'mimeType': 'APPLICATION_JSON', 'schema': schema},
+    },
+  },
+};
 
 /// A value, or why the answer holds none.
 typedef _Parsed<T> = (T?, LlmFailure?);

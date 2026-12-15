@@ -317,6 +317,9 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
 - **T4-01 Voice notes (P2):** up to 60 s, transcribed, shown to the farmer to correct before sending; the
   danger-word check runs on the transcript. No Javanese accuracy test (dropped by Satria), so say on screen
   that the transcript may be wrong. **Depends:** D-4.
+  *Built as:* tap to start and a stop button (no hold gesture); one message for a refused or
+  never-ask-again microphone; offline is known only after a try; WAV, so the first live check should
+  confirm the service reads it. See `docs/ARCHITECTURE.md`.
 - **T4-02 Photo input and signs (M3, P-05, M-04, E8):** up to 3 photos, blur and brightness check, EXIF
   removed, visible signs with confidence, never a diagnosis; also lets the chat read attached photos.
   **Depends:** D-4.
