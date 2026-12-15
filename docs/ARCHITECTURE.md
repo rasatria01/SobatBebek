@@ -18,7 +18,7 @@ to decide. `domain` is pure Dart: no Flutter, drift, dio or LLM imports.
 | `lib/domain/kb`, `retrieval` | Document chunking and search |
 | `lib/domain/orchestrator`, `safety` | Daily, case and question pipelines; the drug blocklist |
 | `lib/data` | Drift database, DAOs, services that run the pipelines, backup, import |
-| `lib/llm` | The only code that knows the model providers; output checks and quota |
+| `lib/llm` | The only code that knows the model providers; prompts, schemas and quota (reply checks are in `lib/domain/safety`) |
 | `lib/weather`, `lib/background` | Weather clients; the daily job and reminders |
 | `lib/features/*` | Screens and their controllers, one folder per feature |
 
@@ -48,6 +48,19 @@ only) and `kandang_move` (history, never edited).
 - Only an empty kandang is deleted, softly. Closing a batch empties its kandang.
 - Batches made before schema v9 have no kandang until the farmer places them; so does anything from
   CSV import or the demo data. Everything else works for them.
+
+## Chat and the AI answer (O-02, D-4)
+
+Order, in `lib/domain/orchestrator/question_pipeline.dart`: (1) on the phone, before any request:
+`lib/domain/safety/send_gate.dart` (red flags, sick or dead ducks, treatment or blocked wording), then
+`held` and the open vet case of the attached, named or only batch; a photo stops here too; (2) extraction
+(call 1); (3) the gate again, records, case, retrieval (call 2, optional); (4) answer (call 3,
+`answer_v3`). A general question (no kandang attached) sends the question and guide passages only.
+With a kandang, `RecordsPacket` is sent: batch name, age, live count, 14 days (blank stays null) and the
+app's check result; farm name and location never. The "what is sent" sheet and the request are made from
+that one object (`lib/features/chat/records_reader.dart`). The reply is shown as plain text only if
+`lib/domain/safety/reply_checks.dart` passes it (limits in `assets/params/answer_v3.json`); otherwise
+the built-in answer. Every answer writes an `audit_log` entry with the path and the reason.
 
 ## Parameters and strings
 

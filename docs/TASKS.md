@@ -242,6 +242,7 @@ Throwaway code goes in `spike/` (not `lib/`), with a short `spike/RESULTS.md`. N
 - **Done when:** contract tests on recorded outputs; fallback path tested.
 
 ### T3-04 Answer wording and checks (O-02)
+> Superseded by D-4: the model now answers in its own words; `number_validator`, `safety_filter` and the placeholder filler are gone, replaced by `lib/domain/safety/reply_checks.dart`.
 - **Goal:** LLM words a facts packet; app fills every number, cause, action and source.
 - **Scope:** facts packet builder (freezed); answer prompt v1 + schema; placeholder filler; `number_validator.dart`; `safety_filter.dart` (uses T1-02); cited-ids check; template answer for the same packet on any failure, failure logged.
 - **Depends:** T3-01, T2-05, T1-02.
@@ -294,11 +295,14 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
   kandang, list, detail, add, change, delete; vet-case kandang rules; CSV import and backup updated.
 - **D-3 Restyle the screens:** every screen as designed, including daily entry, status cards, charts,
   settings, check history, events and danger signs. **Depends:** D-1, D-2.
-- **D-4 Chat:** Claude-style composer with a "+" sheet and attached kandang; the question and the kandang's
-  last 14 days are sent; free answer labelled with the SobatBebek persona; sick, dead-duck and medicine
-  questions and held kandang are stopped on the phone before anything is sent. Rewrite the hard rule in
-  `CLAUDE.md` and the spec that says the LLM never words causes or actions, keep "numbers come from the
-  app", and add red-team cases for free answers. **Depends:** D-2.
+- **D-4 Chat (built):** composer with "+" (Lampirkan: kandang, gallery photo, fuller answer) and removable
+  chips; tapping the kandang chip shows what is sent. The AI answers in its own words as "SobatBebek"
+  (prompt `answer_v3`), shown only after `lib/domain/safety/reply_checks.dart` passes it (blocklist, no
+  number outside the records sent, length); otherwise the built-in answer. Stopped on the phone before any
+  request: red flags, sick or dead ducks, medicine questions, held kandang, open vet case, photos.
+  Still to do: the "Pustaka dokumen pribadi" row, camera and photo reading (T4-02), and `CLAUDE.md`
+  hard rule 1 ("LLM never produces numbers, causes or actions") rewritten by Satria's session.
+  **Depends:** D-2.
 
 ### Phase 4
 - **T4-01 Voice notes (P2):** up to 60 s, transcribed, shown to the farmer to correct before sending; the
