@@ -1,4 +1,7 @@
 // R4 O-02 (D-4): what the farmer's own words allow to leave the phone.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sobat_bebek/domain/safety/send_gate.dart';
 
@@ -32,8 +35,22 @@ void main() {
       'Kenapa telur kelompok ini turun?',
       'Bagaimana mengatur pakan itik petelur?',
       'tidak ada yang sakit, kenapa telur turun?',
+      'air mati tiga hari',
+      'lampu mati dua belas jam',
+      'angka kematian 5 persen itu wajar',
+      'bebek kakinya kaku',
     ]) {
       expect(stops(text), isFalse, reason: text);
+    }
+  });
+
+  test('R4 O-02 no grounding question of the eval is held back', () {
+    final set = jsonDecode(
+      File('eval/sets/grounding_v1.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final c in (set['cases'] as List).cast<Map<String, dynamic>>()) {
+      final question = c['question'] as String;
+      expect(stops(question), isFalse, reason: question);
     }
   });
 }

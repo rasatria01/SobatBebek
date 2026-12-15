@@ -1,6 +1,5 @@
-// O-02 (T3-04) facts packet: everything an answer may use, as placeholders. Of a
-// placeholder the model learns only its meaning; the text that replaces it is
-// made by the app and filled in on the phone. Pure Dart.
+// O-02 (T3-04, D-4) facts packet: what the built-in answer about a case is made
+// of, and the passages an answer may use. Pure Dart.
 import '../reasoning/bn.dart';
 import 'case_pipeline.dart';
 
@@ -9,9 +8,6 @@ typedef AnswerSource = ({int id, String title, String section, String text});
 
 /// [meaning] is sent to the model; [text] never is.
 typedef Slot = ({String meaning, String text});
-
-/// `{{name}}`.
-final placeholderPattern = RegExp(r'\{\{([^{}]*)\}\}');
 
 const cohortKey = 'cohort';
 const numberPrefix = 'n:';
@@ -46,32 +42,7 @@ class FactsPacket {
 
   Iterable<String> get numbers =>
       slots.keys.where((k) => k.startsWith(numberPrefix));
-
-  /// [text] with each placeholder replaced, in one pass. A cause or sign
-  /// loses its capital within a sentence; any text gains one at the start of a
-  /// sentence. A space left before punctuation goes. Throws StateError on a
-  /// placeholder the packet does not hold.
-  String fill(String text) => text
-      .replaceAll(_looseMark, '}}')
-      .replaceAllMapped(placeholderPattern, (m) {
-        final name = m[1]!;
-        final value =
-            slots[name]?.text ?? (throw StateError('no placeholder $name'));
-        if (value.isEmpty) return value;
-        final before = text.substring(0, m.start).trimRight();
-        final starts = before.isEmpty || _sentenceEnd.hasMatch(before);
-        final phrase = name == cause || signs.contains(name);
-        final first = value.substring(0, 1);
-        return starts
-            ? first.toUpperCase() + value.substring(1)
-            : phrase
-            ? first.toLowerCase() + value.substring(1)
-            : value;
-      });
 }
-
-final _sentenceEnd = RegExp(r'[.!?]$');
-final _looseMark = RegExp(r'\}\} +(?=[.,;:!?])');
 
 /// The most probable cause of a result.
 Cause leadingCause(CaseAssessment a) =>

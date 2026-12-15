@@ -30,9 +30,8 @@ void main() {
   });
 
   test('O-02 the farm name is taken out of every text', () {
-    final clean = testPacket(
-      batch: 'Sukamaju 2',
-    ).without('sukamaju', 'peternakan');
+    final clean = testPacket(batch: 'Sukamaju 2')
+        .without('sukamaju', 'peternakan');
     expect('${clean.toJson()}'.toLowerCase(), isNot(contains('sukamaju')));
     expect(clean.batch, 'peternakan 2');
     // No name, nothing to take out.

@@ -185,9 +185,17 @@ class RedFlagWords {
 
   /// Whether [text] speaks of a sick or dead duck at all, whether or not a
   /// referral sign or a request goes with it. Denied ones do not count.
-  bool mentionsIllness(String text) => [false, true].any(
-    (single) =>
-        _clauses(text, single: single).any((c) => _reports(c, _sickness)),
+  bool mentionsIllness(String text) {
+    // "No water", and a death rate asked about, are not a dead duck.
+    final plain = text.toLowerCase().replaceAll(_notDeath, ' ');
+    return [false, true].any(
+      (single) =>
+          _clauses(plain, single: single).any((c) => _reports(c, _sickness)),
+    );
+  }
+
+  static final _notDeath = RegExp(
+    r'(?<![a-z])(?:air|angka|tingkat|persentase|risiko) (?:ke)?mati(?:an)?(?![a-z])',
   );
 
   Set<RedFlag> find(String text, Blocklist blocklist) {

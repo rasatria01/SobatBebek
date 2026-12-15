@@ -1,5 +1,5 @@
-// O-02 (T3-08) chat: its providers and controller. The red-flag words run on
-// every message first, with or without a key or a network (R4).
+// O-02 (T3-08, D-4) chat: its providers and controller. The red-flag words run
+// on every message first, with or without a key or a network (R4).
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -7,15 +7,16 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/logger.dart';
+import '../../data/database.dart';
 import '../../data/case_service.dart';
 import '../../data/extraction_service.dart';
-import '../../domain/orchestrator/planner.dart' show shownCohortName;
 import '../../domain/orchestrator/question_pipeline.dart';
 import '../../domain/reasoning/bn.dart';
 import '../../domain/reasoning/red_flags.dart';
 import '../../domain/reasoning/voi.dart';
+import '../../domain/safety/reply_checks.dart';
+import '../../domain/orchestrator/records_packet.dart';
 import '../../l10n/app_localizations.dart';
-import '../../llm/answer_checks.dart';
 import '../../llm/app_llm.dart';
 import '../../llm/quota_guard.dart';
 import '../case/case_text.dart';
@@ -25,17 +26,18 @@ import '../record/providers.dart';
 import '../settings/ai/providers.dart';
 import 'answer_service.dart';
 import 'chat_service.dart';
+import 'records_reader.dart';
 
 /// The shipped answer rules and red-flag words; a change is a new file named
 /// here.
-const answerRulesAsset = 'assets/params/answer_v1.json';
+const answerRulesAsset = 'assets/params/answer_v3.json';
 const redFlagWordsAsset = 'assets/params/redflags_v3.json';
 
 Future<Map<String, dynamic>> _asset(String path) async =>
     jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;
 
-final answerRulesProvider = FutureProvider<AnswerRules>(
-  (ref) async => AnswerRules.fromJson(await _asset(answerRulesAsset)),
+final answerRulesProvider = FutureProvider<ReplyRules>(
+  (ref) async => ReplyRules.fromJson(await _asset(answerRulesAsset)),
 );
 
 final redFlagWordsProvider = FutureProvider<RedFlagWords>(
@@ -48,21 +50,48 @@ final chatModeProvider = FutureProvider.autoDispose.family<LlmMode, bool>(
       (await ref.watch(quotaGuardProvider.future)).mode(fuller: fuller),
 );
 
-/// A message waiting for the farmer to say which cohort it is about.
-typedef CohortPick = ({
-  String text,
-  QuestionRead read,
-  ChatService service,
-  bool fuller,
-  List<({String id, String name})> cohorts,
-});
+/// The batch living in a kandang; null if it is empty.
+Future<String?> cohortInCage(AppDatabase db, String cageId) async =>
+    (await (db.placementDao.selectLive()..where((t) => t.cageId.equals(cageId)))
+            .getSingleOrNull())
+        ?.cohortId;
+
+/// What a question with the kandang [cageId] attached sends of its records, as
+/// of now; null if it is empty. The case is the one a question would be
+/// answered from, if there is one already.
+final attachedRecordsProvider = FutureProvider.autoDispose
+    .family<RecordsPacket?, String>((ref, cageId) async {
+      final db = ref.watch(databaseProvider);
+      final farm = (await ref.watch(farmProvider.future))!;
+      final cohortId = await cohortInCage(db, cageId);
+      if (cohortId == null) return null;
+      final cases = await ref.watch(caseServiceProvider.future);
+      final l10n = lookupAppLocalizations(const Locale('id'));
+      // As the question pipeline decides: a check goes only with a drop.
+      final reading = await (await ref.watch(dailyRunnerProvider.future))
+          .readingFor(cohortId);
+      final caseId =
+          reading == RecordsReading.dropping ||
+              reading == RecordsReading.steadyButReported
+          ? await cases.caseForQuestion(cohortId)
+          : null;
+      return readRecords(
+        db,
+        farmId: farm.id,
+        cohortId: cohortId,
+        l10n: l10n,
+        blocklist: await ref.watch(blocklistProvider.future),
+        view: caseId == null
+            ? null
+            : await cases.view(caseId, cohortFallback: l10n.caseCohortFallback),
+      );
+    });
 
 class ChatState {
   const ChatState({
     this.entries = const [],
     this.busy = false,
     this.fuller = false,
-    this.pick,
   });
 
   final List<ChatEntry> entries;
@@ -70,7 +99,6 @@ class ChatState {
 
   /// "Jawaban lebih lengkap".
   final bool fuller;
-  final CohortPick? pick;
 }
 
 final chatProvider = AsyncNotifierProvider<ChatController, ChatState>(
@@ -98,56 +126,119 @@ class ChatController extends AsyncNotifier<ChatState> {
   void setFuller(bool fuller) {
     final now = state.value;
     if (now == null || now.busy) return;
-    _set(now.entries, fuller: fuller, pick: now.pick);
+    _set(now.entries, fuller: fuller);
   }
 
-  /// Takes a message; returns the reply, if there is one.
-  Future<ChatEntry?> send(String text) async {
+  /// Takes a message, with the kandang and photo attached to it; returns the
+  /// reply, if there is one.
+  Future<ChatEntry?> send(
+    String text, {
+    String? cageId,
+    bool photo = false,
+  }) async {
     final message = text.trim();
     var now = state.value;
-    if (message.isEmpty || now == null || now.busy) return null;
-    final blocklist = await ref.read(blocklistProvider.future);
-    now = state.value!;
-    if (now.busy) return null;
-    _set([
-      ...now.entries,
-      FarmerEntry(shownText(message, blocklist)),
-    ], busy: true);
-    return _ask(message, fuller: now.fuller);
+    if (message.isEmpty && !photo || now == null || now.busy) return null;
+    _set(now.entries, busy: true);
+    var flags = const <RedFlag>{};
+    var illness = false;
+    int? wordsVersion;
+    ChatEntry? reply;
+    try {
+      final blocklist = await ref.read(blocklistProvider.future);
+      final db = ref.read(databaseProvider);
+      final cage = cageId == null ? null : await db.cageDao.byId(cageId);
+      _set([
+        ...now.entries,
+        FarmerEntry(
+          message.isEmpty ? '' : shownText(message, blocklist),
+          chip: cage == null ? null : shownText(cage.name, blocklist),
+          photo: photo,
+        ),
+      ], busy: true);
+      final words = await ref.read(redFlagWordsProvider.future);
+      wordsVersion = words.version;
+      flags = words.find(message, blocklist);
+      illness = words.mentionsIllness(message);
+      final steps = await _service();
+      // A photo alone has no words to screen or keep.
+      if (message.isEmpty) {
+        reply = const NoteEntry(ChatNote.photo);
+      } else {
+        final outcome = await runQuestion(
+          steps,
+          message,
+          attached: cageId == null ? null : await cohortInCage(db, cageId),
+          photo: photo,
+          fuller: now.fuller,
+        );
+        reply = switch (outcome) {
+          QuestionGated() => VetEntry(
+            cohortId: outcome.cohortId,
+            caseId: outcome.caseId,
+            flags: outcome.flags,
+            holdId: outcome.holdId,
+            unjudged: outcome.unjudged,
+            unsent: outcome.unsent,
+          ),
+          QuestionPhoto() => const NoteEntry(ChatNote.photo),
+          QuestionNotAsked() => NoteEntry(
+            outcome.isRecordData ? ChatNote.recordData : ChatNote.notAsked,
+          ),
+          QuestionAnswered(:final answer, :final request) => steps.entryOf(
+            answer,
+            request,
+          ),
+        };
+      }
+      await steps.keep(reply);
+    } catch (error) {
+      // The type only: the message of a fault can quote the question.
+      Logger().error('question not answered: ${error.runtimeType}');
+      // R4: what the words found stands, whatever else failed.
+      reply = flags.isEmpty && !illness
+          ? const NoteEntry(ChatNote.failed)
+          : VetEntry(
+              flags: flags,
+              unsent: true,
+              holdId: flags.isEmpty ? null : await _hold(flags, wordsVersion!),
+            );
+    }
+    _add([reply]);
+    ref
+      ..invalidate(holdsProvider)
+      ..invalidate(chatModeProvider);
+    return reply;
   }
 
   /// R4: the case on which the signs of a hold are saved, for [cohortId],
   /// opened if needed; null if it could not be had.
-  Future<String?> signsFor(String holdId, String cohortId) async {
+  Future<String?> signsFor(String holdId, String cohortId) =>
+      _signs((service) => service.signsCase(holdId, cohortId, null));
+
+  /// R4: the case on which signs are saved where no hold waits for them, as
+  /// after a message about a sick duck; null if it could not be had.
+  Future<String?> signsCaseOf(String cohortId) =>
+      _signs((service) => service.caseFor(cohortId, null));
+
+  Future<String?> _signs(
+    Future<String> Function(ChatService service) open,
+  ) async {
     final now = state.value;
     if (now == null || now.busy) return null;
-    _set(now.entries, busy: true, pick: now.pick);
+    _set(now.entries, busy: true);
     try {
-      return await (await _service()).signsCase(holdId, cohortId, null);
+      return await open(await _service());
     } catch (error) {
       Logger().error('signs case not had: ${error.runtimeType}');
       return null;
     } finally {
-      _add(const [], pick: state.value?.pick);
+      _add(const []);
       ref.invalidate(holdsProvider);
     }
   }
 
-  Future<ChatEntry?> pickCohort(String cohortId) async {
-    final now = state.value;
-    final pick = now?.pick;
-    if (pick == null || now!.busy) return null;
-    _set(now.entries, busy: true);
-    return _ask(
-      pick.text,
-      fuller: pick.fuller,
-      service: pick.service,
-      read: pick.read,
-      cohortId: cohortId,
-    );
-  }
-
-  /// Answers the follow-up question of [entry] (K-02) and words the case again.
+  /// Answers the follow-up question of [entry] (K-02) and the question again.
   /// Throws if the answer was not saved.
   Future<ChatEntry?> answerQuestion(
     AdviceEntry entry,
@@ -156,7 +247,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   ) async {
     final now = state.value;
     if (now == null || now.busy) return null;
-    _set(now.entries, busy: true, pick: now.pick);
+    _set(now.entries, busy: true);
     try {
       try {
         await ref
@@ -171,110 +262,18 @@ class ChatController extends AsyncNotifier<ChatState> {
       }
       final service = entry.service;
       final reply = service.entryOf(
-        await service.answer(
-          entry.caseId,
-          entry.found,
-          fuller: entry.fuller,
-          noDrop: entry.noDrop,
-        ),
-        cohortId: entry.cohortId,
-        caseId: entry.caseId,
-        sources: entry.found,
-        fuller: entry.fuller,
-        noDrop: entry.noDrop,
+        await service.answer(entry.request),
+        entry.request,
       );
       await service.keep(reply);
-      // A message still waiting for its cohort stays waiting.
-      _add([
-        FarmerEntry(answerText(_l10n, picked)),
-        reply,
-      ], pick: state.value?.pick);
+      _add([FarmerEntry(answerText(_l10n, picked)), reply]);
       return reply;
     } catch (_) {
-      _add(const [], pick: state.value?.pick);
+      _add(const []);
       rethrow;
     } finally {
       ref.invalidate(chatModeProvider);
     }
-  }
-
-  Future<ChatEntry?> _ask(
-    String text, {
-    required bool fuller,
-    ChatService? service,
-    QuestionRead? read,
-    String? cohortId,
-  }) async {
-    var flags = const <RedFlag>{};
-    int? wordsVersion;
-    ChatEntry? reply;
-    CohortPick? pick;
-    try {
-      final words = await ref.read(redFlagWordsProvider.future);
-      wordsVersion = words.version;
-      flags = words.find(text, await ref.read(blocklistProvider.future));
-      final steps = service ?? await _service();
-      final outcome = await runQuestion(
-        steps,
-        text,
-        fuller: fuller,
-        read: read,
-        cohortId: cohortId,
-      );
-      switch (outcome) {
-        case QuestionGated():
-          reply = VetEntry(
-            cohortId: outcome.cohortId,
-            caseId: outcome.caseId,
-            flags: outcome.flags,
-            holdId: outcome.holdId,
-            unjudged: outcome.unjudged,
-          );
-        case QuestionNeedsCohort():
-          pick = (
-            text: text,
-            read: outcome.read,
-            service: steps,
-            fuller: fuller,
-            cohorts: await _named(outcome.cohorts),
-          );
-        case QuestionNoCohort():
-          reply = const NoteEntry(ChatNote.noCohorts);
-        case QuestionNoAdvice():
-          reply = NoteEntry(
-            outcome.records == RecordsReading.missing
-                ? ChatNote.noRecords
-                : ChatNote.noDrop,
-            cohortId: outcome.cohortId,
-          );
-        case QuestionNotAsked():
-          reply = NoteEntry(
-            outcome.isRecordData ? ChatNote.recordData : ChatNote.notAsked,
-          );
-        case QuestionAnswered():
-          reply = steps.entryOf(
-            outcome.answer,
-            cohortId: outcome.cohortId,
-            caseId: outcome.caseId,
-            sources: outcome.sources,
-            fuller: fuller,
-            noDrop: outcome.noDrop,
-          );
-      }
-      if (reply != null) await steps.keep(reply);
-    } catch (error) {
-      // The type only: the message of a fault can quote the question.
-      Logger().error('question not answered: ${error.runtimeType}');
-      // R4: what the words found stands, whatever else failed.
-      reply = flags.isEmpty
-          ? const NoteEntry(ChatNote.failed)
-          : VetEntry(flags: flags, holdId: await _hold(flags, wordsVersion!));
-    }
-    _add([?reply], pick: pick);
-    ref
-      ..invalidate(holdsProvider)
-      ..invalidate(chatModeProvider);
-    return reply;
   }
 
   /// Keeps and audits the vet reply of a question that failed, with its hold.
@@ -327,34 +326,14 @@ class ChatController extends AsyncNotifier<ChatState> {
     );
   }
 
-  Future<List<({String id, String name})>> _named(List<String> ids) async {
-    final db = ref.read(databaseProvider);
-    final blocklist = await ref.read(blocklistProvider.future);
-    return [
-      for (final id in ids)
-        (
-          id: id,
-          name:
-              shownCohortName((await db.cohortDao.byId(id))?.name, blocklist) ??
-              _l10n.caseCohortFallback,
+  void _add(List<ChatEntry> more) => _set([...?state.value?.entries, ...more]);
+
+  void _set(List<ChatEntry> entries, {bool busy = false, bool? fuller}) =>
+      state = AsyncData(
+        ChatState(
+          entries: entries,
+          busy: busy,
+          fuller: fuller ?? state.value?.fuller ?? false,
         ),
-    ];
-  }
-
-  void _add(List<ChatEntry> more, {CohortPick? pick}) =>
-      _set([...?state.value?.entries, ...more], pick: pick);
-
-  void _set(
-    List<ChatEntry> entries, {
-    bool busy = false,
-    bool? fuller,
-    CohortPick? pick,
-  }) => state = AsyncData(
-    ChatState(
-      entries: entries,
-      busy: busy,
-      fuller: fuller ?? state.value?.fuller ?? false,
-      pick: pick,
-    ),
-  );
+      );
 }
