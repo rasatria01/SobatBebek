@@ -192,6 +192,23 @@ void main() {
   }
 
   test(
+    'P-07 D-5 the privacy texts name the title and promise no single send',
+    () {
+      final l10n = lookupAppLocalizations(const Locale('id'));
+      for (final text in [
+        l10n.libraryHowBody,
+        l10n.libraryEmptyBody,
+        l10n.libraryImportHow,
+        l10n.aiPrivacyBody,
+        l10n.libraryQuoteSent,
+      ]) {
+        expect(text, contains('nama'));
+        expect(text, isNot(contains('sekali')));
+      }
+    },
+  );
+
+  test(
     'P-07 D-5 a deleted or renamed document leaves no word in the index',
     () async {
       final id = await save(
