@@ -304,6 +304,15 @@ takes a kandang and answers in its own words as "SobatBebek"; moving ducks only 
   hard rule 1 ("LLM never produces numbers, causes or actions") rewritten by Satria's session.
   **Depends:** D-2.
 
+- **D-5 Private documents (Pustaka dokumen pribadi):** screens in the design row of that name; only clearly
+  licensed built-in guides plus a go-blank switch; PDF, .docx, .txt and pasted text up to 20 MB kept on the phone;
+  matching passages go to the AI as context; without a key show excerpts; parts flagged by the danger scan are
+  kept but never used; source tag opens the quoted passage; the AI provider sits behind an interface.
+  **Depends:** D-4.
+- **D-6 Calculated items left out of D-3:** status-card advice sentence, previous %, kandang path chips,
+  laying % for today (eggs / live birds), birds left after deaths, the many-deaths alarm card; all from saved
+  records. A new database column needs Satria's decision first.
+
 ### Phase 4
 - **T4-01 Voice notes (P2):** up to 60 s, transcribed, shown to the farmer to correct before sending; the
   danger-word check runs on the transcript. No Javanese accuracy test (dropped by Satria), so say on screen

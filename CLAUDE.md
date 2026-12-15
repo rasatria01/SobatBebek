@@ -5,9 +5,11 @@ a cohort's HDP dropped and what to try first. Spec: "SobatBebek — PRD and Syst
 Design" (PRD, System design, Build guidelines tabs).
 
 ## Hard rules (never break)
-- The LLM never produces numbers, causes or actions. Numbers come from
-  lib/domain; the LLM only extracts to JSON and words a facts packet using
-  placeholders like {{n:hdp7}} and {{A3}}.
+- Every number comes from lib/domain or the farmer's records. The LLM extracts to JSON and
+  answers in its own words as "SobatBebek", but only after the on-phone gates pass: danger
+  words, drug questions and held kandang stop before any network call; a reply is shown only
+  if it passes the blocklist, number-in-packet and length checks, else the built-in wording
+  is used. The built-in answer (placeholders like {{n:hdp7}} and {{A3}}) is the fallback.
 - No drug, dose, antibiotic or vaccine content anywhere, including tests and
   fixtures. Red-flag cases go to the referral gate (R4).
 - Farmer-added documents go through the same drug scan at import; flagged
