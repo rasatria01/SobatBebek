@@ -132,6 +132,8 @@ void main() {
         await back(tester);
         await back(tester);
         await tapText(tester, l10n.caseStatusReferred);
+        // R4: a case that sends to the vet offers no way to ask the assistant.
+        expect(find.text(l10n.cageAskAny), findsNothing);
         await back(tester);
         await tapAndSettle(tester, find.byTooltip(l10n.cohortAdd));
         await back(tester);
