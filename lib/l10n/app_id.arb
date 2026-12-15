@@ -1050,6 +1050,7 @@
   "@hdp7PreviousBaseline": {"placeholders": {"previous": {"type": "String"}, "value": {"type": "String"}}},
   "statusSuspectedCause": "Dugaan: {cause}. Ini baru dugaan.",
   "@statusSuspectedCause": {"placeholders": {"cause": {"type": "String"}}},
+  "statusWatch": "Perhatikan catatan beberapa hari ke depan.",
   "statusNothingToTry": "Tidak ada yang perlu dicoba sekarang.",
   "layingToday": "% bertelur hari ini: {value}%",
   "@layingToday": {"placeholders": {"value": {"type": "String"}}},

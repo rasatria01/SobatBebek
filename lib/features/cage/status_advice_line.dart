@@ -35,6 +35,7 @@ class StatusAdviceLine extends ConsumerWidget {
     if (advice == null) return const SizedBox.shrink();
     return Text(switch (advice.kind) {
       StatusAdviceKind.nothingToTry => l10n.statusNothingToTry,
+      StatusAdviceKind.watch => l10n.statusWatch,
       StatusAdviceKind.causeUnclear => l10n.caseCauseUnclear,
       StatusAdviceKind.suspectedCause => l10n.statusSuspectedCause(
         _lowerFirst(causeText(l10n, advice.cause!)),

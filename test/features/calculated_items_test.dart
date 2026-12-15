@@ -2,10 +2,15 @@
 // % of the day, birds left, the many-deaths alarm, the previous 7-day %, the
 // advice sentence and the kandang chips. A missing value stays blank.
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/data/record_store.dart';
+import 'package:sobat_bebek/domain/record_types.dart';
+import 'package:sobat_bebek/features/record/providers.dart';
+import 'package:sobat_bebek/features/cage/status_advice_line.dart';
+import 'package:sobat_bebek/l10n/app_localizations.dart';
 
 import '../support/case_seed.dart';
 import '../support/record_app.dart';
@@ -117,10 +122,51 @@ void main() {
       tester,
     ) async {
       await seed(tester, dropped: true);
-      // 7-day % of the recorded day before the last one.
-      await waitFor(tester, find.textContaining('sebelumnya 65,7%'));
+      // 7-day % of exactly one week before (61,4% now, so the drop is 8,6).
+      await waitFor(tester, find.textContaining('sebelumnya 70,0%'));
       expect(find.textContaining('Ini baru dugaan'), findsOneWidget);
     });
+
+    testWidgets(
+      'Waspada says to watch the coming days, and no other status does',
+      (tester) async {
+        final db = AppDatabase(
+          NativeDatabase.memory(),
+          clock: const FixedClock(),
+        );
+        addTearDown(db.close);
+        final store = await newFarm(db, caseParams());
+        final cohort = await newCohort(store);
+        Future<void> show(CohortStatus status) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              retry: (_, _) => null,
+              overrides: [databaseProvider.overrideWithValue(db)],
+              child: MaterialApp(
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: const Locale('id'),
+                home: Scaffold(body: StatusAdviceLine(cohort, status: status)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await show(CohortStatus.waspada);
+        expect(
+          find.text('Perhatikan catatan beberapa hari ke depan.'),
+          findsOneWidget,
+        );
+        await show(CohortStatus.normal);
+        expect(find.text(l10n.statusWatch), findsNothing);
+        await show(CohortStatus.turun);
+        expect(find.text(l10n.statusWatch), findsNothing);
+      },
+    );
 
     testWidgets('a batch with no records has no figures at all', (
       tester,

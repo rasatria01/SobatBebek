@@ -6,14 +6,14 @@ import '../record_types.dart';
 import 'case_pipeline.dart';
 import 'facts_packet.dart' show leadingCause;
 
-enum StatusAdviceKind { suspectedCause, causeUnclear, nothingToTry }
+enum StatusAdviceKind { suspectedCause, causeUnclear, nothingToTry, watch }
 
 typedef StatusAdvice = ({StatusAdviceKind kind, Cause? cause});
 
 /// [leading] is the stored result of the cohort's leading open case that does
 /// not send to the vet; null when there is none or it could not be judged.
-/// Null is returned for no sentence: Waspada and a card without a status say
-/// none, since no parameter holds what to tell then.
+/// Waspada only says to watch the next days' records, with no number. Null is
+/// returned for no sentence: a card without a status says none.
 StatusAdvice? statusAdvice({
   required CohortStatus? status,
   CaseAssessment? leading,
@@ -32,7 +32,9 @@ StatusAdvice? statusAdvice({
         kind: StatusAdviceKind.suspectedCause,
         cause: leadingCause(leading),
       );
-    case CohortStatus.waspada || null:
+    case CohortStatus.waspada:
+      return (kind: StatusAdviceKind.watch, cause: null);
+    case null:
       return null;
   }
 }

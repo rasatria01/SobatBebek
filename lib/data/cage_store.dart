@@ -38,7 +38,7 @@ typedef CageCohort = ({
   CohortSummary summary,
   IndicatorDay? indicator, // the latest stored
   DateTime? lastRecord, // the latest day the farmer logged
-  double? previousHdp7, // hdp7 on the recorded day before lastRecord
+  double? previousHdp7, // hdp7 one week before the indicator's day
   int? deaths7, // over the last 7 days; null if none was entered
 });
 
@@ -85,11 +85,10 @@ class CageStore {
         summary: summary,
         indicator: indicators.lastOrNull,
         lastRecord: recorded.lastOrNull,
-        previousHdp7: recorded.isEmpty
+        previousHdp7: indicators.isEmpty
             ? null
             : previousHdp7(
-                lastRecord: recorded.last,
-                recorded: recorded,
+                asOf: indicators.last.date,
                 hdp7: [
                   for (final i in indicators) (date: i.date, hdp7: i.hdp7),
                 ],
