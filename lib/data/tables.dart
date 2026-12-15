@@ -53,6 +53,10 @@ class Farms extends Table with RecordColumns {
   // R2 (schema v4): rupiah per kg, as last entered; null is not set.
   IntColumn get feedPriceRp =>
       integer().nullable().customConstraint('NULL CHECK (feed_price_rp > 0)')();
+  // P-07 (schema v10): whether the guides shipped with the app are searched.
+  // Off starts the library blank; the farmer's own documents are not affected.
+  BoolColumn get useBuiltinKb =>
+      boolean().named('use_builtin_kb').withDefault(const Constant(true))();
 
   @override
   List<String> get customConstraints => [
