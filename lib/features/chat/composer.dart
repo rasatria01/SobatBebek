@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/extraction_service.dart' show maxMessageRunes;
 import '../../l10n/app_localizations.dart';
 
-/// The kandang attached; [held] has a danger sign.
-typedef AttachedKandang = ({String name, bool held});
+/// The kandang attached; [held] has a danger sign, or is not known not to;
+/// [loading]: its records are not read yet, so nothing can be sent.
+typedef AttachedKandang = ({String name, bool held, bool loading});
 
 class Composer extends StatelessWidget {
   const Composer({
@@ -50,16 +51,25 @@ class Composer extends StatelessWidget {
                 children: [
                   if (kandang case final k?)
                     InputChip(
-                      avatar: Icon(
-                        k.held ? Icons.warning_amber : Icons.home_outlined,
-                      ),
+                      avatar: k.loading
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              k.held
+                                  ? Icons.warning_amber
+                                  : Icons.home_outlined,
+                            ),
                       label: Text(
-                        k.held
+                        k.loading
+                            ? l10n.chatChipLoading
+                            : k.held
                             ? l10n.chatChipHeld(k.name)
                             : l10n.chatChip(k.name),
                       ),
                       tooltip: l10n.chatShowData,
-                      onPressed: onShowData,
+                      onPressed: k.loading ? null : onShowData,
                       deleteButtonTooltipMessage: l10n.chatDropKandang,
                       onDeleted: onDropKandang,
                     ),
@@ -106,7 +116,10 @@ class Composer extends StatelessWidget {
                 builder: (context, value, _) => IconButton(
                   tooltip: l10n.chatSend,
                   icon: const Icon(Icons.send),
-                  onPressed: busy || value.text.trim().isEmpty && !photo
+                  onPressed:
+                      busy ||
+                          kandang?.loading == true ||
+                          value.text.trim().isEmpty && !photo
                       ? null
                       : onSend,
                 ),

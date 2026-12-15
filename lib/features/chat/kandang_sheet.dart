@@ -3,7 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/orchestrator/planner.dart' show shownCohortName;
+import '../../domain/orchestrator/planner.dart' show shownCohortNameOr;
 import '../../l10n/app_localizations.dart';
 import '../cage/cage_view.dart';
 import '../cage/providers.dart';
@@ -24,7 +24,7 @@ class _KandangSheet extends ConsumerWidget {
     final flags = ref.watch(vetFlagsProvider).value;
     final blocklist = ref.watch(blocklistProvider).value;
     String shown(String? name, String fallback) =>
-        shownCohortName(name, blocklist) ?? fallback;
+        shownCohortNameOr(name, blocklist, fallback);
     final views = data == null || flags == null
         ? null
         : (cageViews(data, flags)

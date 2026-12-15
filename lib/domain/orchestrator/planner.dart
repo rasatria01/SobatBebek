@@ -133,6 +133,10 @@ String? shownCohortName(String? name, Blocklist? blocklist) =>
     ? name
     : null;
 
+/// [shownCohortName], or [fallback] if the name may not be shown.
+String shownCohortNameOr(String? name, Blocklist? blocklist, String fallback) =>
+    shownCohortName(name, blocklist) ?? fallback;
+
 final _placeholder = RegExp(r'\{\{([^{}]*)\}\}');
 
 /// The title and plan text of [action]. A cohort name that is empty, does not

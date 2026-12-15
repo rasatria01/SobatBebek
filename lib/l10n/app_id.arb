@@ -648,6 +648,7 @@
   "@chatChip": {"placeholders": {"kandang": {"type": "String"}}},
   "chatChipHeld": "{kandang} · tanda bahaya",
   "@chatChipHeld": {"placeholders": {"kandang": {"type": "String"}}},
+  "chatChipLoading": "Memuat kandang…",
   "chatShowData": "Lihat yang akan dikirim",
   "chatDropKandang": "Lepas kandang",
   "chatPhotoChip": "Foto",

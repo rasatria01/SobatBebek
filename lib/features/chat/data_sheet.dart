@@ -38,7 +38,7 @@ class _DataSheet extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: switch (records) {
             null => Text(l10n.chatHeldNothingSent(cageName)),
-            AsyncValue(:final value?) => _Records(value),
+            AsyncValue(:final value?) => AttachedRecords(value),
             AsyncValue(hasError: true) => Text(l10n.chatDataUnread),
             AsyncValue(isLoading: false) => Text(l10n.chatKandangEmpty),
             _ => const LinearProgressIndicator(),
@@ -49,8 +49,8 @@ class _DataSheet extends ConsumerWidget {
   }
 }
 
-class _Records extends StatelessWidget {
-  const _Records(this.records);
+class AttachedRecords extends StatelessWidget {
+  const AttachedRecords(this.records, {super.key});
 
   final RecordsPacket records;
 
@@ -77,36 +77,43 @@ class _Records extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Table(
-          border: TableBorder(
-            horizontalInside: BorderSide(color: Theme.of(context).dividerColor),
-          ),
-          children: [
-            TableRow(
-              children: [
-                for (final label in [
-                  l10n.chatColDate,
-                  l10n.chatColLay,
-                  l10n.chatColEggs,
-                  l10n.chatColFeed,
-                  l10n.chatColDeaths,
-                ])
-                  cell(label, style: text.labelSmall),
-              ],
+        // Five columns do not fit a narrow screen at a large text size.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            border: TableBorder(
+              horizontalInside: BorderSide(
+                color: Theme.of(context).dividerColor,
+              ),
             ),
-            for (final d in records.days)
+            children: [
               TableRow(
                 children: [
-                  cell(d.date),
-                  cell(percent(d.layPct)),
-                  cell(d.eggs?.toString() ?? ''),
-                  cell(
-                    d.feedKg == null ? '' : idNumber(d.feedKg!, decimals: 2),
-                  ),
-                  cell(d.deaths?.toString() ?? ''),
+                  for (final label in [
+                    l10n.chatColDate,
+                    l10n.chatColLay,
+                    l10n.chatColEggs,
+                    l10n.chatColFeed,
+                    l10n.chatColDeaths,
+                  ])
+                    cell(label, style: text.labelSmall),
                 ],
               ),
-          ],
+              for (final d in records.days)
+                TableRow(
+                  children: [
+                    cell(d.date),
+                    cell(percent(d.layPct)),
+                    cell(d.eggs?.toString() ?? ''),
+                    cell(
+                      d.feedKg == null ? '' : idNumber(d.feedKg!, decimals: 2),
+                    ),
+                    cell(d.deaths?.toString() ?? ''),
+                  ],
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Text(

@@ -8,19 +8,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/widgets/vet_card.dart';
 import '../../data/case_service.dart';
-import '../../domain/orchestrator/planner.dart' show shownCohortName;
+import '../../domain/orchestrator/planner.dart' show shownCohortNameOr;
 import '../../domain/reasoning/red_flags.dart';
 import '../../l10n/app_localizations.dart';
 import '../case/providers.dart';
 import '../record/providers.dart';
 import '../referral/referral_screen.dart';
 import 'chat_service.dart';
-import 'providers.dart';
+import 'chat_controller.dart';
 import 'replies.dart';
 
 /// The name a batch is shown by.
 String _cohortName(WidgetRef ref, AppLocalizations l10n, String? cohortId) =>
-    shownCohortName(
+    shownCohortNameOr(
       ref
           .watch(cohortsProvider)
           .value
@@ -29,8 +29,30 @@ String _cohortName(WidgetRef ref, AppLocalizations l10n, String? cohortId) =>
           ?.cohort
           .name,
       ref.watch(blocklistProvider).value,
-    ) ??
-    l10n.caseCohortFallback;
+      l10n.caseCohortFallback,
+    );
+
+/// R4: the signs screen of [caseId], with [flags] ticked; without a case, the
+/// referral itself. The router and navigator are taken before any wait.
+Future<void> openSigns(
+  GoRouter router,
+  NavigatorState navigator, {
+  String? caseId,
+  Set<RedFlag> flags = const {},
+}) {
+  if (caseId != null) {
+    return router.push<void>('/cases/$caseId/signs', extra: flags);
+  }
+  return navigator.push(
+    MaterialPageRoute<void>(
+      builder: (context) => ReferralScreen(
+        note: flags.contains(RedFlag.suddenDeath)
+            ? AppLocalizations.of(context).signsDeathFound
+            : null,
+      ),
+    ),
+  );
+}
 
 /// R4: the vet message, with the ways to record what was seen. While a hold is
 /// in force it names its batch and leads to the signs screen, or asks which
@@ -64,17 +86,13 @@ class VetReply extends ConsumerWidget {
         : hold.cohortId == cohortId && hold.caseId != null
         ? hold.caseId
         : await chat.signsFor(hold.id, cohortId);
-    if (id == null) {
-      // The vet either way.
-      await navigator.push(
-        MaterialPageRoute<void>(builder: (context) => const ReferralScreen()),
-      );
-    } else {
-      await router.push<void>(
-        '/cases/$id/signs',
-        extra: hold?.flags ?? const <RedFlag>{},
-      );
-    }
+    // No case: the vet either way.
+    await openSigns(
+      router,
+      navigator,
+      caseId: id,
+      flags: hold?.flags ?? const <RedFlag>{},
+    );
   }
 
   @override

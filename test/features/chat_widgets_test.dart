@@ -1,0 +1,72 @@
+// O-02 (D-4) chat widgets: the composer while a kandang loads, and the data
+// sheet on a narrow screen with large text.
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sobat_bebek/features/chat/composer.dart';
+import 'package:sobat_bebek/features/chat/data_sheet.dart';
+import 'package:sobat_bebek/l10n/app_localizations.dart';
+
+import '../support/packet.dart';
+import '../support/record_app.dart';
+
+Widget _app(Widget child, {double textScale = 1}) => MaterialApp(
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: const Locale('id'),
+  builder: (context, home) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.linear(textScale)),
+    child: home!,
+  ),
+  home: Scaffold(body: SingleChildScrollView(child: child)),
+);
+
+void main() {
+  final l10n = lookupAppLocalizations(const Locale('id'));
+
+  testWidgets('O-02 send waits while the kandang is still loading', (
+    tester,
+  ) async {
+    var sent = 0;
+    final input = TextEditingController(text: 'Kenapa telur turun?');
+    addTearDown(input.dispose);
+    Widget composer(AttachedKandang? kandang) => _app(
+      Composer(
+        input: input,
+        kandang: kandang,
+        photo: false,
+        busy: false,
+        onAttach: () {},
+        onShowData: () {},
+        onDropKandang: () {},
+        onDropPhoto: () {},
+        onSend: () => sent++,
+      ),
+    );
+
+    await tester.pumpWidget(
+      composer((name: 'Kandang', held: false, loading: true)),
+    );
+    expect(find.text(l10n.chatChipLoading), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.chatSend), warnIfMissed: false);
+    expect(sent, 0);
+
+    await tester.pumpWidget(
+      composer((name: 'Petak 1', held: false, loading: false)),
+    );
+    await tester.tap(find.byTooltip(l10n.chatSend));
+    expect(sent, 1);
+  });
+
+  testWidgets('O-02 the data table does not break at 360dp, large text', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await tester.pumpWidget(_app(AttachedRecords(testPacket()), textScale: 2));
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.chatColDeaths), findsOneWidget);
+  });
+}

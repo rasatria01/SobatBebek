@@ -6,17 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/logger.dart';
-import '../../domain/orchestrator/planner.dart' show shownCohortName;
+import '../../domain/orchestrator/planner.dart' show shownCohortNameOr;
 import '../../domain/reasoning/bn.dart';
-import '../../domain/reasoning/red_flags.dart';
 import '../../domain/reasoning/voi.dart';
 import '../../l10n/app_localizations.dart';
 import '../cage/providers.dart';
 import '../record/providers.dart';
 import '../record/widgets.dart';
-import '../referral/referral_screen.dart';
 import 'attach_sheet.dart';
 import 'bubbles.dart';
+import 'chat_controller.dart';
 import 'chat_service.dart';
 import 'composer.dart';
 import 'data_sheet.dart';
@@ -60,18 +59,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final VetEntry(:caseId, :flags) = reply;
     if (flags.isEmpty) {
       if (caseId != null) context.push('/cases/$caseId');
-    } else if (caseId != null) {
-      context.push('/cases/$caseId/signs', extra: flags);
     } else {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) => ReferralScreen(
-            note: flags.contains(RedFlag.suddenDeath)
-                ? AppLocalizations.of(context).signsDeathFound
-                : null,
-          ),
-        ),
-      );
+      openSigns(
+        GoRouter.of(context),
+        Navigator.of(context),
+        caseId: caseId,
+        flags: flags,
+      ).ignore();
     }
   }
 
@@ -80,11 +74,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final photo = _photo;
     _input.clear();
     setState(() => _photo = false);
-    _open(
-      await ref
-          .read(chatProvider.notifier)
-          .send(text, cageId: cageId, photo: photo),
-    );
+    final reply = await ref
+        .read(chatProvider.notifier)
+        .send(text, cageId: cageId, photo: photo);
+    // Not taken (a message is being taken already): the farmer keeps it.
+    if (reply == null && mounted) {
+      if (_input.text.isEmpty) _input.text = text;
+      if (photo) setState(() => _photo = true);
+    }
+    _open(reply);
   }
 
   Future<void> _attach() async {
@@ -119,16 +117,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).saveFailed;
+    ChatEntry? reply;
     try {
-      _open(
-        await ref
-            .read(chatProvider.notifier)
-            .answerQuestion(entry, question, answer),
-      );
+      reply = await ref
+          .read(chatProvider.notifier)
+          .answerQuestion(entry, question, answer);
     } catch (error) {
       Logger().error('answer not saved: ${error.runtimeType}');
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
+    _open(reply);
   }
 
   /// Shows the start of what was just added.
@@ -156,17 +154,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .firstOrNull;
     final cage = data?.everyCage[stay?.cageId];
     final flags = ref.watch(vetFlagsProvider).value;
-    final kandang = cage == null
-        ? null
-        : (
-            name:
-                shownCohortName(
-                  cage.name,
-                  ref.watch(blocklistProvider).value,
-                ) ??
-                l10n.chatKandang,
-            held: flags?.covers(stay!.cohortId) ?? false,
-          );
+    // Opened with a kandang while its data is still being read: a question
+    // must not go out unattached, so sending waits.
+    final loading = (_cageId ?? _cohortId) != null && data == null;
+    final kandang = cage != null
+        ? (
+            name: shownCohortNameOr(
+              cage.name,
+              ref.watch(blocklistProvider).value,
+              l10n.chatKandang,
+            ),
+            // R4: not known to be clear is held.
+            held: flags?.covers(stay!.cohortId) ?? true,
+            loading: false,
+          )
+        : loading
+        ? (name: l10n.chatKandang, held: false, loading: true)
+        : null;
     return whenReady(context, ref.watch(chatProvider), (chat) {
       _follow(chat);
       return Scaffold(

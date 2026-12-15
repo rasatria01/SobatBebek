@@ -7,10 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Whether a photo was chosen.
 final chatPhotoPickerProvider = Provider<Future<bool> Function()>(
   (ref) => () async {
-    final file = await FilePicker.pickFile(type: FileType.image);
-    if (file == null) return false;
-    // The picker leaves a copy of the file in the cache.
-    await FilePicker.clearTemporaryFiles();
-    return true;
+    try {
+      return await FilePicker.pickFile(type: FileType.image) != null;
+    } finally {
+      // The picker leaves a copy of the file in the cache, also if it failed.
+      await FilePicker.clearTemporaryFiles();
+    }
   },
 );

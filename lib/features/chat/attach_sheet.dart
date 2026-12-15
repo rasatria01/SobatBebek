@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
-import 'providers.dart';
+import 'chat_controller.dart';
 import 'sheet_header.dart';
 
 enum Attachment { kandang, photo }
