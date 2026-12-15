@@ -61,8 +61,8 @@ Future<LoadedReport> loadWeeklyReport(
         leading.status != CaseStatus.closed &&
         !sendsToVet(leading, unjudged) &&
         leading.posteriorJson != null;
-    final vetOpen =
-        current && !flags.unreadable && flags.covers(c.id) && closed == null;
+    // Flags that cannot be read hold every open kelompok (fail safe).
+    final vetOpen = current && flags.covers(c.id) && closed == null;
     inputs.add(
       ReportCohort(
         name: c.name,

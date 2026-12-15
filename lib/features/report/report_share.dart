@@ -30,10 +30,8 @@ class ReportShare {
 
   final Ref _ref;
 
-  Future<({ReportDocument doc, List<int> pdf, String farmId})> _make(
-    int weeksBack, {
-    bool compress = true,
-  }) async {
+  Future<({ReportDocument doc, List<int> pdf, String farmId, DateTime to})>
+  _make(int weeksBack, {bool compress = true}) async {
     final loaded = await _ref.read(weeklyReportProvider(weeksBack).future);
     final doc = weeklyReportDocument(
       loaded.report,
@@ -45,6 +43,7 @@ class ReportShare {
       doc: doc,
       pdf: await blocksPdf(doc.blocks, footer: doc.footer, compress: compress),
       farmId: loaded.farmId,
+      to: loaded.report.to,
     );
   }
 
@@ -60,12 +59,9 @@ class ReportShare {
     final made = await _make(weeksBack);
     final temp = await Directory.systemTemp.createTemp(shareTempPrefix);
     try {
-      final to = (await _ref.read(weeklyReportProvider(weeksBack).future))
-          .report
-          .to;
       final file = File(
         '${temp.path}/laporan-mingguan-sobatbebek-'
-        '${const LocalDateConverter().toSql(to)}.pdf',
+        '${const LocalDateConverter().toSql(made.to)}.pdf',
       );
       await file.writeAsBytes(made.pdf, flush: true);
       final status = await send(file);

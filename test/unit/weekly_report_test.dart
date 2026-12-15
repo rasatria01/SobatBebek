@@ -179,4 +179,16 @@ void main() {
       (CohortStatus.waspada, true),
     );
   });
+
+  test('O-03 a closing after the week is not shown as closed in it', () {
+    final w = report([
+      cohort(
+        'later',
+        arrival: day(20),
+        closed: to.add(const Duration(days: 2)),
+      ),
+      cohort('in', arrival: day(20), closed: day(1)),
+    ]);
+    expect([for (final c in w.cohorts) c.closedOn], [null, day(1)]);
+  });
 }

@@ -293,6 +293,30 @@ void main() {
     expect(diskBlocklist().find(doc.text), isEmpty);
   });
 
+  test(
+    'P1 O-03 unreadable or open vet flags hold the kelompok, no advice',
+    () async {
+      await farm();
+      final id = (await db.cohortDao.all()).single.id;
+      for (final flags in [
+        const VetFlags(unreadable: true),
+        VetFlags(cohorts: {id}),
+      ]) {
+        final loaded = await loadWeeklyReport(
+          db,
+          to: today,
+          cases: const [],
+          flags: flags,
+          unjudged: const {},
+        );
+        final c = loaded.report.cohorts.single;
+        expect((c.vetOpen, c.advice), (true, null));
+        expect(document(loaded).text, contains(l10n.reportVetOpen));
+      }
+      expect((await load(today)).report.cohorts.single.vetOpen, isFalse);
+    },
+  );
+
   test('P1 O-03 a kelompok closed in the week says so', () async {
     await farm();
     await store.closeCohort((await db.cohortDao.all()).single.id);

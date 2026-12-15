@@ -13,10 +13,13 @@ import 'weekly_report_loader.dart';
 final weeklyReportProvider = FutureProvider.autoDispose
     .family<LoadedReport, int>((ref, weeksBack) async {
       final db = ref.watch(databaseProvider);
-      // Cases and flags arrive on their own; until then the report is made
-      // without what they add (no vet line), and made again when they come.
-      final cases =
-          ref.watch(casesProvider(null)).value ?? const <CaseRecord>[];
+      // The flags are waited for: a report must not be made before it is known
+      // whether a vet case is open. Unreadable flags hold every kelompok.
+      var cases = const <CaseRecord>[];
+      try {
+        cases = await ref.watch(casesProvider(null).future);
+        await ref.watch(holdsProvider.future);
+      } catch (_) {}
       final flags =
           ref.watch(vetFlagsProvider).value ?? const VetFlags(unreadable: true);
       final unjudged = ref.watch(unjudgedCasesProvider);

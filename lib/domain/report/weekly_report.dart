@@ -87,11 +87,13 @@ class CohortWeek {
   final int? eggs;
   final int eggDays;
 
-  /// The 7-day laying % of the last day, and of a week before it.
+  /// The pooled 7-day laying % of the last day (the figure of the table), and
+  /// of a week before it. Not [hdpAverage]: that is a mean of daily figures.
   final double? hdp7;
   final double? hdp7Before;
 
-  /// The mean of the daily laying % of the days that have one.
+  /// The mean of the daily laying % of the days that have one; it differs from
+  /// [hdp7] when the flock size changed or days are missing.
   final double? hdpAverage;
 
   /// Grams a bird a day, over the days that recorded feed.
@@ -131,6 +133,9 @@ class WeeklyReport {
   final int? eggs;
 
   /// All eggs over all birds of the cohorts together, not a mean of means.
+  /// [hdp7Before] pools the cohorts of this report, so it can differ from the
+  /// total of the earlier week's own report (a cohort that closed since is
+  /// not in this one).
   final double? hdp7;
   final double? hdp7Before;
 
@@ -223,7 +228,7 @@ WeeklyReport weeklyReport({
         status: c.status,
         advice: c.advice,
         vetOpen: c.vetOpen,
-        closedOn: closed,
+        closedOn: closed != null && !closed.isAfter(to) ? closed : null,
         notes: [
           for (final d in inWeek)
             if (c.notes[d.date]?.trim() case final text? when text.isNotEmpty)
