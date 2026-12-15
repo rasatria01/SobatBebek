@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sobat_bebek/app/theme.dart';
 import 'package:sobat_bebek/data/database.dart';
 import 'package:sobat_bebek/features/record/home_screen.dart';
 
@@ -20,5 +21,16 @@ void main() {
     final context = tester.element(find.byType(HomeScreen));
     expect(Localizations.localeOf(context), const Locale('id'));
     expect(MaterialLocalizations.of(context).cancelButtonLabel, 'Batal');
+  });
+
+  testWidgets('D-1 follows the system dark mode', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await pumpRecordApp(tester, db, params: diskParams());
+
+    final context = tester.element(find.byType(HomeScreen));
+    expect(Theme.of(context).colorScheme.surface, darkColors.surface);
   });
 }

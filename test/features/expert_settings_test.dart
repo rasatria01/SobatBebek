@@ -135,9 +135,24 @@ void main() {
     expect((await store.activeRow(ParamKind.thresholds))!.version, 1);
     await back(tester);
 
+    // The "applied" snack bar covers the history tile at the foot of the list.
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
     await tapText(tester, l10n.expertHistory);
-    expect(find.textContaining(l10n.expertOldNew('6', '5')), findsOneWidget);
-    expect(find.textContaining(l10n.expertOldNew('5', '6')), findsOneWidget);
+    // The older change is below the fold on a phone.
+    for (final change in [
+      l10n.expertOldNew('5', '6'),
+      l10n.expertOldNew('6', '5'),
+    ]) {
+      await tester.scrollUntilVisible(
+        find.textContaining(change),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.textContaining(change), findsOneWidget);
+    }
   });
 
   testWidgets('K-03 leaving or resetting a changed draft asks first', (

@@ -105,6 +105,12 @@ void main() {
 
     await tester.tap(find.byTooltip(l10n.settings));
     await tester.pumpAndSettle();
+    // Below the fold on a phone: the list builds it only once scrolled to.
+    await tester.scrollUntilVisible(
+      find.textContaining(l10n.weatherSourcesShort),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.textContaining(l10n.weatherUnset), findsOneWidget);
     expect(find.textContaining(l10n.weatherSourcesShort), findsOneWidget);
 

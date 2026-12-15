@@ -1,6 +1,7 @@
 import 'dart:io';
-import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -21,6 +22,12 @@ Future<void> main() async {
     log.error('uncaught', error, stack);
     return true;
   };
+  // The bundled font's licence (SIL OFL) goes with the app's other licences.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Plus Jakarta Sans',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   // Copies of the records that a backup or restore (T1-13) left behind.
   try {
     WidgetsFlutterBinding.ensureInitialized();
