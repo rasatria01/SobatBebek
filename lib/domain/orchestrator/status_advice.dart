@@ -1,0 +1,38 @@
+// R3 P1 kandang (D-6): the one sentence of advice under a status card. It only
+// repeats what a stored result already says; it never works out a cause.
+import '../reasoning/bn.dart';
+import '../reasoning/utility.dart';
+import '../record_types.dart';
+import 'case_pipeline.dart';
+import 'facts_packet.dart' show leadingCause;
+
+enum StatusAdviceKind { suspectedCause, causeUnclear, nothingToTry }
+
+typedef StatusAdvice = ({StatusAdviceKind kind, Cause? cause});
+
+/// [leading] is the stored result of the cohort's leading open case that does
+/// not send to the vet; null when there is none or it could not be judged.
+/// Null is returned for no sentence: Waspada and a card without a status say
+/// none, since no parameter holds what to tell then.
+StatusAdvice? statusAdvice({
+  required CohortStatus? status,
+  CaseAssessment? leading,
+}) {
+  switch (status) {
+    case CohortStatus.normal:
+      return (kind: StatusAdviceKind.nothingToTry, cause: null);
+    case CohortStatus.turun:
+      if (leading == null || leading.notRanked == NotRanked.referred) {
+        return null;
+      }
+      if (leading.confidence == Confidence.rendah) {
+        return (kind: StatusAdviceKind.causeUnclear, cause: null);
+      }
+      return (
+        kind: StatusAdviceKind.suspectedCause,
+        cause: leadingCause(leading),
+      );
+    case CohortStatus.waspada || null:
+      return null;
+  }
+}

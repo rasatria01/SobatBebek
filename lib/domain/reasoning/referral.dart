@@ -91,6 +91,11 @@ class ReferralParams {
 
   final int suddenDeathsAtLeast;
   final double illnessPAtLeast;
+
+  /// Whether one day's death count is at the sudden-deaths limit. Unknown (null)
+  /// is not. The gate and the entry form read the limit through this.
+  bool isSuddenDeaths(int? deaths) =>
+      deaths != null && deaths >= suddenDeathsAtLeast;
 }
 
 ReferralResult checkReferral(ReferralParams params, ReferralFacts facts) {
@@ -105,7 +110,7 @@ ReferralResult checkReferral(ReferralParams params, ReferralFacts facts) {
   rule(
     ReferralRule.suddenDeaths,
     // One known day at the limit is enough, whatever the other days miss.
-    deaths.any((d) => d != null && d >= params.suddenDeathsAtLeast)
+    deaths.any(params.isSuddenDeaths)
         ? true
         : deaths.isEmpty || deaths.contains(null)
         ? null

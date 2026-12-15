@@ -9,10 +9,13 @@ import '../../app/widgets/section_card.dart';
 import '../../app/widgets/two_up.dart';
 import '../../data/record_store.dart';
 import '../../domain/indicators/entry_checks.dart';
+import '../../domain/indicators/indicators.dart';
 import '../../l10n/app_localizations.dart';
 import '../cage/added_birds_note.dart';
+import '../cage/labels.dart' show percentNumber;
 import '../cage/providers.dart';
 import 'count_stepper.dart';
+import 'deaths_alarm.dart';
 import 'providers.dart';
 import 'widgets.dart';
 
@@ -239,6 +242,64 @@ class _DayFormState extends ConsumerState<_DayForm> {
     widget.onDate(date);
   }
 
+  /// The laying % of the typed eggs; nothing until both counts are typed.
+  List<Widget> _laying(AppLocalizations l10n, DayData day) {
+    final percent = layingPercent(
+      eggsWhole: parseCount(_whole.text),
+      eggsCracked: parseCount(_cracked.text),
+      live: day.liveStart,
+    );
+    if (percent == null) return const [];
+    final value = percentNumber(percent);
+    final text = day.date == widget.form.store.today
+        ? l10n.layingToday(value)
+        : l10n.layingOnDay(
+            MaterialLocalizations.of(context).formatShortDate(day.date),
+            value,
+          );
+    return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.primary),
+        ),
+      ),
+    ];
+  }
+
+  /// What the typed deaths and culls leave alive, and the alarm of the gate.
+  List<Widget> _afterDeaths(AppLocalizations l10n, DayData day) {
+    final deaths = parseCount(_deaths.text);
+    final culls = parseCount(_culls.text);
+    final left = birdsAfterDay(
+      day.liveStart,
+      deaths: deaths,
+      culls: culls,
+      added: parseCount(_added.text),
+    );
+    final moved = (deaths ?? 0) > 0 || (culls ?? 0) > 0;
+    return [
+      if (moved)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            l10n.birdsLeftAfter(left),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+      if (deaths != null && widget.form.referral.isSuddenDeaths(deaths))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: DeathsAlarm(
+            deaths: deaths,
+            date: day.date == widget.form.store.today ? null : day.date,
+          ),
+        ),
+    ];
+  }
+
   /// An earlier save of this day was confirmed despite a warning.
   bool get _wasFlagged => _record != null && confirmedFlags(_record).isNotEmpty;
 
@@ -291,6 +352,7 @@ class _DayFormState extends ConsumerState<_DayForm> {
             onChanged: _edited,
           ),
         ),
+        ..._laying(l10n, day),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: TextField(
@@ -317,6 +379,7 @@ class _DayFormState extends ConsumerState<_DayForm> {
           label: l10n.deaths,
           onChanged: _edited,
         ),
+        ..._afterDeaths(l10n, day),
         CountField(
           controller: _culls,
           label: l10n.culls,

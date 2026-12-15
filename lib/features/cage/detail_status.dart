@@ -9,6 +9,7 @@ import '../case/case_tile.dart';
 import 'cage_view.dart';
 import 'labels.dart';
 import 'state_badge.dart';
+import 'status_advice_line.dart';
 
 class CageStatus extends StatelessWidget {
   const CageStatus(
@@ -36,6 +37,8 @@ class CageStatus extends StatelessWidget {
     }
     final indicator = cohort.indicator;
     final last = cohort.lastRecord;
+    // Only a card that says Turun sets the figure beside an earlier one.
+    final previous = view.state == CageState.turun ? cohort.previousHdp7 : null;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,12 +65,13 @@ class CageStatus extends StatelessWidget {
             ),
             if (indicator?.hdp7 case final hdp7?) ...[
               Text('${percentNumber(hdp7)}%', style: text.displaySmall),
-              Text(switch (indicator?.expected) {
-                null => l10n.hdp7Caption,
-                final b => l10n.hdp7Baseline(percentNumber(b)),
-              }, style: text.bodyMedium?.copyWith(color: muted)),
+              Text(
+                _caption(l10n, previous, indicator?.expected),
+                style: text.bodyMedium?.copyWith(color: muted),
+              ),
             ],
             if (view.state == CageState.unrated) Text(l10n.unratedBody),
+            StatusAdviceLine(cohortId, status: indicator?.status),
           ],
         ),
         CohortCases(cohortId, show: ShownCases.leading, saidAbove: casesSaid),
@@ -75,3 +79,14 @@ class CageStatus extends StatelessWidget {
     );
   }
 }
+
+String _caption(AppLocalizations l10n, double? previous, double? baseline) =>
+    switch ((previous, baseline)) {
+      (null, null) => l10n.hdp7Caption,
+      (null, final b?) => l10n.hdp7Baseline(percentNumber(b)),
+      (final p?, null) => l10n.hdp7Previous(percentNumber(p)),
+      (final p?, final b?) => l10n.hdp7PreviousBaseline(
+        percentNumber(p),
+        percentNumber(b),
+      ),
+    };
